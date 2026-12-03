@@ -358,7 +358,7 @@ async function correr(){
          ['TBL_LITOLOGIA','LITO_SEDIMENTARIA','SED_CLASTICA'], 'depósito aluvial');
       eq(grupos({TIPO_ROCA:'Volcánica', TIPO_VOLCANICA:'Rocas piroclásticas', LITIFICACION:'Depósito', NOMBRE_ROCA:'Lapilli'}),
          ['TBL_LITOLOGIA','SED_CLASTICA','LITO_VOLCANICA','VOL_PIROCLASTICA'], 'tefra');
-      eq(grupos({TIPO_ROCA:'Antrópico'}), ['TBL_LITOLOGIA','LITO_ANTROPICO'], 'antrópico');
+      eq(grupos({TIPO_ROCA:'Antrópico'}), ['TBL_LITOLOGIA','ANTROPICO'], 'antrópico');
       eq(grupos({}), ['TBL_LITOLOGIA'], 'sin tipo de roca solo se ven los datos generales');
       eq(grupos({TIPO_ROCA:'Intrusiva'}, false), ['TBL_LITOLOGIA'], 'con revelado progresivo, un grupo sin campos revelados no debe verse');
       // cambiar el tipo de roca en la ficha abre/cierra los grupos sin re-dibujar
@@ -767,7 +767,7 @@ async function correr(){
       ok(/orientada N120\/40/.test(p), 'ORIENTACION_MUESTRA no llegó a la prosa');
       // % y tamaño POR MINERAL (v93, norma CDC Vol IV). El valor guardado lleva los números
       // pegados a la especie; un término del dominio con paréntesis propio no debe partirse.
-      // v171: los cristaloclastos y líticos son componentes (LITO_COMPONENTES)
+      // v171: los cristaloclastos y líticos son componentes (LITO_COMPONENTES_CLASTOS)
       const tob = w.prosaPunto(pt, Object.assign({}, datos, {litos:[{id:'st', TIPO_ROCA:'Volcánica',
         TIPO_VOLCANICA:'Rocas piroclásticas', NOMBRE_ROCA:'Toba'}],
         componentes:[{ID_LITOLOGIA:'st', CLASE_COMPONENTE:'Cristaloclasto', MINERAL_CRISTALOCLASTO:'Cuarzo', COMPONENTE_MIN_PCT:'12', COMPONENTE_MAX_PCT:'12', TAMANO_MAX_CM:'0,15'},
@@ -2543,13 +2543,13 @@ async function correr(){
       const M = w.eval('MODELO');
       const nom = t => M.tablas[t].campos.map(c => c.nombre);
       ok(!M.dominios.TIPO_ROCA.valores.includes('Depósito') && M.dominios.TIPO_ROCA.valores.includes('Antrópico'), 'TIPO_ROCA sin cambio v152');
-      eq(M.familias_estructura.map(f => f.tabla), ['TBL_DATOS_ESTRUCTURALES','EST_FALLA','EST_PLIEGUE','EST_FRACTURA'], 'familias de estructura');
-      // componentes (v167): una LITO_COMPONENTES bajo TBL_LITOLOGIA; sin TBL_COMPONENTE ni COMP_CLASTO/COMP_FRAGMENTO
-      ok(M.tablas.LITO_COMPONENTES && !M.tablas.TBL_COMPONENTE && !M.tablas.COMP_CLASTO && !M.tablas.COMP_FRAGMENTO, 'tablas de componentes');
-      eq(M.relaciones.filter(r => r.hijo === 'LITO_COMPONENTES').map(r => r.padre + '.' + r.campo).join(' '),
-         'PUNTO_CONTROL.ID_PUNTO_CONTROL TBL_LITOLOGIA.ID_LITOLOGIA', 'relaciones de los componentes (v173: directo de la litología)');
+      eq(M.familias_estructura.map(f => f.tabla), ['TBL_DATOS_ESTRUCTURALES','FALLAS','PLIEGUES','FRACTURAS'], 'familias de estructura');
+      // componentes (v167): una LITO_COMPONENTES_CLASTOS bajo TBL_LITOLOGIA; sin TBL_COMPONENTE ni COMP_CLASTO/COMP_FRAGMENTO
+      ok(M.tablas.LITO_COMPONENTES_CLASTOS && !M.tablas.TBL_COMPONENTE && !M.tablas.COMP_CLASTO && !M.tablas.COMP_FRAGMENTO, 'tablas de componentes');
+      eq(M.relaciones.filter(r => r.hijo === 'LITO_COMPONENTES_CLASTOS').map(r => r.padre + '.' + r.campo).join(' '),
+         'PUNTO_CONTROL.ID_PUNTO_CONTROL LITO_SEDIMENTARIA.ID_LITOLOGIA VOL_PIROCLASTICA.ID_LITOLOGIA', 'relaciones de los componentes (v197: sedimentaria y piroclástica)');
       eq(['litocomp'].map(st => { const h = w.eval('HIJAS').find(x => x.store === st); return h && h.rama + ' ' + w.eval('STORE2TBL')[st]; }),
-         ['TBL_LITOLOGIA LITO_COMPONENTES'], 'ficha de componentes');
+         ['SED_O_PIRO LITO_COMPONENTES_CLASTOS'], 'ficha de componentes');
       const viejo = {id:'x', ID_COMPONENTE:'x', CLASE_COMPONENTE:'Fragmento piroclástico', LITOLOGIA_FRAGMENTO:'Pómez'};
       eq([w.componenteASuStore(viejo), viejo.ID_FRAGMENTO, 'CLASE_COMPONENTE' in viejo], ['fragmento', 'x', false], 'componente de pruebas v152 migrado');
       // migración: depósito aluvial, tefra, antrópico y tipo de falla
@@ -2575,7 +2575,7 @@ async function correr(){
       eq(['CONTEXTO_DEPOSITO','LITIFICACION'].map(n => vis('litologia', {TIPO_ROCA:'Intrusiva'}, n)), ['none', 'none'], 'intrusiva sin depósito');
       eq(vis('litologia', {TIPO_ROCA:'Volcánica', TIPO_VOLCANICA:'Lava'}, 'LITIFICACION'), 'none', 'la lava no pregunta roca o depósito');
       eq(M.familias_litologia.map(f => f.tabla), ['TBL_LITOLOGIA','LITO_SEDIMENTARIA','SED_CLASTICA','SED_NO_CLASTICA','LITO_VOLCANICA',
-         'VOL_LAVA','VOL_PIROCLASTICA','LITO_INTRUSIVA','LITO_METAMORFICA','LITO_TECTONICA','LITO_ANTROPICO'], 'árbol de litología');
+         'VOL_LAVA','VOL_PIROCLASTICA','LITO_INTRUSIVA','LITO_METAMORFICA','LITO_TECTONICA','ANTROPICO'], 'árbol de litología');
       eq(['SED_CLASTICA','SED_NO_CLASTICA','VOL_LAVA','VOL_PIROCLASTICA'].map(t => M.familias_litologia.find(f => f.tabla === t).hija_de),
          ['LITO_SEDIMENTARIA','LITO_SEDIMENTARIA','LITO_VOLCANICA','LITO_VOLCANICA'], 'nietas bajo su rama');
       eq(['TIPO_ANTROPICO','TIPO_ANTROPICO_OTRO','NOMBRE_ROCA'].map(n => vis('litologia', {TIPO_ROCA:'Antrópico', TIPO_ANTROPICO:'Otro'}, n)),
@@ -2599,7 +2599,7 @@ async function correr(){
       ok(sedRoca.includes('Arenisca') && !sedRoca.includes('Grava arenosa'), 'roca sedimentaria sin subtipo mezcla sedimentos');
       const tefra = opts('litologia', {TIPO_ROCA:'Volcánica', TIPO_VOLCANICA:'Rocas piroclásticas', LITIFICACION:'Depósito'}, 'NOMBRE_ROCA');
       ok(tefra.includes('Lapilli') && !tefra.includes('Toba de lapilli'), 'tefra: ' + tefra.slice(0, 3));
-      // export: hijas EST_FALLA, LITO_DEPOSITO y LITO_ANTROPICO con su clave 1:1; LITO_COMPONENTES con su litología
+      // export: hijas FALLAS, LITO_DEPOSITO y ANTROPICO con su clave 1:1; LITO_COMPONENTES_CLASTOS con su litología
       const P = 'smoke-v152-', ids = [P + 'li1', P + 'li2', P + 'es1', P + 'co1', P + 'li3', P + 'li4', P + 'fr1', P + 'li5'];
       await w.put('litologia', {id:ids[0], _parent:P+'pt', TIPO_ROCA:'Sedimentaria', LITIFICACION:'Depósito', NOMBRE_ROCA:'Grava arenosa',
                                 SUBTIPO_SEDIMENTARIO:'Siliciclástico', AMBIENTE_DEPOSITACIONAL:'Aluvial', SELECCION:'Mala'});
@@ -2623,17 +2623,17 @@ async function correr(){
              [{LITIFICACION:'Depósito', AMBIENTE_DEPOSITACIONAL:'Aluvial'}], 'el depósito va en LITO_SEDIMENTARIA');
           eq(q("SELECT SELECCION FROM SED_CLASTICA WHERE ID_REG='"+ids[0]+"'"), [{SELECCION:'Mala'}], 'el depósito clástico llena SED_CLASTICA');
           ok(!q("SELECT name FROM pragma_table_info('TBL_LITOLOGIA')").map(x => x.name).includes('LITIFICACION'), 'LITIFICACION no debe ir en el padre');
-          eq(q("SELECT TIPO_ANTROPICO FROM LITO_ANTROPICO WHERE ID_REG='"+ids[1]+"'"), [{TIPO_ANTROPICO:'Relave minero'}], 'fila LITO_ANTROPICO');
-          eq(q("SELECT ID_ESTRUCTURA, TIPO_FALLA, CRITERIO_CINEMATICO FROM EST_FALLA WHERE ID_REG='"+ids[2]+"'"),
-             [{ID_ESTRUCTURA:ids[2], TIPO_FALLA:'Falla normal', CRITERIO_CINEMATICO:'Escarpe; Fracturas tipo T'}], 'fila EST_FALLA');
-          eq(q("SELECT COUNT(*) n FROM EST_PLIEGUE WHERE ID_REG='"+ids[2]+"'"), [{n:0}], 'la falla no debe tener fila de pliegue');
+          eq(q("SELECT TIPO_ANTROPICO FROM ANTROPICO WHERE ID_REG='"+ids[1]+"'"), [{TIPO_ANTROPICO:'Relave minero'}], 'fila ANTROPICO');
+          eq(q("SELECT ID_ESTRUCTURA, TIPO_FALLA, CRITERIO_CINEMATICO FROM FALLAS WHERE ID_REG='"+ids[2]+"'"),
+             [{ID_ESTRUCTURA:ids[2], TIPO_FALLA:'Falla normal', CRITERIO_CINEMATICO:'Escarpe; Fracturas tipo T'}], 'fila FALLAS');
+          eq(q("SELECT COUNT(*) n FROM PLIEGUES WHERE ID_REG='"+ids[2]+"'"), [{n:0}], 'la falla no debe tener fila de pliegue');
           ok(!q("SELECT name FROM pragma_table_info('TBL_DATOS_ESTRUCTURALES')").map(x => x.name).includes('TIPO_FALLA'), 'el padre aún trae TIPO_FALLA');
-          eq(q("SELECT ID_COMPONENTE, ID_LITOLOGIA, CLASE_COMPONENTE, COMPONENTE_MIN_PCT, LITOLOGIA_CLASTO FROM LITO_COMPONENTES WHERE ID_REG='"+ids[3]+"'"),
-             [{ID_COMPONENTE:ids[3], ID_LITOLOGIA:ids[0], CLASE_COMPONENTE:'Clasto', COMPONENTE_MIN_PCT:'40', LITOLOGIA_CLASTO:'Clastos de andesita'}], 'fila LITO_COMPONENTES');
+          eq(q("SELECT ID_COMPONENTE, ID_LITOLOGIA, CLASE_COMPONENTE, COMPONENTE_MIN_PCT, LITOLOGIA_CLASTO FROM LITO_COMPONENTES_CLASTOS WHERE ID_REG='"+ids[3]+"'"),
+             [{ID_COMPONENTE:ids[3], ID_LITOLOGIA:ids[0], CLASE_COMPONENTE:'Clasto', COMPONENTE_MIN_PCT:'40', LITOLOGIA_CLASTO:'Clastos de andesita'}], 'fila LITO_COMPONENTES_CLASTOS');
           eq(q("SELECT COUNT(*) n FROM sqlite_master WHERE name IN ('TBL_COMPONENTE','COMP_CLASTO','COMP_FRAGMENTO')"), [{n:0}], 'quedan tablas de componentes viejas en el GeoPackage');
           const filas = (t, id) => q("SELECT COUNT(*) n FROM " + t + " WHERE ID_LITOLOGIA='" + id + "'")[0].n;
           eq(filas('LITO_INTRUSIVA', ids[7]), 0, 'la intrusiva vacía no debe traer fila');
-          eq(q("SELECT COUNT(*) n FROM LITO_COMPONENTES c LEFT JOIN TBL_LITOLOGIA l ON l.ID_LITOLOGIA = c.ID_LITOLOGIA WHERE c.ID_REG LIKE '"+P+"%' AND l.ID_LITOLOGIA IS NULL"),
+          eq(q("SELECT COUNT(*) n FROM LITO_COMPONENTES_CLASTOS c LEFT JOIN TBL_LITOLOGIA l ON l.ID_LITOLOGIA = c.ID_LITOLOGIA WHERE c.ID_REG LIKE '"+P+"%' AND l.ID_LITOLOGIA IS NULL"),
              [{n:0}], 'componentes sin su litología');
         } finally { db.close(); }
       } finally { for (const [s, id] of [['litologia',ids[0]],['litologia',ids[1]],['estructural',ids[2]],['litocomp',ids[3]],['litocomp',ids[3]+'b'],
@@ -2953,19 +2953,82 @@ async function correr(){
       return 'ficha completa (punto, litología, componentes, alteración, medidas) y fotos con tamaño y enlace';
     });
 
-    // ---- v173: LITO_COMPONENTES cuelga directo de TBL_LITOLOGIA ----
-    await prueba('v173 componentes: FK directa a TBL_LITOLOGIA, cualquier litología', async () => {
+    // ---- v173: LITO_COMPONENTES_CLASTOS cuelga directo de TBL_LITOLOGIA ----
+    await prueba('v197 componentes: solo litologías sedimentarias o piroclásticas (diagrama)', async () => {
       const M = w.eval('MODELO');
-      eq(M.relaciones.filter(r => r.hijo === 'LITO_COMPONENTES' && r.campo === 'ID_LITOLOGIA').map(r => r.padre), ['TBL_LITOLOGIA'], 'padre de LITO_COMPONENTES');
+      eq(M.relaciones.filter(r => r.hijo === 'LITO_COMPONENTES_CLASTOS' && r.campo === 'ID_LITOLOGIA').map(r => r.padre), ['LITO_SEDIMENTARIA','VOL_PIROCLASTICA'], 'padres de LITO_COMPONENTES_CLASTOS');
       const h = w.eval('HIJAS').find(x => x.store === 'litocomp');
-      eq(h.rama, 'TBL_LITOLOGIA', 'rama de la ficha');
-      eq([{TIPO_ROCA:'Sedimentaria'}, {TIPO_ROCA:'Volcánica', TIPO_VOLCANICA:'Lava'}, {TIPO_ROCA:'Intrusiva'}, {TIPO_ROCA:'Metamórfica'}]
-         .map(v => w.familiaAplica(h.rama, v)), [true, true, true, true], 'toda litología admite componentes');
-      return 'relación única con TBL_LITOLOGIA; la ficha ofrece todas las litologías del punto';
+      eq(h.rama, 'SED_O_PIRO', 'rama de la ficha');
+      eq([{TIPO_ROCA:'Sedimentaria'}, {TIPO_ROCA:'Volcánica', TIPO_VOLCANICA:'Lava'}, {TIPO_ROCA:'Volcánica', TIPO_VOLCANICA:'Rocas piroclásticas'}, {TIPO_ROCA:'Intrusiva'}, {TIPO_ROCA:'Metamórfica'}]
+         .map(v => w.familiaAplica(h.rama, v)), [true, false, true, false, false], 'solo sedimentaria y piroclástica admiten componentes');
+      const M2 = w.eval('MODELO');
+      ok(M2.tablas.TBL_MUESTREO.campos.find(c => c.nombre === 'ID_LITOLOGIA').obligatorio, 'v197: la muestra cuelga de la litología (ID_LITOLOGIA obligatoria)');
+      ok(!M2.tablas.TBL_DATOS_ESTRUCTURALES.campos.find(c => c.nombre === 'ID_LITOLOGIA').obligatorio, 'v197: la medida cuelga del punto (ID_LITOLOGIA opcional)');
+      return 'cuelga de LITO_SEDIMENTARIA y VOL_PIROCLASTICA; muestra bajo litología; medida bajo el punto';
     });
 
-    // ---- v171: componentes piroclásticos en LITO_COMPONENTES e icono «Litología» ----
-    await prueba('v171 piroclástica: sus componentes van en LITO_COMPONENTES; icono Litología', async () => {
+    // ---- v197: export a la GDB institucional (capas de afloramiento AF_*) ----
+    // Sin gdal3 (40 MB): prueba el mapeo y las filas que se agregan a la plantilla. La GDB misma se revisó con QGIS.
+    await prueba('v197 GDB institucional: mapeo coherente y filas con códigos de dominio', async () => {
+      const M = await (await w.fetch('vendor/gdb_institucional/mapeo.json', {cache:'no-store'})).json();
+      eq(Object.keys(M.capas).length, 19, 'capas de afloramiento en el mapeo');
+      eq(Object.entries(M.capas).filter(([, c]) => c.campos.some(f => f.n === 'FOTO')).map(([n]) => n), [], 'FOTO es ráster en la GDB: no debe ir en el mapeo');
+      // cada código de la tabla de traducción existe en algún dominio del campo (por defecto o de un subtipo)
+      const malos = [];
+      for (const [clave, t] of Object.entries(M.trad)) {
+        const [capa, campo] = clave.split('.'); const L = M.capas[capa];
+        const doms = [(L.campos.find(f => f.n === campo) || {}).dom].concat(Object.values(L.subtipos).map(s => s.dom[campo])).filter(Boolean);
+        for (const [v, k] of Object.entries(t)) if (!doms.some(d => k in (M.dominios[d] || {}))) malos.push(clave + ': ' + v + ' -> ' + k);
+      }
+      eq(malos, [], 'códigos de la traducción fuera de dominio');
+      eq([w.dirManteoGdbInst(350), w.dirManteoGdbInst(0), w.dirManteoGdbInst(180)], ['Hacia el Este', 'Hacia el Este', 'Hacia el Oeste'], 'dirección de manteo (mano derecha)');
+      eq(w.geologoGdbInst('Carlos Venegas'), 'CVENEGAS', 'GEOLOGO de AF_MUESTRA');
+      ok(/exportGDBInstitucional\(proyectoId\)/.test(w.exportMenu.toString()), 'falta el botón en Exportar');
+      const Q = P + 'gi-';
+      try {
+        await w.put('proyecto', {id:Q+'pr', NOMBRE_PROYECTO:'GDB institucional'});
+        await w.put('punto', {id:Q+'pt', _parent:Q+'pr', ID_PUNTO_CONTROL:'GI-1', GEOLOGO:'Ana Pérez', [LAT]:'-21.25', [LON]:'-68.25', FECHA:'2026-12-03'});
+        await w.put('litologia', {id:Q+'ls', _parent:Q+'pt', ID_LITOLOGIA:'GI-1-L1', TIPO_ROCA:'Sedimentaria', NOMBRE_ROCA:'Arenisca', AMBIENTE_DEPOSITACIONAL:'Fluvial', COLOR_FRESCO:'Rojizo'});
+        await w.put('litologia', {id:Q+'lv', _parent:Q+'pt', ID_LITOLOGIA:'GI-1-L2', TIPO_ROCA:'Volcánica', TIPO_VOLCANICA:'Lava', NOMBRE_ROCA:'Andesita'});
+        await w.put('litologia', {id:Q+'la', _parent:Q+'pt', ID_LITOLOGIA:'GI-1-L3', TIPO_ROCA:'Antrópico', TIPO_ANTROPICO:'Relleno'});
+        await w.put('contacto', {id:Q+'ct', _parent:Q+'pt', ID_CONTACTO:'GI-1-C1', TIPO_CONTACTO:'Estratigráfico', SUBTIPO_CONTACTO:'Inconformidad', ID_LITOLOGIA_TECHO:Q+'ls', ID_LITOLOGIA_BASE:Q+'lv'});
+        await w.put('estructural', {id:Q+'ec', _parent:Q+'pt', TIPO_ESTRUCTURA:'Estructura contacto', AZIMUT:0, MANTEO_BUZAMIENTO:30, ID_CONTACTO:Q+'ct'});
+        await w.put('estructural', {id:Q+'ef', _parent:Q+'pt', ID_ESTRUCTURA:'GI-1-E1', TIPO_ESTRUCTURA:'Estructura falla', AZIMUT:350, MANTEO_BUZAMIENTO:60,
+          CATEGORIA_FALLA:'Falla de Rumbo', TIPO_FALLA:'Falla de rumbo dextral', CALIDAD_CRITERIO:'Medio', ESCALA_FALLA:'Regional, 10-100 km'});
+        await w.put('muestreo', {id:Q+'mu', _parent:Q+'pt', ID_MUESTRA:'GI-1-M1', ID_LITOLOGIA:Q+'ls', TIPO_MUESTRA:'Tefra', PROPOSITO_ANALISIS:['Geoquímica','Datación 14C']});
+        const r = await w.filasGdbInstitucional(Q+'pr', M);
+        const a = capa => (r.capas[capa] || []).map(F => F.a);
+        eq(a('AFLORAMIENTO_DESCRIPCION').map(x => x.ID_AFLORAMIENTO), ['GI-1'], 'una fila de afloramiento por punto');
+        ok(/Antrópico/.test(a('AFLORAMIENTO_DESCRIPCION')[0].NOTA), 'el antrópico (sin capa en la GDB) debe ir a la nota del afloramiento');
+        eq(a('AF_ROCA_SEDIMENTARIA_CIG_2014').map(x => [x.ATT_ROCA, x.AMBIENTE, x.AFL_COLOR]), [['Arenisca', 'AMBSED-CON-010', 'RX-COL-24']], 'roca sedimentaria');
+        eq(a('AF_ROCA_IGNEA_VOLCANICA_CIG_2014').map(x => [x.SUBTIPO, x.ATT_ROCA]), [[1, 'Andesita']], 'roca volcánica (lava = 1)');
+        eq(a('AF_CONTACTO_CIG_2014').map(x => [x.SBTIPO, x.CONTACTO, x.LITOLOGIA, x.AZIMUTH, x.MANTEO, x.DIR_MANTEO, x.MEDIDA_ESTRUCTURAL]),
+           [[1, 'CONT-ET-010', 'CON-LITEST-003', 0, 30, 'O-E', 'CONT-EST-001']], 'contacto estratigráfico con su medida');
+        eq(a('AF_EST_SEC_FALLA_CIG_2014').map(x => [x.SUBTIPO, x.SUBTIPO_DESC, x.TP_FALLA, x.CALIDAD_CRITERIO, x.ASS_ESCALA, x.DIR_MANTEO]),
+           [[4, 'Falla de Rumbo', 'ETFAL-RUM-002', 'GRADO-12', 'ET-ESC-001', 'O-E']], 'falla de rumbo');
+        eq(a('AF_MUESTRA_CIG_2014').map(x => [x.TIPO, x.AÑO, x.GEOLOGO, x.TIPO_MUESTRA, x.TIPO_ANALISIS, x.TIPO_ANALISIS2, x.LITOLOGIA, x.FECHA_MUESTREO]),
+           [['GBASICA', '2026', 'APEREZ', 'Depósito no consolidado', 'q', 'd', 'Arenisca', '2026-12-03']], 'muestra');
+        const F = r.capas.AF_MUESTRA_CIG_2014[0];
+        ok(Math.abs(F.x - 577817.7) < 1 && Math.abs(F.y - 7649999.2) < 1, 'coordenadas en UTM 19S (EPSG 31994): ' + F.x + ' ' + F.y);
+        return r.n.filas + ' filas en ' + Object.keys(r.capas).length + ' capas; ' + r.log.length + ' avisos';
+      } finally {
+        for (const s of ['proyecto','punto','litologia','contacto','estructural','muestreo']) for (const x of await w.all(s)) if (String(x.id).startsWith(Q)) await w.del(s, x.id);
+      }
+    });
+    await prueba('v198 ayuda por módulo: cada icono de la barra tiene su texto y el ? lo abre', async () => {
+      const sin = w.catalogoIconos().map(i => i.clave).concat(['punto']).filter(k => !w.claveAyuda(k));
+      eq(sin, [], 'iconos sin texto de ayuda');
+      for (const t of w.tiposRoca()) ok(w.eval('AYUDA_MODULOS')['lito:' + t], 'texto propio para lito:' + t);
+      eq(w.claveAyuda('lito:TipoNuevo'), 'lito:*', 'un tipo de roca nuevo cae en la ayuda general');
+      const b = w.botonAyuda('contacto'); b.click();
+      const ov = w.document.querySelector('.ayuda-ov');
+      ok(ov && /Contactos/.test(ov.textContent), 'el ? abre el modal del módulo');
+      ov.querySelector('.modal-close').click();
+      ok(!w.document.querySelector('.ayuda-ov'), 'el modal se cierra');
+    });
+
+    // ---- v171: componentes piroclásticos en LITO_COMPONENTES_CLASTOS e icono «Litología» ----
+    await prueba('v171 piroclástica: sus componentes van en LITO_COMPONENTES_CLASTOS; icono Litología', async () => {
       const M = w.eval('MODELO');
       const SALEN = ['LITICOS_PCT','TIPO_LITICOS','TIPO_LITICOS_DETALLE','POMEZ_PCT','CRISTALES_PCT','CRISTALES_ESPECIE','CRISTALES_DETALLE','TIPO_FRAGMENTO_VITREO','TIPO_FRAGMENTO_VITREO_DETALLE','CLASTOS_TAM_MAX_CM'];
       eq(SALEN.filter(n => M.tablas.TBL_LITOLOGIA.campos.some(c => c.nombre === n)), [], 'VOL_PIROCLASTICA aún tiene campos de componentes');
@@ -3062,8 +3125,8 @@ async function correr(){
       return 'todas las fichas · abre/resume/cierra · formato «A; B» y números por valor intactos';
     });
 
-    // ---- v167: LITO_COMPONENTES y adjuntos vinculables a cualquier registro ----
-    await prueba('v167 LITO_COMPONENTES: clases, campos por clase, migración, prosa y fotos/esquemas vinculados', async () => {
+    // ---- v167: LITO_COMPONENTES_CLASTOS y adjuntos vinculables a cualquier registro ----
+    await prueba('v167 LITO_COMPONENTES_CLASTOS: clases, campos por clase, migración, prosa y fotos/esquemas vinculados', async () => {
       const M = w.eval('MODELO');
       eq(M.dominios.CLASE_COMPONENTE.valores, ['Clasto','Fragmento piroclástico','Cristaloclasto','Fragmento vítreo','Fósil','Componente tufítico','Componente subordinado','Composición mineralógica'], 'clases');
       const SALEN = ['COMPOSICION_MINERALOGICA','COMPONENTE_TUFITICO','COMPONENTE_TUFITICO_PCT','COMPONENTE_SUBORDINADO_1','COMPONENTE_SUBORDINADO_2','COMPONENTE_SUBORDINADO_3','CONTENIDO_FOSIL','CONTENIDO_FOSIL_DETALLE'];
@@ -3092,7 +3155,7 @@ async function correr(){
         componentes:[{ID_LITOLOGIA:'L', CLASE_COMPONENTE:'Fósil', TIPO_FOSIL:'Bivalvos'}, {ID_LITOLOGIA:'L', CLASE_COMPONENTE:'Fósil', TIPO_FOSIL:'Amonites'}]}, null, null, 500);
       ok(/contenido fósil de bivalvos y amonites/.test(t), 'prosa de fósiles: ' + t);
       // fotos y esquemas: selector de registro del punto; guarda una sola FK
-      for (const t of ['TBL_FOTOGRAFIAS','TBL_ESQUEMA_DIBUJO'])
+      for (const t of ['TBL_FOTOGRAFIA','TBL_ESQUEMA_DIBUJO'])
         ok(['ID_LITOLOGIA','ID_ESTRUCTURA','ID_CONTACTO','ID_MUESTRA','ID_GEOMORFOLOGIA','ID_COMPONENTE','ID_ALTERACION'].every(fk => M.relaciones.some(r => r.hijo === t && r.campo === fk)), t + ': faltan vínculos a registros');
       const pt = P + 'v167-pt', ids = [P+'v167-li', P+'v167-es', P+'v167-fo'];
       await w.put('litologia', {id:ids[0], _parent:pt, NOMBRE_ROCA:'Andesita'});
@@ -3159,9 +3222,9 @@ async function correr(){
       const fam = t => M.familias_litologia.find(f => f.tabla === t);
       ok(!fam('SED_CLASTICA').campos.includes('CLASTOS_TAM_MAX_CM') && !fam('VOL_PIROCLASTICA').campos.includes('CLASTOS_TAM_MAX_CM'), 'el clasto mayor no debe quedar en la roca (v171: tamaño de los componentes)');
       ok(fam('SED_NO_CLASTICA') && !fam('SED_CARBONATOS'), 'SED_CARBONATOS debe llamarse SED_NO_CLASTICA (v196)');
-      const lc = M.tablas.LITO_COMPONENTES.campos.map(c => c.nombre);   // v167: clastos en LITO_COMPONENTES
+      const lc = M.tablas.LITO_COMPONENTES_CLASTOS.campos.map(c => c.nombre);   // v167: clastos en LITO_COMPONENTES_CLASTOS
       ok(!lc.includes('GRANULOMETRIA_CLASTO') && lc.includes('TAMANO_CLASTO'), 'el tamaño del clasto debe llamarse TAMANO_CLASTO');
-      ok(['LITOLOGIA_CLASTO','TIPO_CLASTO','COMPONENTE_MIN_PCT','REDONDEAMIENTO_COMPONENTE'].every(n => lc.includes(n)), 'faltan campos de clasto en LITO_COMPONENTES');
+      ok(['LITOLOGIA_CLASTO','TIPO_CLASTO','COMPONENTE_MIN_PCT','REDONDEAMIENTO_COMPONENTE'].every(n => lc.includes(n)), 'faltan campos de clasto en LITO_COMPONENTES_CLASTOS');
       eq(w.familiaAplica('SED_NO_CLASTICA', {TIPO_ROCA:'Sedimentaria', SUBTIPO_SEDIMENTARIO:'Carbonato', NOMBRE_ROCA:'Caliza'}), true, 'una caliza va a SED_NO_CLASTICA');
       // la ficha de una arenisca ya no muestra los campos de clasto; la piroclástica sí el clasto mayor
       const f = w.formulario('litologia', {TIPO_ROCA:'Sedimentaria', NOMBRE_ROCA:'Conglomerado'});
@@ -3217,8 +3280,8 @@ async function correr(){
       const M = w.eval('MODELO');
       eq(M.tablas.EST_FRAC_JUEGO.campos.map(c => c.nombre), ['ID_PUNTO_CONTROL','ID_FRAC_JUEGO','ID_ESTRUCTURA','ESPACIAMIENTO_FRACTURA','PERSISTENCIA_FRACTURA',
         'ABERTURA_FRACTURA','TEXTURA_SUPERFICIE_FRACTURA','RELACION_ESTRATIFICACION','ESPESOR_ESTRATIFICACION','GENESIS_MECANICA','RELLENO_FRACTURA','NOTA_FRAC_JUEGO'], 'campos del juego');
-      ok(M.relaciones.some(r => r.padre === 'EST_FRACTURA' && r.hijo === 'EST_FRAC_JUEGO' && r.campo === 'ID_ESTRUCTURA'), 'falta la relación fractura → juego');
-      eq(M.familias_estructura.find(f => f.tabla === 'EST_FRACTURA').campos, ['TIPO_FRACTURA','NUMERO_JUEGOS','DOMINIO_ESTRUCTURAL_FRACTURA','ASOCIACION_ESTRUCTURAL','GENESIS_PROCESO'], 'EST_FRACTURA queda como el sistema');
+      ok(M.relaciones.some(r => r.padre === 'FRACTURAS' && r.hijo === 'EST_FRAC_JUEGO' && r.campo === 'ID_ESTRUCTURA'), 'falta la relación fractura → juego');
+      eq(M.familias_estructura.find(f => f.tabla === 'FRACTURAS').campos, ['TIPO_FRACTURA','NUMERO_JUEGOS','DOMINIO_ESTRUCTURAL_FRACTURA','ASOCIACION_ESTRUCTURAL','GENESIS_PROCESO'], 'FRACTURAS queda como el sistema');
       // panel: solo con una medida de fractura en el punto
       const dock = n => w.itemsDock({hijas:w.eval('HIJAS'), tiposRoca:[], litos:[], conteo:{}, nFracturas:n, ocultos:[]}).some(i => i.clave === 'juego');
       eq([dock(0), dock(1)], [false, true], 'el icono de juegos solo con una fractura');
@@ -3241,7 +3304,7 @@ async function correr(){
       eq([j.ID_ESTRUCTURA, j._parent, j.ESPACIAMIENTO_FRACTURA, j.GENESIS_MECANICA, e._juegoMigrado], ['E9', 'P9', 'Separado 0,6-2 m', 'Extensional', true], 'migración v163');
       eq(w.migrarJuegoV163(e), null, 'la migración debe correr una sola vez');
       eq(w.migrarJuegoV163({id:'E8', TIPO_ESTRUCTURA:'Estructura falla'}), null, 'sin descriptores no hay juego');
-      // export GPKG: la fractura de un juego tiene fila en EST_FRACTURA aunque no llenó campos propios
+      // export GPKG: la fractura de un juego tiene fila en FRACTURAS aunque no llenó campos propios
       const pr = {id:P+'jg-pr', ID_PROYECTO:P+'jg', NOMBRE_PROYECTO:'Juegos'};
       const pt = {id:P+'jg-pt', _parent:pr.id, ID_PUNTO_CONTROL:'JG-1', [LAT]:'-33.45', [LON]:'-70.65'};
       const es = {id:P+'jg-e', _parent:pt.id, TIPO_ESTRUCTURA:'Estructura fractura', AZIMUT:'30', MANTEO_BUZAMIENTO:'85'};
@@ -3253,7 +3316,7 @@ async function correr(){
         const SQL = await w.initSqlJs({locateFile: f => 'vendor/' + f});
         const db = new SQL.Database(r.bytes);
         const q = sql => { const r = db.exec(sql); return r.length ? r[0].values : []; };
-        eq(q("SELECT COUNT(*) FROM EST_FRAC_JUEGO j JOIN EST_FRACTURA f ON f.ID_ESTRUCTURA = j.ID_ESTRUCTURA WHERE f.ID_ESTRUCTURA = '" + es.id + "'"), [[2]], 'join fractura → juegos en el GPKG');
+        eq(q("SELECT COUNT(*) FROM EST_FRAC_JUEGO j JOIN FRACTURAS f ON f.ID_ESTRUCTURA = j.ID_ESTRUCTURA WHERE f.ID_ESTRUCTURA = '" + es.id + "'"), [[2]], 'join fractura → juegos en el GPKG');
         db.close();
       } finally { for (const x of jg) await w.del('juego', x.id); await w.del('estructural', es.id); await w.del('punto', pt.id); await w.del('proyecto', pr.id); }
       // prosa con dos juegos

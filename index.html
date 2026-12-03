@@ -428,6 +428,11 @@
   .hoja-cab{display:flex;align-items:center;gap:10px;padding:4px 12px 8px;flex:0 0 auto;touch-action:none}
   .hoja-cab b{flex:1;font-size:16px;font-weight:650}
   .hoja-ic{color:var(--verde)} .hoja-ic svg{width:26px;height:26px;display:block}
+  .hoja-ayuda,.collap-ayuda{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--muted);background:none;color:var(--muted);font-weight:700;font-size:15px;cursor:pointer;flex:0 0 auto;padding:0}
+  .collap-ayuda{width:26px;height:26px;font-size:13px;margin-left:6px}
+  .ayuda-ov{z-index:2000}
+  .ayuda-mod p{font-size:13.5px;color:var(--txt);line-height:1.5}
+  .ayuda-mod h4{color:var(--verde)}
   .hoja-x{width:40px;height:40px;border-radius:50%;border:none;background:var(--surface2);color:var(--txt);font-size:18px;cursor:pointer;flex:0 0 auto}
   .hoja-tabs{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;flex:0 0 auto;scrollbar-width:none}
   .hoja-tabs:empty{display:none}
@@ -1331,7 +1336,7 @@ const MODELO = {
           "nombre": "TIPO_ANTROPICO",
           "obligatorio": false,
           "dominio": "TIPO_ANTROPICO",
-          "nota": "Solo TIPO_ROCA = Antrópico (LITO_ANTROPICO)."
+          "nota": "Solo TIPO_ROCA = Antrópico (ANTROPICO)."
         },
         {
           "nombre": "TIPO_ANTROPICO_OTRO",
@@ -1580,7 +1585,7 @@ const MODELO = {
       "pk": "ID_PROYECTO",
       "cardinalidad": "raiz"
     },
-    "TBL_FOTOGRAFIAS": {
+    "TBL_FOTOGRAFIA": {
       "campos": [
         {
           "nombre": "ID_PUNTO_CONTROL",
@@ -1622,7 +1627,7 @@ const MODELO = {
           "nombre": "ID_COMPONENTE",
           "obligatorio": false,
           "dominio": null,
-          "nota": "Opcional: registro geológico del punto que documenta (LITO_COMPONENTES). Se elige en «Registro asociado»; a lo más uno por adjunto (v167)."
+          "nota": "Opcional: registro geológico del punto que documenta (LITO_COMPONENTES_CLASTOS). Se elige en «Registro asociado»; a lo más uno por adjunto (v167)."
         },
         {
           "nombre": "ID_ALTERACION",
@@ -1707,7 +1712,7 @@ const MODELO = {
           "nombre": "ID_COMPONENTE",
           "obligatorio": false,
           "dominio": null,
-          "nota": "Opcional: registro geológico del punto que documenta (LITO_COMPONENTES). Se elige en «Registro asociado»; a lo más uno por adjunto (v167)."
+          "nota": "Opcional: registro geológico del punto que documenta (LITO_COMPONENTES_CLASTOS). Se elige en «Registro asociado»; a lo más uno por adjunto (v167)."
         },
         {
           "nombre": "ID_ALTERACION",
@@ -1748,9 +1753,9 @@ const MODELO = {
         },
         {
           "nombre": "ID_LITOLOGIA",
-          "obligatorio": true,
+          "obligatorio": false,
           "dominio": null,
-          "nota": null
+          "nota": "Opcional (v197): litología del punto en la que se tomó la medida. En el modelo la medida cuelga del punto."
         },
         {
           "nombre": "ID_CONTACTO",
@@ -1816,279 +1821,279 @@ const MODELO = {
           "nombre": "CATEGORIA_FALLA",
           "obligatorio": false,
           "dominio": "CATEGORIA_FALLA",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (EST_FALLA, TBL_AF_FALLA). Subtipo CDC de la falla; de él depende TIPO_FALLA."
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (FALLAS, TBL_AF_FALLA). Subtipo CDC de la falla; de él depende TIPO_FALLA."
         },
         {
           "nombre": "TIPO_FALLA",
           "obligatorio": false,
           "dominio": "TIPO_FALLA",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (EST_FALLA, TBL_AF_FALLA). La lista depende de CATEGORIA_FALLA (GB_ATT_FA_*). v152: reemplaza la lista propia de 11 tipos."
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (FALLAS, TBL_AF_FALLA). La lista depende de CATEGORIA_FALLA (GB_ATT_FA_*). v152: reemplaza la lista propia de 11 tipos."
         },
         {
           "nombre": "NOMBRE_FALLA",
           "obligatorio": false,
           "dominio": null,
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (EST_FALLA, TBL_AF_FALLA). Nombre de la falla si lo tiene (p. ej. Falla Atacama)."
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (FALLAS, TBL_AF_FALLA). Nombre de la falla si lo tiene (p. ej. Falla Atacama)."
         },
         {
           "nombre": "POTENCIA_FALLA",
           "obligatorio": false,
           "dominio": "POTENCIA_FALLA",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (EST_FALLA, TBL_AF_FALLA). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (FALLAS, TBL_AF_FALLA). "
         },
         {
           "nombre": "ANCHO_FALLA_MIN_M",
           "obligatorio": false,
           "dominio": null,
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (EST_FALLA, TBL_AF_FALLA). Numérico, metros."
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (FALLAS, TBL_AF_FALLA). Numérico, metros."
         },
         {
           "nombre": "ANCHO_FALLA_MAX_M",
           "obligatorio": false,
           "dominio": null,
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (EST_FALLA, TBL_AF_FALLA). Numérico, metros."
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (FALLAS, TBL_AF_FALLA). Numérico, metros."
         },
         {
           "nombre": "TIPO_DEFORMACION",
           "obligatorio": false,
           "dominio": "TIPO_DEFORMACION",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (EST_FALLA, TBL_AF_FALLA). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (FALLAS, TBL_AF_FALLA). "
         },
         {
           "nombre": "RELLENO_FALLA",
           "obligatorio": false,
           "dominio": "RELLENO_FALLA",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (EST_FALLA, TBL_AF_FALLA). ",
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (FALLAS, TBL_AF_FALLA). ",
           "multiple": true
         },
         {
           "nombre": "CRITERIO_CINEMATICO",
           "obligatorio": false,
           "dominio": "CRITERIO_CINEMATICO",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (EST_FALLA, TBL_AF_FALLA). ",
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (FALLAS, TBL_AF_FALLA). ",
           "multiple": true
         },
         {
           "nombre": "CALIDAD_CRITERIO",
           "obligatorio": false,
           "dominio": "CALIDAD_CRITERIO",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (EST_FALLA, TBL_AF_FALLA). Calificación del conjunto de criterios."
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (FALLAS, TBL_AF_FALLA). Calificación del conjunto de criterios."
         },
         {
           "nombre": "SEPARACION_FALLA_M",
           "obligatorio": false,
           "dominio": null,
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (EST_FALLA, TBL_AF_FALLA). Numérico, metros: separación estructural o desplazamiento."
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (FALLAS, TBL_AF_FALLA). Numérico, metros: separación estructural o desplazamiento."
         },
         {
           "nombre": "TIPO_SEPARACION",
           "obligatorio": false,
           "dominio": "TIPO_SEPARACION",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (EST_FALLA, TBL_AF_FALLA). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (FALLAS, TBL_AF_FALLA). "
         },
         {
           "nombre": "DOMINIO_ESTRUCTURAL_FALLA",
           "obligatorio": false,
           "dominio": "DOMINIO_ESTRUCTURAL",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (EST_FALLA, TBL_AF_FALLA). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (FALLAS, TBL_AF_FALLA). "
         },
         {
           "nombre": "SISTEMA_ESTRUCTURAL",
           "obligatorio": false,
           "dominio": "SISTEMA_ESTRUCTURAL",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (EST_FALLA, TBL_AF_FALLA). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (FALLAS, TBL_AF_FALLA). "
         },
         {
           "nombre": "ESCALA_FALLA",
           "obligatorio": false,
           "dominio": "ESCALA_ESTRUCTURA",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (EST_FALLA, TBL_AF_FALLA). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (FALLAS, TBL_AF_FALLA). "
         },
         {
           "nombre": "FASE_DEFORMACION_FALLA",
           "obligatorio": false,
           "dominio": "FASE_DEFORMACION",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (EST_FALLA, TBL_AF_FALLA). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (FALLAS, TBL_AF_FALLA). "
         },
         {
           "nombre": "EDAD_MAXIMA_FALLA",
           "obligatorio": false,
           "dominio": "EDAD_ESTRATIGRAFICA",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (EST_FALLA, TBL_AF_FALLA). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (FALLAS, TBL_AF_FALLA). "
         },
         {
           "nombre": "EDAD_MINIMA_FALLA",
           "obligatorio": false,
           "dominio": "EDAD_ESTRATIGRAFICA",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (EST_FALLA, TBL_AF_FALLA). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura falla (FALLAS, TBL_AF_FALLA). "
         },
         {
           "nombre": "CATEGORIA_PLIEGUE",
           "obligatorio": false,
           "dominio": "CATEGORIA_PLIEGUE",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (EST_PLIEGUE, TBL_AF_PLIEGUE). Subtipo CDC; de él depende TIPO_PLIEGUE."
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (PLIEGUES, TBL_AF_PLIEGUE). Subtipo CDC; de él depende TIPO_PLIEGUE."
         },
         {
           "nombre": "TIPO_PLIEGUE",
           "obligatorio": false,
           "dominio": "TIPO_PLIEGUE",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (EST_PLIEGUE, TBL_AF_PLIEGUE). La lista depende de CATEGORIA_PLIEGUE (GB_PLIEGUE_*)."
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (PLIEGUES, TBL_AF_PLIEGUE). La lista depende de CATEGORIA_PLIEGUE (GB_PLIEGUE_*)."
         },
         {
           "nombre": "NOMBRE_PLIEGUE",
           "obligatorio": false,
           "dominio": null,
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (EST_PLIEGUE, TBL_AF_PLIEGUE). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (PLIEGUES, TBL_AF_PLIEGUE). "
         },
         {
           "nombre": "AMPLITUD_MIN_M",
           "obligatorio": false,
           "dominio": null,
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (EST_PLIEGUE, TBL_AF_PLIEGUE). Numérico, metros."
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (PLIEGUES, TBL_AF_PLIEGUE). Numérico, metros."
         },
         {
           "nombre": "AMPLITUD_MAX_M",
           "obligatorio": false,
           "dominio": null,
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (EST_PLIEGUE, TBL_AF_PLIEGUE). Numérico, metros."
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (PLIEGUES, TBL_AF_PLIEGUE). Numérico, metros."
         },
         {
           "nombre": "LONGITUD_ONDA_MIN_M",
           "obligatorio": false,
           "dominio": null,
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (EST_PLIEGUE, TBL_AF_PLIEGUE). Numérico, metros."
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (PLIEGUES, TBL_AF_PLIEGUE). Numérico, metros."
         },
         {
           "nombre": "LONGITUD_ONDA_MAX_M",
           "obligatorio": false,
           "dominio": null,
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (EST_PLIEGUE, TBL_AF_PLIEGUE). Numérico, metros."
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (PLIEGUES, TBL_AF_PLIEGUE). Numérico, metros."
         },
         {
           "nombre": "FORMA_CHARNELA",
           "obligatorio": false,
           "dominio": "FORMA_CHARNELA",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (EST_PLIEGUE, TBL_AF_PLIEGUE). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (PLIEGUES, TBL_AF_PLIEGUE). "
         },
         {
           "nombre": "ANGULO_INTERLIMBO",
           "obligatorio": false,
           "dominio": "ANGULO_INTERLIMBO",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (EST_PLIEGUE, TBL_AF_PLIEGUE). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (PLIEGUES, TBL_AF_PLIEGUE). "
         },
         {
           "nombre": "RAZON_ASPECTO",
           "obligatorio": false,
           "dominio": "RAZON_ASPECTO",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (EST_PLIEGUE, TBL_AF_PLIEGUE). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (PLIEGUES, TBL_AF_PLIEGUE). "
         },
         {
           "nombre": "FORMA_PERFIL",
           "obligatorio": false,
           "dominio": "FORMA_PERFIL",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (EST_PLIEGUE, TBL_AF_PLIEGUE). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (PLIEGUES, TBL_AF_PLIEGUE). "
         },
         {
           "nombre": "ARMONIA_PLIEGUE",
           "obligatorio": false,
           "dominio": "ARMONIA_PLIEGUE",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (EST_PLIEGUE, TBL_AF_PLIEGUE). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (PLIEGUES, TBL_AF_PLIEGUE). "
         },
         {
           "nombre": "SUPERFICIE_AXIAL",
           "obligatorio": false,
           "dominio": "SUPERFICIE_AXIAL",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (EST_PLIEGUE, TBL_AF_PLIEGUE). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (PLIEGUES, TBL_AF_PLIEGUE). "
         },
         {
           "nombre": "CILINDRICIDAD",
           "obligatorio": false,
           "dominio": "CILINDRICIDAD",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (EST_PLIEGUE, TBL_AF_PLIEGUE). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (PLIEGUES, TBL_AF_PLIEGUE). "
         },
         {
           "nombre": "ORDEN_PLIEGUE",
           "obligatorio": false,
           "dominio": "ORDEN_PLIEGUE",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (EST_PLIEGUE, TBL_AF_PLIEGUE). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (PLIEGUES, TBL_AF_PLIEGUE). "
         },
         {
           "nombre": "SIMETRIA_PLIEGUE",
           "obligatorio": false,
           "dominio": "SIMETRIA_PLIEGUE",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (EST_PLIEGUE, TBL_AF_PLIEGUE). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (PLIEGUES, TBL_AF_PLIEGUE). "
         },
         {
           "nombre": "DIRECCION_VERGENCIA",
           "obligatorio": false,
           "dominio": "DIRECCION_VERGENCIA",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (EST_PLIEGUE, TBL_AF_PLIEGUE). Solo pliegues asimétricos."
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (PLIEGUES, TBL_AF_PLIEGUE). Solo pliegues asimétricos."
         },
         {
           "nombre": "ASOCIACION_FALLA",
           "obligatorio": false,
           "dominio": "ASOCIACION_FALLA",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (EST_PLIEGUE, TBL_AF_PLIEGUE). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (PLIEGUES, TBL_AF_PLIEGUE). "
         },
         {
           "nombre": "ESCALA_PLIEGUE",
           "obligatorio": false,
           "dominio": "ESCALA_ESTRUCTURA",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (EST_PLIEGUE, TBL_AF_PLIEGUE). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (PLIEGUES, TBL_AF_PLIEGUE). "
         },
         {
           "nombre": "FAJA_PLEGADA",
           "obligatorio": false,
           "dominio": "FAJA_PLEGADA",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (EST_PLIEGUE, TBL_AF_PLIEGUE). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (PLIEGUES, TBL_AF_PLIEGUE). "
         },
         {
           "nombre": "FASE_DEFORMACION_PLIEGUE",
           "obligatorio": false,
           "dominio": "FASE_DEFORMACION",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (EST_PLIEGUE, TBL_AF_PLIEGUE). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (PLIEGUES, TBL_AF_PLIEGUE). "
         },
         {
           "nombre": "EDAD_MAXIMA_PLIEGUE",
           "obligatorio": false,
           "dominio": "EDAD_ESTRATIGRAFICA",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (EST_PLIEGUE, TBL_AF_PLIEGUE). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (PLIEGUES, TBL_AF_PLIEGUE). "
         },
         {
           "nombre": "EDAD_MINIMA_PLIEGUE",
           "obligatorio": false,
           "dominio": "EDAD_ESTRATIGRAFICA",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (EST_PLIEGUE, TBL_AF_PLIEGUE). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura pliegue mayor o menor (PLIEGUES, TBL_AF_PLIEGUE). "
         },
         {
           "nombre": "TIPO_FRACTURA",
           "obligatorio": false,
           "dominio": "TIPO_FRACTURA",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura fractura (EST_FRACTURA, TBL_AF_FRACTURA y juego). Clasificación geométrica del sistema."
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura fractura (FRACTURAS, TBL_AF_FRACTURA y juego). Clasificación geométrica del sistema."
         },
         {
           "nombre": "NUMERO_JUEGOS",
           "obligatorio": false,
           "dominio": "NUMERO_JUEGOS",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura fractura (EST_FRACTURA, TBL_AF_FRACTURA y juego). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura fractura (FRACTURAS, TBL_AF_FRACTURA y juego). "
         },
         {
           "nombre": "DOMINIO_ESTRUCTURAL_FRACTURA",
           "obligatorio": false,
           "dominio": "DOMINIO_ESTRUCTURAL",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura fractura (EST_FRACTURA, TBL_AF_FRACTURA y juego). Orientación aproximada del juego descrito."
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura fractura (FRACTURAS, TBL_AF_FRACTURA y juego). Orientación aproximada del juego descrito."
         },
         {
           "nombre": "ASOCIACION_ESTRUCTURAL",
           "obligatorio": false,
           "dominio": "ASOCIACION_ESTRUCTURAL",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura fractura (EST_FRACTURA, TBL_AF_FRACTURA y juego). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura fractura (FRACTURAS, TBL_AF_FRACTURA y juego). "
         },
         {
           "nombre": "GENESIS_PROCESO",
           "obligatorio": false,
           "dominio": "GENESIS_PROCESO",
-          "nota": "Solo TIPO_ESTRUCTURA = Estructura fractura (EST_FRACTURA, TBL_AF_FRACTURA y juego). "
+          "nota": "Solo TIPO_ESTRUCTURA = Estructura fractura (FRACTURAS, TBL_AF_FRACTURA y juego). "
         }
       ],
       "geometria": null,
@@ -2190,9 +2195,9 @@ const MODELO = {
         },
         {
           "nombre": "ID_LITOLOGIA",
-          "obligatorio": false,
+          "obligatorio": true,
           "dominio": null,
-          "nota": "Litología de la que se tomó la muestra. Un punto puede describir varias: este enlace evita copiar el nombre de roca y la unidad geológica (se leen de la ficha enlazada, así que siguen las correcciones que se le hagan después). Se deja vacío si la muestra no viene de una litología descrita (clasto suelto, suelo, agua)."
+          "nota": "FK a TBL_LITOLOGIA: litología de la que se tomó la muestra (obligatoria desde v197: en el modelo la muestra cuelga de la litología). El punto, el nombre de roca y la unidad se leen de esa ficha."
         },
         {
           "nombre": "TIPO_MUESTRA",
@@ -2500,7 +2505,7 @@ const MODELO = {
           "nombre": "ID_ESTRUCTURA",
           "obligatorio": true,
           "dominio": null,
-          "nota": "Medida estructural de la fractura (EST_FRACTURA) a la que pertenece el juego."
+          "nota": "Medida estructural de la fractura (FRACTURAS) a la que pertenece el juego."
         },
         {
           "nombre": "ESPACIAMIENTO_FRACTURA",
@@ -2559,11 +2564,11 @@ const MODELO = {
         }
       ]
     },
-    "LITO_COMPONENTES": {
+    "LITO_COMPONENTES_CLASTOS": {
       "geometria": null,
       "pk": "ID_COMPONENTE",
       "cardinalidad": "0..N",
-      "descripcion": "Componente de una litología, descrito uno a uno (CLASE_COMPONENTE): clasto, fragmento piroclástico, cristaloclasto, fragmento vítreo, fósil, componente tufítico, componente subordinado o composición mineralógica. 0..N por litología; cuelga directo de TBL_LITOLOGIA por ID_LITOLOGIA (v173).",
+      "descripcion": "Componente de una litología sedimentaria (LITO_SEDIMENTARIA) o piroclástica (VOL_PIROCLASTICA), descrito uno a uno (CLASE_COMPONENTE): clasto, fragmento piroclástico, cristaloclasto, fragmento vítreo, fósil, componente tufítico, componente subordinado o composición mineralógica. 0..N por litología, por ID_LITOLOGIA (v197, diagrama).",
       "campos": [
         {
           "nombre": "ID_PUNTO_CONTROL",
@@ -2581,7 +2586,7 @@ const MODELO = {
           "nombre": "ID_LITOLOGIA",
           "obligatorio": true,
           "dominio": null,
-          "nota": "FK a TBL_LITOLOGIA: litología del punto de la que es componente (v173)."
+          "nota": "FK a la litología de la que es componente; solo litologías sedimentarias o piroclásticas (LITO_SEDIMENTARIA / VOL_PIROCLASTICA, v197)."
         },
         {
           "nombre": "CLASE_COMPONENTE",
@@ -2740,7 +2745,7 @@ const MODELO = {
     },
     {
       "padre": "PUNTO_CONTROL",
-      "hijo": "TBL_FOTOGRAFIAS",
+      "hijo": "TBL_FOTOGRAFIA",
       "campo": "ID_PUNTO_CONTROL"
     },
     {
@@ -2760,7 +2765,7 @@ const MODELO = {
     },
     {
       "padre": "TBL_LITOLOGIA",
-      "hijo": "TBL_FOTOGRAFIAS",
+      "hijo": "TBL_FOTOGRAFIA",
       "campo": "ID_LITOLOGIA"
     },
     {
@@ -2814,38 +2819,38 @@ const MODELO = {
       "campo": "ID_PUNTO_CONTROL"
     },
     {
-      "padre": "EST_FRACTURA",
+      "padre": "FRACTURAS",
       "hijo": "EST_FRAC_JUEGO",
       "campo": "ID_ESTRUCTURA"
     },
     {
       "padre": "TBL_DATOS_ESTRUCTURALES",
-      "hijo": "TBL_FOTOGRAFIAS",
+      "hijo": "TBL_FOTOGRAFIA",
       "campo": "ID_ESTRUCTURA"
     },
     {
       "padre": "TBL_CONTACTO",
-      "hijo": "TBL_FOTOGRAFIAS",
+      "hijo": "TBL_FOTOGRAFIA",
       "campo": "ID_CONTACTO"
     },
     {
       "padre": "TBL_MUESTREO",
-      "hijo": "TBL_FOTOGRAFIAS",
+      "hijo": "TBL_FOTOGRAFIA",
       "campo": "ID_MUESTRA"
     },
     {
       "padre": "TBL_GEOMORFOLOGIA",
-      "hijo": "TBL_FOTOGRAFIAS",
+      "hijo": "TBL_FOTOGRAFIA",
       "campo": "ID_GEOMORFOLOGIA"
     },
     {
-      "padre": "LITO_COMPONENTES",
-      "hijo": "TBL_FOTOGRAFIAS",
+      "padre": "LITO_COMPONENTES_CLASTOS",
+      "hijo": "TBL_FOTOGRAFIA",
       "campo": "ID_COMPONENTE"
     },
     {
       "padre": "TBL_ALTERACION",
-      "hijo": "TBL_FOTOGRAFIAS",
+      "hijo": "TBL_FOTOGRAFIA",
       "campo": "ID_ALTERACION"
     },
     {
@@ -2874,7 +2879,7 @@ const MODELO = {
       "campo": "ID_GEOMORFOLOGIA"
     },
     {
-      "padre": "LITO_COMPONENTES",
+      "padre": "LITO_COMPONENTES_CLASTOS",
       "hijo": "TBL_ESQUEMA_DIBUJO",
       "campo": "ID_COMPONENTE"
     },
@@ -2885,18 +2890,23 @@ const MODELO = {
     },
     {
       "padre": "PUNTO_CONTROL",
-      "hijo": "LITO_COMPONENTES",
+      "hijo": "LITO_COMPONENTES_CLASTOS",
       "campo": "ID_PUNTO_CONTROL"
     },
     {
-      "padre": "TBL_LITOLOGIA",
-      "hijo": "LITO_COMPONENTES",
+      "padre": "TBL_FOTOGRAFIA",
+      "hijo": "TBL_ESQUEMA_DIBUJO",
+      "campo": "ID_FOTOGRAFIA"
+    },
+    {
+      "padre": "LITO_SEDIMENTARIA",
+      "hijo": "LITO_COMPONENTES_CLASTOS",
       "campo": "ID_LITOLOGIA"
     },
     {
-      "padre": "TBL_FOTOGRAFIAS",
-      "hijo": "TBL_ESQUEMA_DIBUJO",
-      "campo": "ID_FOTOGRAFIA"
+      "padre": "VOL_PIROCLASTICA",
+      "hijo": "LITO_COMPONENTES_CLASTOS",
+      "campo": "ID_LITOLOGIA"
     }
   ],
   "dominios": {
@@ -7307,7 +7317,8 @@ const MODELO = {
     "SUBTIPO_SEDIMENTARIO y campos de clasificación sedimentaria agregados desde la norma CDC 2016 Vol III (agregar_subtipo_sedimentario.py).",
     "NOMBRE_ROCA Sedimentaria ampliado por SUBTIPO_SEDIMENTARIO desde la norma CDC 2016 Vol III (agregar_nombres_sedimentarios.py).",
     "NOMBRE_ROCA Volcánica sincronizado con ROCAS_VOLCANICAS de la PWA (Lava + Rocas piroclásticas, sincronizar_nombres_volcanicos.py); salen Ignimbrita, Toba, Lapillita y Aglomerado volcánico.",
-    "v152 (2026-10-26): estructuras en árbol (EST_FALLA/EST_PLIEGUE/EST_FRACTURA), Depósito pasa de TIPO_ROCA a LITIFICACION con los campos de depósito en LITO_SEDIMENTARIA y VOL_PIROCLASTICA, TIPO_ROCA Antrópico con LITO_ANTROPICO, COMP_CLASTO (0..N bajo SED_CLASTICA) y COMP_FRAGMENTO (0..N bajo VOL_PIROCLASTICA). Ver modelo/reestructurar_v152.py."
+    "v152 (2026-10-26): estructuras en árbol (EST_FALLA/EST_PLIEGUE/EST_FRACTURA), Depósito pasa de TIPO_ROCA a LITIFICACION con los campos de depósito en LITO_SEDIMENTARIA y VOL_PIROCLASTICA, TIPO_ROCA Antrópico con LITO_ANTROPICO, COMP_CLASTO (0..N bajo SED_CLASTICA) y COMP_FRAGMENTO (0..N bajo VOL_PIROCLASTICA). Ver modelo/reestructurar_v152.py.",
+    "v197 (2026-12-03): modelo del diagrama 'Esquema general de la base de datos'. Nombres FALLAS/PLIEGUES/FRACTURAS, ANTROPICO, TBL_FOTOGRAFIA, LITO_COMPONENTES_CLASTOS (solo sedimentaria y piroclástica); muestreo bajo la litología; medida estructural bajo el punto (litología opcional). Las redundancias detectadas no se tocaron (Reporte_modelo_v197_redundancias.md). Script: modelo/modelo_diagrama_v197.py"
   ],
   "familias_litologia": [
     {
@@ -7335,7 +7346,7 @@ const MODELO = {
     {
       "tabla": "LITO_SEDIMENTARIA",
       "padre": false,
-      "descripcion": "Hija 1:1. Roca o depósito sedimentario: roca o depósito (LITIFICACION), subtipo (norma CDC), cemento y campos de depósito. Composición, componentes y fósiles van en LITO_COMPONENTES (v167).",
+      "descripcion": "Hija 1:1. Roca o depósito sedimentario: roca o depósito (LITIFICACION), subtipo (norma CDC), cemento y campos de depósito. Composición, componentes y fósiles van en LITO_COMPONENTES_CLASTOS (v167).",
       "aplica_a": "Sedimentaria (roca o deposito)",
       "campos": [
         "LITIFICACION",
@@ -7406,7 +7417,7 @@ const MODELO = {
     {
       "tabla": "VOL_PIROCLASTICA",
       "padre": false,
-      "descripcion": "Nieta 1:1 (de LITO_VOLCANICA). Roca o depósito piroclástico: soldadura, matriz, granulometría, selección y campos de depósito. Sus componentes (líticos, pómez, cristaloclastos, vítreos) van en LITO_COMPONENTES (v171).",
+      "descripcion": "Nieta 1:1 (de LITO_VOLCANICA). Roca o depósito piroclástico: soldadura, matriz, granulometría, selección y campos de depósito. Sus componentes (líticos, pómez, cristaloclastos, vítreos) van en LITO_COMPONENTES_CLASTOS (v171).",
       "aplica_a": "Volcanica, TIPO_VOLCANICA = Rocas piroclasticas (roca o deposito)",
       "campos": [
         "SOLDADURA",
@@ -7478,7 +7489,7 @@ const MODELO = {
       ]
     },
     {
-      "tabla": "LITO_ANTROPICO",
+      "tabla": "ANTROPICO",
       "padre": false,
       "descripcion": "Hija 1:1. Depositos antropicos (mismo nivel que las demas familias): desmonte, relave, pila de lixiviacion, relleno u otro.",
       "aplica_a": "Antropico",
@@ -7513,7 +7524,7 @@ const MODELO = {
       ]
     },
     {
-      "tabla": "EST_FALLA",
+      "tabla": "FALLAS",
       "padre": false,
       "titulo": "Falla (CDC TBL_AF_FALLA)",
       "descripcion": "Hija 1:1 (ID_ESTRUCTURA). Descripción de la falla según la norma CDC 2016 Vol V (TBL_AF_FALLA).",
@@ -7540,7 +7551,7 @@ const MODELO = {
       ]
     },
     {
-      "tabla": "EST_PLIEGUE",
+      "tabla": "PLIEGUES",
       "padre": false,
       "titulo": "Pliegue (CDC TBL_AF_PLIEGUE)",
       "descripcion": "Hija 1:1 (ID_ESTRUCTURA). Descripción del pliegue según la norma CDC 2016 Vol V (TBL_AF_PLIEGUE).",
@@ -7572,7 +7583,7 @@ const MODELO = {
       ]
     },
     {
-      "tabla": "EST_FRACTURA",
+      "tabla": "FRACTURAS",
       "padre": false,
       "titulo": "Fractura (CDC TBL_AF_FRACTURA)",
       "descripcion": "Hija 1:1 (ID_ESTRUCTURA). Sistema de fracturas según la norma CDC 2016 Vol V (TBL_AF_FRACTURA); sus juegos van en EST_FRAC_JUEGO.",
@@ -7591,7 +7602,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v196';   // se muestra en Proyectos; subir junto con el cache del SW
+const APP_VER = 'v198';   // se muestra en Proyectos; subir junto con el cache del SW
 { const pv=document.getElementById('portadaVer'); if(pv) pv.textContent=APP_VER; }   // la portada muestra la versión
 // ============================ Utilidades ============================
 const $ = s => document.querySelector(s);
@@ -7636,8 +7647,8 @@ function restaurarAbiertos(){const a=abiertosGet();
 // Mapa store -> tabla del modelo
 const STORE2TBL = {proyecto:'TBL_PROYECTO',punto:'PUNTO_CONTROL',litologia:'TBL_LITOLOGIA',
   estructural:'TBL_DATOS_ESTRUCTURALES',contacto:'TBL_CONTACTO',muestreo:'TBL_MUESTREO',
-  foto:'TBL_FOTOGRAFIAS',esquema:'TBL_ESQUEMA_DIBUJO',geomorf:'TBL_GEOMORFOLOGIA',
-  litocomp:'LITO_COMPONENTES',alteracion:'TBL_ALTERACION',juego:'EST_FRAC_JUEGO',
+  foto:'TBL_FOTOGRAFIA',esquema:'TBL_ESQUEMA_DIBUJO',geomorf:'TBL_GEOMORFOLOGIA',
+  litocomp:'LITO_COMPONENTES_CLASTOS',alteracion:'TBL_ALTERACION',juego:'EST_FRAC_JUEGO',
   punto_gabinete:'PUNTO_CONTROL_GABINETE',linea_gabinete:'LINEA_CONTROL_GABINETE'};
 const STORES = Object.keys(STORE2TBL);
 // 'linea' no cuelga de un punto (es una capa aparte, hermana de PUNTO_CONTROL) -> no entra
@@ -7658,7 +7669,8 @@ const HIJAS = [
   // v167: LITO_COMPONENTES reemplaza a clastos y fragmentos (estructura del 28-10): clasto, fragmento,
   // fósil, componente tufítico, subordinado o composición mineralógica, 0..N por litología.
   // v173 (corrección del usuario): cuelga directo de TBL_LITOLOGIA, como la alteración; cualquier litología.
-  {store:'litocomp', titulo:'Componentes', clase:'', rama:'TBL_LITOLOGIA', siempre:true},   // v169: siempre a la vista
+  // v197 (diagrama del usuario): LITO_COMPONENTES_CLASTOS, solo de litologías sedimentarias o piroclásticas.
+  {store:'litocomp', titulo:'Componentes', clase:'', rama:'SED_O_PIRO', siempre:true},   // v169: siempre a la vista
   // v160: alteración de una litología (CDC TBL_AF_ALTERACION), 0..N por litología. rama
   // TBL_LITOLOGIA = cualquier litología: el panel aparece cuando el punto tiene alguna.
   {store:'alteracion', titulo:'Alteración', clase:'', rama:'TBL_LITOLOGIA', siempre:true},
@@ -8652,6 +8664,7 @@ async function importBackup(file, destinoColeccion = null, opciones = {}) {
             }
           }
         }
+        try { await ligarMuestrasALitologiaV197(); } catch (err) { errores.push('muestras/v197: ' + (err && err.message || err)); }
 
         resolve({
           ok: errores.length === 0,
@@ -9866,13 +9879,17 @@ function familiaAplica(tabla, v){
   if(tabla==='LITO_VOLCANICA') return v['TIPO_ROCA']==='Volcánica';
   if(tabla==='VOL_LAVA') return v['TIPO_ROCA']==='Volcánica' && v['TIPO_VOLCANICA']==='Lava';
   if(tabla==='VOL_PIROCLASTICA') return esPiroclastica(v);
-  if(tabla==='LITO_ANTROPICO') return v['TIPO_ROCA']==='Antrópico';
-  if(tabla==='EST_FALLA') return esFalla(v);
-  if(tabla==='EST_PLIEGUE') return esPliegue(v);
-  if(tabla==='EST_FRACTURA') return v['TIPO_ESTRUCTURA']==='Estructura fractura';
+  if(tabla==='ANTROPICO') return v['TIPO_ROCA']==='Antrópico';
+  if(tabla==='FALLAS') return esFalla(v);
+  if(tabla==='PLIEGUES') return esPliegue(v);
+  if(tabla==='FRACTURAS') return v['TIPO_ESTRUCTURA']==='Estructura fractura';
+  // v197 (diagrama): LITO_COMPONENTES_CLASTOS «solo aplicable para lito_sedimentaria y vol_piroclastica»
+  if(tabla==='SED_O_PIRO') return RAMAS_DE.SED_O_PIRO.some(t=>familiaAplica(t,v));
   return true;
 }
 // Ficha -> reparto al exportar (padre + hijas 1:1) y clave que une las hijas con el padre.
+// v197: rama compuesta -> tablas reales de las que puede colgar la ficha (para el export y los mensajes)
+const RAMAS_DE = {SED_O_PIRO:['LITO_SEDIMENTARIA','VOL_PIROCLASTICA']};
 const FAMILIAS_DE = {litologia:['familias_litologia','ID_LITOLOGIA'], estructural:['familias_estructura','ID_ESTRUCTURA']};
 // v152 (2026-10-27): TBL_COMPONENTE se separó en COMP_CLASTO (bajo SED_CLASTICA) y COMP_FRAGMENTO (bajo
 // VOL_PIROCLASTICA). Un registro del store de pruebas 'componente' va al store de su clase; devuelve ese store.
@@ -10221,7 +10238,7 @@ function formulario(store, reg, ctx){
       SED_CLASTICA:'Clastos y matriz (sedimentaria clástica y piroclástica)', SED_NO_CLASTICA:'Carbonatos y otras no clásticas (fosfato, salino…)',
       LITO_VOLCANICA:'Volcánica', VOL_LAVA:'Lava', VOL_PIROCLASTICA:'Roca o depósito piroclástico',
       LITO_INTRUSIVA:'Roca intrusiva', LITO_METAMORFICA:'Mineralogía metamórfica', LITO_TECTONICA:'Roca tectónica',
-      LITO_ANTROPICO:'Depósito antrópico'}
+      ANTROPICO:'Depósito antrópico'}
       :Object.fromEntries(fam.lista.filter(f=>!f.padre).map(f=>[f.tabla,f.titulo||f.tabla]));
     const famDe={}; fam.lista.forEach(f=>f.campos.forEach(n=>famDe[n]=f.tabla));
     // La cascada de clasificación (tipo → subtipo → nombre → granulometría) se elige en el grupo
@@ -15754,7 +15771,8 @@ function tarjetaColapsable(titulo, opts){
   const abierto = opts.clave ? secAbiertas.has(opts.clave) : !!opts.abierto;
   const card=el('div',{class:'card collap'+(opts.lleno?' lleno':'')});
   const chev=el('span',{class:'chev'},'▸');
-  const head=el('div',{class:'collap-head'}, chev, el('span',{class:'ctitle'},titulo), opts.badge!=null?el('span',{class:'pill'},opts.badge):'');
+  const head=el('div',{class:'collap-head'}, chev, el('span',{class:'ctitle'},titulo), opts.badge!=null?el('span',{class:'pill'},opts.badge):'',
+    opts.ayuda?botonAyuda(opts.ayuda,'collap-ayuda'):'');
   const body=el('div',{class:'collap-body'});
   const setOpen=(o)=>{card.classList.toggle('open',o);chev.textContent=o?'▾':'▸';
     if(opts.clave){if(o)secAbiertas.add(opts.clave);else secAbiertas.delete(opts.clave);}
@@ -15817,7 +15835,8 @@ async function guardarPuntoForm(f){
 // fragmentos); extra: campos ya fijados (la vista iconos pone TIPO_ROCA). Devuelve el registro.
 async function crearHijo(h, litosRama, extra){
   const reg={id:uid(),_parent:curPunto.id};
-  if(h.rama && litosRama && litosRama.length===1) reg.ID_LITOLOGIA=litosRama[0].id;   // única litología posible
+  // única litología posible; v197: también la muestra, que en el modelo cuelga de la litología
+  if((h.rama||h.store==='muestreo') && litosRama && litosRama.length===1) reg.ID_LITOLOGIA=litosRama[0].id;
   if(h.store==='muestreo'){ const id=await tomarNumero('smp'); if(id) reg.ID_MUESTRA=id; }
   Object.assign(reg, extra||{});
   await put(h.store,reg);
@@ -16087,6 +16106,107 @@ function etiquetaRegistro(h,r,i){
   return s.length>26?s.slice(0,25)+'…':s;
 }
 
+// ---- Ayuda por módulo (v198) ----
+// Un «?» en la cabecera de cada ficha (hoja de la vista iconos y tarjeta de la vista lista) abre
+// qué es el módulo, cuándo se llena y cómo se relaciona con los demás; mismo patrón que la app de
+// Remociones. Las claves son las del dock (itemsDock/catalogoIconos): 'lito:<TIPO_ROCA>' cae en
+// 'lito:*' si un tipo nuevo del dominio aún no tiene texto propio. Cada sección: [título, texto].
+const AYUDA_MODULOS={
+  'punto':{t:'Punto de control',s:[
+    ['Qué es','La estación de terreno: el lugar donde te detuviste a observar. Todo lo demás (litologías, medidas, contactos, muestras, fotos) cuelga de un punto.'],
+    ['Qué se registra','Código del punto (único en el proyecto), geólogo, fecha y hora, ubicación y cómo se obtuvo (GPS, mapa o imagen), localidad y contexto geomorfológico. También describe el afloramiento en conjunto: grado de exposición, espesor mínimo expuesto, meteorización y fracturamiento.'],
+    ['Cómo se usa','«📡 Tomar GPS» llena las coordenadas y el error del equipo; «📍 Mover en el mapa» corrige la posición a mano. Lo escrito se guarda solo. «⧉ Duplicar punto» copia los datos a un punto nuevo sin coordenadas.'],
+    ['Consejo','Las observaciones del afloramiento como un todo van aquí; lo propio de cada roca va en Litología.']]},
+  'lito:*':{t:'Litología',s:[
+    ['Qué es','La descripción de cada roca o depósito que aflora en el punto. Es la ficha central y obligatoria: un punto puede tener una o varias litologías.'],
+    ['Cómo funciona','Lo primero es el tipo de roca: según lo que elijas aparecen solo los campos de esa familia (sedimentaria, volcánica, intrusiva, metamórfica, tectónica o antrópico). En sedimentarias y piroclásticas se pregunta además si es roca o depósito. La lista de nombres se acota según el subtipo elegido.'],
+    ['Campos comunes','Colores fresco y meteorizado, granulometría, textura, estructura, unidad geológica, espesor total mínimo, grado de confianza, si presenta alteración y una descripción libre.'],
+    ['Relaciones','Componentes, alteración, contactos, medidas estructurales, muestras y fotos se asocian a una litología del punto. Al exportar, la ficha se reparte en la tabla común TBL_LITOLOGIA y en la tabla de su familia.']]},
+  'lito:Sedimentaria':{t:'Litología sedimentaria',s:[
+    ['Qué es','Rocas y depósitos formados por acumulación de partículas, precipitación química o actividad orgánica.'],
+    ['Cómo se llena','Indica si es roca o depósito y el subtipo (siliciclástico, volcanosedimentario, carbonato, salino, fosfato, silíceo, orgánico, mixto). En las clásticas se describe granulometría de clastos y matriz, selección, fábrica, composición y cemento; en las no clásticas, aloquímicos, textura de Dunham y mineralogía.'],
+    ['Depósitos','Si es depósito aparecen contexto, geometría, arreglo de estratos, gradación, límites, ambiente, proceso y facies sedimentaria.'],
+    ['Relaciones','Los clastos y fósiles se describen uno a uno en «Componentes».']]},
+  'lito:Volcánica':{t:'Litología volcánica',s:[
+    ['Qué es','Lavas y rocas o depósitos piroclásticos.'],
+    ['Lavas','Fenocristales (especie y proporción), masa fundamental y cristalinidad.'],
+    ['Piroclásticas','Indica si es roca o depósito; soldadura, grado de consolidación y matriz. Para depósitos se agregan tipo de depósito volcánico, posición respecto del centro eruptivo, tipo de erupción y de centro de emisión, geometría, gradación y límites.'],
+    ['Relaciones','Los fragmentos líticos, cristaloclastos y fragmentos vítreos se describen en «Componentes».']]},
+  'lito:Intrusiva':{t:'Litología intrusiva',s:[
+    ['Qué es','Rocas ígneas cristalizadas en profundidad: plutones, stocks, filones, diques y mantos.'],
+    ['Cómo se llena','Tipo de cuerpo intrusivo, cristalinidad, granulometría, índice de color, porcentaje de fenocristales y de minerales opacos, y la composición mineral (principal y detalle).']]},
+  'lito:Metamórfica':{t:'Litología metamórfica',s:[
+    ['Qué es','Rocas transformadas en estado sólido por cambios de presión y temperatura.'],
+    ['Cómo se llena','Textura (términos reconocibles en terreno de la norma CDC, sin los de microscopio), estructura y composición mineral. Las texturas miloníticas y cataclásticas van en Tectónica.']]},
+  'lito:Tectónica':{t:'Litología tectónica',s:[
+    ['Qué es','Rocas de falla y de zonas de cizalle: cataclasitas, brechas y harinas de falla, milonitas y otras rocas de deformación.'],
+    ['Cómo se llena','Subtipo (cizalle frágil, cizalle dúctil o deformación regional), que acota los nombres; contexto, potencia de la zona de deformación, foliación y su espaciamiento, porfiroclastos, litología de los fragmentos y tipo y porcentaje de matriz.'],
+    ['Relaciones','La orientación de la falla o la foliación se registra en «Datos estructurales».']]},
+  'lito:Antrópico':{t:'Depósito antrópico',s:[
+    ['Qué es','Materiales acumulados por la actividad humana: desmontes mineros (botaderos), relaves, pilas de lixiviación y rellenos artificiales.'],
+    ['Cómo se llena','Tipo de depósito antrópico (con «Otro» para escribirlo) y una descripción libre.']]},
+  'litocomp':{t:'Componentes',s:[
+    ['Qué es','Cada componente de una litología sedimentaria o piroclástica, descrito uno a uno: clastos, fragmentos piroclásticos, cristaloclastos, fragmentos vítreos, fósiles, componentes tufíticos, componentes subordinados o la composición mineralógica.'],
+    ['Cómo se llena','Elige la litología y la clase de componente; según la clase aparecen sus campos: litología del clasto o fragmento, mineral, tipo de fósil, porcentaje mínimo y máximo, tamaño, redondeamiento, forma y color.'],
+    ['Cuándo aparece','Solo en puntos con una litología sedimentaria o piroclástica; si aún no hay una, la ficha te lo indica.']]},
+  'alteracion':{t:'Alteración',s:[
+    ['Qué es','La alteración hidrotermal o supérgena que afecta a una litología del punto. Una litología puede tener varias.'],
+    ['Cómo se llena','Tipo de alteración (propilítica, argílica, fílica, potásica, etc.), intensidad (débil, moderada, fuerte), textura, minerales de alteración y si hay minerales de mena.'],
+    ['Relación','En la litología, marca «PRESENCIA ALT» = Sí para que los dos datos coincidan.']]},
+  'estructural':{t:'Datos estructurales',s:[
+    ['Qué es','Cada medida de orientación tomada en el punto: estratificación, foliación, fallas, pliegues, fracturas, vetas, contactos y otras estructuras.'],
+    ['Convención','Los planos se anotan como azimut del rumbo y manteo con la regla de la mano derecha: mirando en la dirección del rumbo, el plano mantea hacia la derecha. Las líneas (estrías, ejes, lineaciones) se anotan como trend y plunge; el rake se calcula.'],
+    ['Cómo se mide','Escribe los valores o usa «📐 Medir plano» con el teléfono apoyado sobre la superficie.'],
+    ['Detalle por tipo','Según el tipo aparecen los campos de falla (categoría, tipo, cinemática, relleno, separación), de pliegue (geometría, vergencia, escala) o de fractura (número de juegos). Una medida tipo «Estructura contacto» queda vinculada a su ficha de contacto.']]},
+  'juego':{t:'Juegos de fracturas',s:[
+    ['Qué es','Cada juego (set) de un sistema de fracturas medido en el punto.'],
+    ['Cómo se llena','Elige la medida de fractura a la que pertenece y describe espaciamiento, persistencia, abertura, textura de la superficie, relleno, génesis y su relación con la estratificación.'],
+    ['Cuándo aparece','Solo después de registrar una medida con tipo «Estructura fractura» en Datos estructurales.']]},
+  'contacto':{t:'Contactos',s:[
+    ['Qué es','El límite entre dos litologías observado en el punto.'],
+    ['Cómo se llena','Tipo de contacto (estratigráfico, intrusivo, tectónico, metamórfico) y su subtipo, litología del techo y de la base (se eligen entre las del punto), grado de confianza, exposición y descripción.'],
+    ['Orientación','El rumbo y manteo del contacto se registran como una medida «Estructura contacto» en Datos estructurales, que queda vinculada a esta ficha.']]},
+  'geomorf':{t:'Geomorfología',s:[
+    ['Qué es','Las geoformas observadas desde el punto.'],
+    ['Cómo se llena','Categoría (volcánica, glaciar, terrestre, hidrogeológica o indicador estratigráfico o de flujo), geoforma, azimut cuando la forma tiene una orientación y una descripción.']]},
+  'muestreo':{t:'Muestreo',s:[
+    ['Qué es','Cada muestra tomada en el punto.'],
+    ['Cómo se llena','Código de la muestra (único en todo el proyecto), litología de la que proviene, tipo de muestra, propósito o análisis, peso, volumen, orientación y descripción.'],
+    ['Consejo','Todas las muestras del proyecto se ven juntas en Libreta → Muestras.']]},
+  'foto':{t:'Fotografías',s:[
+    ['Qué es','Las fotos del punto.'],
+    ['Cómo se usa','Toma una foto con 📷 o elige una de la galería. Puedes asociarla a una litología, medida, contacto, muestra, componente, alteración, geoforma o esquema, y anotar hacia dónde mira y un comentario.']]},
+  'esquema':{t:'Esquemas / dibujos',s:[
+    ['Qué es','Dibujos a mano alzada del punto: un perfil, un detalle del afloramiento o anotaciones sobre una foto.'],
+    ['Cómo se usa','Toca el recuadro para abrir el lienzo a pantalla completa. Puedes dibujar sobre una foto del punto y asociar el esquema a una litología, medida, contacto, muestra u otra ficha.']]},
+  'fotomapa':{t:'Foto-mapa',s:[
+    ['Qué es','Una foto que sirve de lienzo, con fotos de detalle ancladas en ella. Cada detalle puede tener a su vez sus propios detalles: así se pasa de la vista del afloramiento a la del grano.'],
+    ['Cómo se usa','«+ Nuevo foto-mapa», elige la foto base y toca sobre ella para ubicar cada detalle.']]},
+};
+function claveAyuda(clave){
+  clave=clave||'';
+  if(AYUDA_MODULOS[clave]) return clave;
+  if(clave.startsWith('lito:')) return 'lito:*';
+  return null;
+}
+function abrirAyudaModulo(clave){
+  const k=claveAyuda(clave); if(!k) return;
+  const a=AYUDA_MODULOS[k];
+  const ov=el('div',{class:'modal ayuda-ov',style:'display:flex',onclick:e=>{ if(e.target===ov) ov.remove(); }});
+  const body=el('div',{class:'modal-body ayuda-mod'});
+  for(const [h,p] of a.s) body.append(el('h4',{},h),el('p',{},p));
+  ov.append(el('div',{class:'modal-content',role:'dialog','aria-label':'Ayuda: '+a.t},
+    el('div',{class:'modal-header'},el('h3',{},'? '+a.t),
+      el('button',{type:'button',class:'modal-close','aria-label':'Cerrar',onclick:()=>ov.remove()},'×')),
+    body));
+  document.body.append(ov);
+}
+function botonAyuda(clave,cls){
+  if(!claveAyuda(clave)) return null;
+  return el('button',{type:'button',class:cls||'hoja-ayuda',title:'¿Qué es este módulo?','aria-label':'Ayuda sobre este módulo',
+    onclick:e=>{ e.stopPropagation(); abrirAyudaModulo(clave); }},'?');
+}
+
 // ---- Hoja inferior ----
 function crearHoja(titulo, clave){
   cerrarHojas();
@@ -16101,6 +16221,7 @@ function crearHoja(titulo, clave){
       onclick:verPuntoEnMapa,html:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l8-3 10 3 8-3v17l-8 3-10-3-8 3z"/><path d="M11 6v17M21 9v17"/></svg>'}):null,
     enPunto&&clave!=='__ajustes'?el('button',{type:'button',class:'hoja-cam',title:'Foto para este punto','aria-label':'Tomar una foto para este punto',
       onclick:()=>fotoAlPunto(),html:iconoDe('foto')}):null,
+    botonAyuda(clave),
     el('button',{type:'button',class:'hoja-x','aria-label':'Cerrar',onclick:()=>cerrarHojas()},'✕'));
   const hoja=el('div',{class:'hoja'+(enPunto?' sobre-dock':''),'data-clave':clave,role:'dialog','aria-label':titulo},manija,cab,tabs,cuerpo);
   document.body.append(hoja);
@@ -16194,7 +16315,7 @@ async function hojaFicha(h,it,idx){
   if(!regs.length){
     const sinRama=(h.rama&&!litosRama.length)||(h.deFractura&&!fracs.length);
     H.cuerpo.append(el('div',{class:'hoja-vacia'},
-      el('p',{},sinRama?(h.deFractura?'Primero registra una medida de fractura en Datos estructurales.':h.rama==='TBL_LITOLOGIA'?'Primero describe una litología en este punto.':'Primero describe una litología de esta rama.'):'Sin fichas de '+nombre+' en este punto.'),
+      el('p',{},sinRama?(h.deFractura?'Primero registra una medida de fractura en Datos estructurales.':h.rama==='TBL_LITOLOGIA'?'Primero describe una litología en este punto.':h.rama==='SED_O_PIRO'?'Los componentes y clastos se describen solo en litologías sedimentarias o piroclásticas: primero describe una en este punto.':'Primero describe una litología de esta rama.'):'Sin fichas de '+nombre+' en este punto.'),
       sinRama?null:el('button',{class:'btn',onclick:agregar},'+ Agregar '+nombre)));
   } else {
     bloquesContacto.clear();
@@ -16298,7 +16419,7 @@ async function renderPunto(app){
 
   // --- formulario del punto (colapsable, abierto por defecto) ---
   const puntoLleno=!!(curPunto['LAT_DECIMAL']||curPunto.GEOLOGO);
-  const cp=tarjetaColapsable('📍 Punto de control (estación y ubicación)',{clave:'punto',lleno:puntoLleno});
+  const cp=tarjetaColapsable('📍 Punto de control (estación y ubicación)',{clave:'punto',lleno:puntoLleno,ayuda:'punto'});
   cp.body.append(el('div',{class:'btnbar'},el('button',{class:'btn blue mini',onclick:e=>tomarGPS(f,e.currentTarget)},'📡 Tomar GPS')));
   const f=formulario('punto',curPunto);
   cp.body.append(bloqueUTM(f));
@@ -16333,7 +16454,7 @@ async function renderPunto(app){
     if(h.rama && !h.siempre && !litosRama.length && !items.length) continue;
     const fracs=h.deFractura?await fracturasDelPunto(curPunto.id):[];
     if(h.deFractura && !fracs.length && !items.length) continue;   // v163: juegos solo con una fractura
-    const hc=tarjetaColapsable(h.titulo+(h.oblig?' *':''),{clave:h.store,lleno:items.length>0,badge:items.length});
+    const hc=tarjetaColapsable(h.titulo+(h.oblig?' *':''),{clave:h.store,lleno:items.length>0,badge:items.length,ayuda:h.store==='litologia'?'lito:*':h.store});
     const box=el('div');hc.body.append(box);
     items.forEach((it,i)=>box.append(bloqueHijo(h,it,i,litos,conts,fracs)));
     if(!(h.unico && items.length>0)) hc.body.append(el('div',{class:'btnbar'},
@@ -16354,7 +16475,7 @@ async function renderPunto(app){
   // --- Foto-mapa (colapsable) ---
   {
     const raices=await fotomapasRaiz(curPunto.id);
-    const fmc=tarjetaColapsable('🖼️ Foto-mapa — cambio de escala',{clave:'fotomapa',lleno:raices.length>0,badge:raices.length});
+    const fmc=tarjetaColapsable('🖼️ Foto-mapa — cambio de escala',{clave:'fotomapa',ayuda:'fotomapa',lleno:raices.length>0,badge:raices.length});
     fmc.body.append(el('div',{class:'muted',html:'Foto como lienzo con fotos de detalle; cada detalle es a su vez otro lienzo (multiescala).'}));
     const box=el('div',{style:'margin-top:8px'});
     for(const fm of raices){
@@ -16433,6 +16554,13 @@ async function sincronizarMedidaDeContacto(c){
   return true;
 }
 
+// v197: idempotente; solo escribe las muestras sin ID_LITOLOGIA cuyo punto tiene exactamente una litología.
+async function ligarMuestrasALitologiaV197(){
+  const sin=(await all('muestreo')).filter(m=>!m.ID_LITOLOGIA); if(!sin.length) return 0;
+  const porPunto=new Map(); for(const L of await all('litologia')) (porPunto.get(L._parent)||porPunto.set(L._parent,[]).get(L._parent)).push(L.id);
+  let n=0; for(const m of sin){ const l=porPunto.get(m._parent); if(l&&l.length===1){ m.ID_LITOLOGIA=l[0]; await put('muestreo',m); n++; } }
+  return n;
+}
 // ---- Dependientes de una ficha (v182) ----
 // Fichas que NO tienen sentido sin su dueña (se borran con ella): la alteración y los componentes
 // de una litología, los juegos de una medida de fractura. Las demás fichas del punto que la
@@ -18815,6 +18943,14 @@ async function verificarIntegridad(proyectoId){
     const x=puntos.get(fi._parent);
     add('vinculo',nomP(x)+': '+tit(fi.store)+' con un vínculo a '+FK_NOMBRE[dst]+(m.has(v)?' de otro punto':' que ya no existe')+'.',x);
   }
+  // v197 (modelo del diagrama): la muestra cuelga de una litología y los componentes y clastos solo de
+  // una litología sedimentaria o piroclástica. Lo anterior a v197 puede no cumplirlo: se avisa, no se toca.
+  { const litos=new Map((await all('litologia')).map(L=>[L.id,L]));
+    for(const r of await all('muestreo')){ const x=puntos.get(r._parent); if(!x||!enAlcance(x)) continue;
+      if(!r.ID_LITOLOGIA) add('aviso',nomP(x)+': la muestra '+(r.ID_MUESTRA||'sin código')+' no está ligada a una litología (en el modelo la muestra cuelga de la litología).',x); }
+    for(const r of await all('litocomp')){ const x=puntos.get(r._parent), L=litos.get(r.ID_LITOLOGIA); if(!x||!enAlcance(x)||!L) continue;
+      if(!familiaAplica('SED_O_PIRO',L)) add('aviso',nomP(x)+': un componente ('+(r.CLASE_COMPONENTE||'sin clase')+') cuelga de una litología '+(L.TIPO_ROCA||'sin tipo').toLowerCase()+'; el modelo solo los admite en sedimentarias y piroclásticas.',x); }
+  }
   for(const st of Object.keys(huerf)) add('huerfano',huerf[st]+' ficha'+(huerf[st]===1?'':'s')+' de '+tit(st)+' cuyo punto ya no existe (no sale'+(huerf[st]===1?'':'n')+' al exportar un proyecto).');
   // líneas y notas: proyecto inexistente; puntos de apoyo de las líneas
   for(const st of ['linea','linea_gabinete','nota']) for(const r of await all(st)){
@@ -18871,9 +19007,12 @@ async function exportMenu(proyectoId){
     el('button',{class:'btn blue',onclick:()=>exportKMZ(proyectoId)},'🌎 KMZ (puntos para Google Earth)'),
     el('button',{class:'btn blue',onclick:()=>exportGPKG(proyectoId)},'🗺️ GeoPackage (.gpkg — QGIS / ArcGIS)'),
     el('button',{class:'btn blue',onclick:()=>exportGDB(proyectoId)},'🗄️ GDB — File Geodatabase de Esri (ZIP)'),
+    el('button',{class:'btn blue',onclick:()=>exportGDBInstitucional(proyectoId)},'🏛️ GDB institucional — capas de afloramiento (ZIP)'),
     el('button',{class:'btn orange',onclick:()=>exportPDF(proyectoId)},'📄 PDF — Libreta de terreno')));
   card.append(el('div',{class:'muted',style:'margin-top:8px;font-size:12px',html:
-    'GDB: la primera vez requiere conexión (descarga el conversor GDAL, ~40 MB); después queda disponible offline.'}));
+    'GDB: la primera vez requiere conexión (descarga el conversor GDAL, ~40 MB); después queda disponible offline. '
+    +'GDB institucional: llena las capas de afloramiento (AF_*) de la GDB de terreno de SERNAGEOMIN, en SIRGAS UTM 19S, con sus dominios; '
+    +'lo que no tiene código equivalente queda en la nota de cada capa y en registro_traduccion.csv.'}));
   app.append(card);
   $('#fab').append(el('button',{class:'btn sec',onclick:()=>nav(pr?{n:'proyecto',id:pr.id}:{n:'home'})},'‹ Volver'));
 }
@@ -19166,8 +19305,8 @@ function wkbPoint(lon,lat){const v=new DataView(new ArrayBuffer(21));v.setUint8(
 function wkbLine(coords){const v=new DataView(new ArrayBuffer(9+16*coords.length));v.setUint8(0,1);v.setUint32(1,2,true);
   v.setUint32(5,coords.length,true);coords.forEach((c,i)=>{v.setFloat64(9+16*i,c[1],true);v.setFloat64(17+16*i,c[0],true);});
   return new Uint8Array(v.buffer);}
-function gpkgGeom(wkb){const g=new Uint8Array(8+wkb.length);g[0]=0x47;g[1]=0x50;g[2]=0;g[3]=1;
-  new DataView(g.buffer).setInt32(4,4326,true);g.set(wkb,8);return g;}
+function gpkgGeom(wkb,srs=4326){const g=new Uint8Array(8+wkb.length);g[0]=0x47;g[1]=0x50;g[2]=0;g[3]=1;
+  new DataView(g.buffer).setInt32(4,srs,true);g.set(wkb,8);return g;}
 const WKT4326='GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563]],PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433],AUTHORITY["EPSG","4326"]]';
 
 async function construirGPKG(proyectoId,{poligonos=true}={}){
@@ -19290,12 +19429,13 @@ async function construirGPKG(proyectoId,{poligonos=true}={}){
         if(!d.padre&&familiaAplica(d.tbl,r)&&d.cs.some(c=>lleno(r[c]))) marcar(d.tbl,r.id);
       if(s==='estructural'){   // v163: la fractura de la que cuelga cada juego, aunque no llenó campos propios
         const conJuego=new Set((await all('juego')).map(j=>j.ID_ESTRUCTURA));
-        for(const r of regsS) if(conJuego.has(r.id)&&familiaAplica('EST_FRACTURA',r)) marcar('EST_FRACTURA',r.id);
+        for(const r of regsS) if(conJuego.has(r.id)&&familiaAplica('FRACTURAS',r)) marcar('FRACTURAS',r.id);
       }
       if(s==='litologia'){
         const porId=Object.fromEntries(regsS.map(r=>[r.id,r]));
         for(const h of HIJAS.filter(h=>h.rama)) for(const c of await all(h.store)){
-          const L=porId[c.ID_LITOLOGIA]; if(L&&familiaAplica(h.rama,L)) marcar(h.rama,L.id);
+          const L=porId[c.ID_LITOLOGIA]; if(!L) continue;
+          for(const t of (RAMAS_DE[h.rama]||[h.rama])) if(familiaAplica(t,L)) marcar(t,L.id);
         }
       }
     }
@@ -19358,6 +19498,417 @@ async function exportGDB(proyectoId){
     descargar(nombreZip,zipStore(files));
     toast('GDB exportada ('+r.nP+' puntos, '+r.nL+' líneas) — descomprima el ZIP; la carpeta .gdb se abre en ArcGIS/QGIS');
   }catch(e){console.error(e);toast('Error al generar GDB: '+e.message);}
+}
+
+// -------- GDB institucional (v197) --------
+// Exporta a las capas de afloramiento de la GDB institucional de terreno (GDB_Terreno_21-01-2025, SERNAGEOMIN):
+// AFLORAMIENTO_DESCRIPCION y AF_*_CIG_2014, en SIRGAS UTM 19S (EPSG 31994), con sus dominios codificados y subtipos.
+// Cómo: se arma un GeoPackage con esas capas (mismos campos que la plantilla) y gdal3.js lo AGREGA (-update -append)
+// a una copia de la plantilla recortada (vendor/gdb_institucional/GDB_Terreno_AF.zip, ver
+// modelo/gdb_institucional/recortar_plantilla.py) escrita en el sistema de archivos de GDAL. Así la GDB conserva los
+// dominios, subtipos y alias de la institucional, que OGR no sabría crear. Los valores de las listas de Geonotas se
+// traducen al código del dominio con vendor/gdb_institucional/mapeo.json (modelo/gdb_institucional/generar_mapeo.py);
+// lo que no tiene código va a la nota de la capa y al registro registro_traduccion.csv del ZIP. Solo puntos de Terreno.
+function normGdbInst(s){   // misma función que norm() en generar_mapeo.py
+  s=String(s).replace(/[‐-―−]/g,'-').normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/[^\x00-\x7f]/g,'').toLowerCase();
+  s=s.replace(/\(o\)/g,'').replace(/(\d)\.(\d)/g,'$1,$2').replace(/\bmts\b/g,'m');
+  s=s.replace(/[^a-z0-9<>=,%-]+/g,' ').replace(/\s*([<>=-])\s*/g,'$1');
+  return s.split(/\s+/).filter(Boolean).join(' ');
+}
+const WKT31994='PROJCS["SIRGAS 1995 / UTM zone 19S",GEOGCS["SIRGAS 1995",DATUM["Sistema_de_Referencia_Geocentrico_para_America_del_Sur_1995",SPHEROID["GRS 1980",6378137,298.257222101,AUTHORITY["EPSG","7019"]],AUTHORITY["EPSG","6170"]],PRIMEM["Greenwich",0,AUTHORITY["EPSG","8901"]],UNIT["degree",0.0174532925199433,AUTHORITY["EPSG","9122"]],AUTHORITY["EPSG","4170"]],PROJECTION["Transverse_Mercator"],PARAMETER["latitude_of_origin",0],PARAMETER["central_meridian",-69],PARAMETER["scale_factor",0.9996],PARAMETER["false_easting",500000],PARAMETER["false_northing",10000000],UNIT["metre",1,AUTHORITY["EPSG","9001"]],AXIS["Easting",EAST],AXIS["Northing",NORTH],AUTHORITY["EPSG","31994"]]';
+const GI={MU:'AF_MUESTRA_CIG_2014',CO:'AF_CONTACTO_CIG_2014',AL:'AF_ALTERACION_CIG_2014',FA:'AF_EST_SEC_FALLA_CIG_2014',
+  PL:'AF_EST_SEC_PLIEGUE_CIG_2014',FR:'AF_EST_SEC_FRACTURA_CIG_2014',FO:'AF_EST_SEC_FOLIACION_CIG_2014',LI:'AF_EST_SEC_LINEACION_CIG_2014',
+  IN:'AF_EST_SEC_DE_INTRUSION_CIG_2014',PM:'AF_EST_PRIMARIA_MAGMATICA_CIG_2014',PS:'AF_EST_PRIMARIA_SEDIMENTARIA_CIG_2014',
+  AF:'AFLORAMIENTO_DESCRIPCION',SED:'AF_ROCA_SEDIMENTARIA_CIG_2014',VOL:'AF_ROCA_IGNEA_VOLCANICA_CIG_2014',
+  INT:'AF_ROCA_IGNEA_INTRUSIVA_CIG_2014',MET:'AF_ROCA_METAMORFICA_CIG_2014',TEC:'AF_ROCA_TECTONICA_CIG_2014'};
+// Dirección de manteo (16 rumbos) desde el AZIMUT de Geonotas: rumbo con la regla de la mano derecha (manteo hacia rumbo+90).
+function dirManteoGdbInst(az){
+  const n=['Norte','NorNorEste','NorEste','EsteNorEste','Este','EsteSurEste','SurEste','SurSurEste','Sur','SurSurOeste','SurOeste',
+    'OesteSurOeste','Oeste','OesteNorOeste','NorOeste','NorNorOeste'];
+  const a=parseFloat(az); if(isNaN(a)) return null;
+  return 'Hacia el '+n[Math.round((((a+90)%360)+360)%360/22.5)%16];
+}
+// GEOLOGO de AF_MUESTRA (10 caracteres): inicial del nombre + primer apellido, como la carga de Ollagüe ('EPOLANCO').
+function geologoGdbInst(s){
+  const w=String(s||'').normalize('NFKD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z ]/g,' ').split(/\s+/).filter(Boolean);
+  return (w.length>1?w[0][0]+w[1]:(w[0]||'')).slice(0,10);
+}
+function listaGdbInst(v){
+  if(v==null||v==='') return [];
+  return (Array.isArray(v)?v:String(v).split(/\s*;\s*/)).map(x=>String(x).trim()).filter(Boolean);
+}
+
+// Construye las filas de cada capa. Devuelve {capas:{capa:[fila]}, log:[...], fotos:[{name,data}], n:{...}}.
+async function filasGdbInstitucional(proyectoId,M){
+  const idsPuntos = proyectoId ? await idsPuntosProyecto(proyectoId) : null;
+  const fks = await mapasFKCodigos();
+  const proyectos = Object.fromEntries((await all('proyecto')).map(p=>[p.id,p]));
+  const de = async s => (await all(s)).filter(r=>!idsPuntos||idsPuntos.has(r._parent)).map(r=>enriquecerFK(r,fks,s));
+  let puntos=(await all('punto')).filter(p=>!proyectoId||p._parent===proyectoId).map(p=>enriquecerFK(p,fks,'punto'));
+  const [litos,estr,conts,mues,alts,comps,juegos,fotos,geos]=await Promise.all(
+    ['litologia','estructural','contacto','muestreo','alteracion','litocomp','juego','foto','geomorf'].map(de));
+  const porPunto=(arr)=>{const m={};for(const r of arr)(m[r._parent]=m[r._parent]||[]).push(r);return m;};
+  const litoPorId=Object.fromEntries(litos.map(l=>[l.id,l]));
+  const capas={}, log=[], fotosZip=[];
+  const n={puntos:0,sinCoord:0,filas:0};
+  const lg=(capa,reg,campo,valor,motivo)=>log.push([capa,reg,campo,Array.isArray(valor)?valor.join('; '):(valor==null?'':String(valor)),motivo]);
+  // fotos: archivo en fotos/ del ZIP; FOTO = cantidad y el campo de enlace = nombres (los de cada registro)
+  const fotosDe={};   // id interno del registro (o del punto) -> [nombres]
+  const CAMPO_FOTO=['ID_ESTRUCTURA','ID_CONTACTO','ID_MUESTRA','ID_LITOLOGIA','ID_ALTERACION'];
+  const puntoCod=Object.fromEntries(puntos.map(p=>[p.id,p.ID_PUNTO_CONTROL||p.id]));
+  const nFoto={};
+  for(const f of fotos){
+    if(!f._img||!puntoCod[f._parent]) continue;
+    const m=/^data:image\/(\w+)/.exec(f._img); const ext=m?(m[1]==='jpeg'?'jpg':m[1]):'jpg';
+    const cod=String(puntoCod[f._parent]).replace(/[\\/:*?"<>|\s]+/g,'_');
+    nFoto[cod]=(nFoto[cod]||0)+1;
+    const nombre=cod+'_'+String(nFoto[cod]).padStart(2,'0')+'.'+ext;
+    const bytes=dataUrlBytes(f._img); if(!bytes) continue;
+    fotosZip.push({name:'fotos/'+nombre,data:bytes});
+    (fotosDe[f._parent]=fotosDe[f._parent]||[]).push(nombre);
+    // la foto liga a un registro con el id interno (enriquecerFK pasa ID_MUESTRA a código: se busca por las dos vías)
+    for(const c of CAMPO_FOTO) if(f[c]) (fotosDe[c+'|'+f[c]]=fotosDe[c+'|'+f[c]]||[]).push(nombre);
+  }
+  const fotosReg=(campo,r)=>[...new Set([...(fotosDe[campo+'|'+r.id]||[]),...(r[campo]&&r[campo]!==r.id?(fotosDe[campo+'|'+r[campo]]||[]):[])])];
+
+  // dominio del campo: el del subtipo si la capa tiene subtipos; si no, el del campo
+  function domDe(capa,campo,st){
+    const L=M.capas[capa];
+    if(L.campo_subtipo&&st!=null&&L.subtipos[st]) return L.subtipos[st].dom[campo]||null;
+    const f=L.campos.find(f=>f.n===campo); return f&&f.dom||null;
+  }
+  function fila(capa,x,y,st,reg){
+    const L=M.capas[capa], a={}, extra=[];
+    if(L.campo_subtipo&&st!=null){ a[L.campo_subtipo]=st; if(L.campos.some(c=>c.n==='SUBTIPO_DESC')) a.SUBTIPO_DESC=(L.subtipos[st]||{}).nombre||null; }
+    const F={capa,x,y,a,extra,st,reg,
+      // texto libre o número (sin dominio). etiqueta: cómo se nombra en la nota si no cabe
+      txt(campo,v){ if(v==null||v===''||(Array.isArray(v)&&!v.length)) return F; a[campo]=Array.isArray(v)?v.join('; '):v; return F; },
+      // valor de lista de Geonotas -> código del dominio de la GDB
+      cod(campo,v,etiqueta){
+        const vs=listaGdbInst(v); if(!vs.length) return F;
+        const val=vs[0]; if(vs.length>1) extra.push((etiqueta||campo)+' (otros): '+vs.slice(1).join('; '));
+        const dom=domDe(capa,campo,F.st);
+        if(!dom){ a[campo]=val; return F; }          // el campo no tiene dominio en este subtipo: va el texto
+        const codes=M.dominios[dom]||{};
+        let k=(M.trad[capa+'.'+campo]||{})[val];
+        if(!(k in codes)){ const nv=normGdbInst(val); k=Object.keys(codes).find(c=>normGdbInst(codes[c])===nv||normGdbInst(c)===nv); }
+        if(k){ a[campo]=k; return F; }
+        extra.push((etiqueta||campo)+': '+val); lg(capa,reg,campo,val,'sin código en '+dom+' (va a la nota)');
+        return F;
+      },
+      nota(...t){ for(const s of t) if(s!=null&&String(s).trim()) extra.push(String(s).trim()); return F; },
+      // FOTO de la GDB es un campo ráster (foto incrustada) que GDAL no escribe: van los nombres de archivo
+      fotos(nombres){ if(!nombres||!nombres.length) return F;
+        const c=['FOTOGRAFIAS_LINK','LINK_FOTOGRAFIAS','FOTOGRAFIAS'].find(c=>L.campos.some(f=>f.n===c));
+        if(c) a[c]=nombres.map(x=>'fotos/'+x).join('; ');
+        return F; }};
+    (capas[capa]=capas[capa]||[]).push(F);
+    return F;
+  }
+  // cierre: nota armada, tipos, anchos, obligatorios
+  function cerrar(F){
+    const L=M.capas[F.capa], a=F.a;
+    const cn=['NOTA','NOTAS','OBSERVACIONES'].find(c=>L.campos.some(f=>f.n===c));
+    if(cn&&F.extra.length) a[cn]=[a[cn]].concat(F.extra).filter(Boolean).join('. ').replace(/\.\.+/g,'.');
+    for(const f of L.campos){
+      let v=a[f.n]; if(v==null||v==='') { a[f.n]=null; }
+      else if(f.t==='Integer'||f.t==='Integer64'){ const x=Math.round(parseFloat(v)); a[f.n]=isNaN(x)?null:x; if(isNaN(x)) lg(F.capa,F.reg,f.n,v,'no es número: se omite'); }
+      else if(f.t==='Real'){ const x=parseFloat(String(v).replace(',','.')); a[f.n]=isNaN(x)?null:x; if(isNaN(x)) lg(F.capa,F.reg,f.n,v,'no es número: se omite'); }
+      else if(f.t==='Date'||f.t==='DateTime'){ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(v)); a[f.n]=m?m[0]:null; if(!m) lg(F.capa,F.reg,f.n,v,'fecha no reconocida: se omite'); }
+      else { v=String(v); if(f.w&&v.length>f.w){ lg(F.capa,F.reg,f.n,v,'cortado a '+f.w+' caracteres'); v=v.slice(0,f.w); } a[f.n]=v; }
+      if(a[f.n]==null&&!f.nulo){
+        a[f.n]=(f.t==='String')?'Indeterminado'.slice(0,f.w||13):0;
+        lg(F.capa,F.reg,f.n,'','campo obligatorio sin dato: se escribe '+a[f.n]);
+      }
+    }
+  }
+  const ent=v=>{const x=parseFloat(v);return isNaN(x)?null:Math.round(x);};
+  const elemFalla=(r)=>{const m=ent(r.MANTEO_BUZAMIENTO);
+    if(/estr[ií]a/i.test(r.TIPO_MEDIDA_ESTRUCTURAL||'')) return 'Estrias de falla';
+    return m==null?null:m===0?'Plano de falla horizontal':m>=90?'Plano de falla vertical':'Plano de falla inclinado';};
+
+  const litPP=porPunto(litos), estPP=porPunto(estr), conPP=porPunto(conts), muePP=porPunto(mues), altPP=porPunto(alts), geoPP=porPunto(geos);
+  for(const p of puntos){
+    const lat=parseFloat(p.LAT_DECIMAL||p.LAT), lon=parseFloat(p.LONG_DECIMAL||p.LONG);
+    const cod=p.ID_PUNTO_CONTROL||p.id;
+    if(isNaN(lat)||isNaN(lon)){ n.sinCoord++; lg('AFLORAMIENTO_DESCRIPCION',cod,'','','punto sin coordenadas: no se exporta'); continue; }
+    n.puntos++;
+    const {este:x,norte:y}=latLonAUtm(lat,lon,19);
+    const pr=proyectos[p._parent]||{};
+    // --- AFLORAMIENTO_DESCRIPCION: una fila por punto
+    const A=fila(GI.AF,x,y,null,cod).txt('ID_AFLORAMIENTO',cod).txt('NOMBRE',p.NOMBRE_LOCALIDAD).fotos(fotosDe[p.id]);
+    A.nota(p.GEOLOGO&&('Geólogo: '+p.GEOLOGO), p.FECHA&&('Fecha: '+p.FECHA+(p.HORA?' '+p.HORA:'')),
+      p.COTA&&('Cota: '+p.COTA+' m'), p.CONTEXTO_GEOMORFOLOGICO&&('Contexto geomorfológico: '+listaGdbInst(p.CONTEXTO_GEOMORFOLOGICO).join(', ')),
+      p.GRADO_EXPOSICION_AFLORAMIENTO&&('Exposición: '+p.GRADO_EXPOSICION_AFLORAMIENTO), p.GRADO_METEORIZACION&&('Meteorización: '+p.GRADO_METEORIZACION),
+      p.GRADO_FRACTURAMIENTO&&('Fracturamiento: '+p.GRADO_FRACTURAMIENTO), p.ESPESOR_MIN_AFLORAMIENTO_M&&('Espesor mínimo del afloramiento: '+p.ESPESOR_MIN_AFLORAMIENTO_M+' m'),
+      p.NOTA_AFLORAMIENTO, p.NOTA, p.PROSA_CAMPO);
+    const unidades=[...new Set((litPP[p.id]||[]).map(l=>l.UNIDAD_GEOLOGICA).filter(Boolean))];
+    if(unidades.length) A.nota('Unidad: '+unidades.join('; '));
+    for(const g of (geoPP[p.id]||[])) A.nota('Geomorfología: '+[g.CATEGORIA_GEOMORF,g.GEOFORMA,g.AZIMUT&&('az. '+g.AZIMUT+'°'),g.DESCRIPCION_GEOMORFOLOGIA].filter(Boolean).join(', '));
+
+    // --- rocas: una fila por litología en la capa de su tipo de roca
+    for(const l of (litPP[p.id]||[])){
+      const idL=l.ID_LITOLOGIA||l.id, tr=l.TIPO_ROCA||'';
+      const nota=[l.DESCRIPCION_LITOLOGIA,l.OBSERVACION,l.OBSERVACION_INTRUSIVA,l.UNIDAD_GEOLOGICA&&('Unidad: '+l.UNIDAD_GEOLOGICA),
+        l.ESPESOR_TOTAL_MIN_M&&('Espesor mínimo: '+l.ESPESOR_TOTAL_MIN_M+' m'),'Punto '+cod];
+      const comp=comps.filter(c=>c.ID_LITOLOGIA===l.id);
+      const nomComp=c=>c.LITOLOGIA_CLASTO||c.LITOLOGIA_FRAGMENTO||c.MINERAL_CRISTALOCLASTO||c.TIPO_FRAGMENTO_VITREO||c.TIPO_FOSIL||c.TIPO_COMPONENTE_TUFITICO||c.TIPO_COMPONENTE_SUBORDINADO||c.CLASE_COMPONENTE;
+      const pct=c=>c.COMPONENTE_MAX_PCT||c.COMPONENTE_MIN_PCT;
+      const notaComp=comp.slice(2).map(c=>'Componente: '+[c.CLASE_COMPONENTE,nomComp(c),pct(c)&&(pct(c)+'%')].filter(Boolean).join(', '));
+      let R=null;
+      if(/^Sediment/i.test(tr)){
+        R=fila(GI.SED,x,y,null,idL).txt('SUBTIPO_DESC',l.SUBTIPO_SEDIMENTARIO||'Sedimentaria').txt('ATT_ROCA',l.NOMBRE_ROCA)
+          .cod('AMBIENTE',l.AMBIENTE_DEPOSITACIONAL,'Ambiente').cod('AFL_COLOR',l.COLOR_FRESCO,'Color').cod('AFL_GRANULOMETRIA',l.GRANULOMETRIA,'Granulometría')
+          .txt('ID_RXSEDIMENTARIA',idL);
+        const cl=comp.filter(c=>c.LITOLOGIA_CLASTO);
+        cl.slice(0,2).forEach((c,i)=>{R.cod(i?'TP_FRAGMENTOS2':'TP_FRAGMENTOS',c.LITOLOGIA_CLASTO,'Clastos').txt(i?'PORCENTAJES_FRAG2':'PORCENTAJES_FRAG',pct(c));});
+        if(cl[0]) R.cod('FORMA_FRAGMENTOS',cl[0].REDONDEAMIENTO_COMPONENTE,'Redondeamiento');
+        R.nota(l.TEXTURA&&('Textura: '+listaGdbInst(l.TEXTURA).join(', ')),l.ESTRUCTURA_TIPO_ROCA&&('Estructura: '+listaGdbInst(l.ESTRUCTURA_TIPO_ROCA).join(', ')),...cl.slice(2).map(c=>'Clastos: '+c.LITOLOGIA_CLASTO),...comp.filter(c=>!c.LITOLOGIA_CLASTO).map(c=>'Componente: '+[c.CLASE_COMPONENTE,nomComp(c),pct(c)&&(pct(c)+'%')].filter(Boolean).join(', ')));
+      } else if(/^Volc/i.test(tr)){
+        const piro=/pirocl/i.test(l.TIPO_VOLCANICA||'');
+        R=fila(GI.VOL,x,y,null,idL).txt('SUBTIPO',piro?2:1).txt('SUBTIPO_DESC',l.TIPO_VOLCANICA||'Volcánica').txt('ATT_ROCA',l.NOMBRE_ROCA)
+          .txt('AMBIENTE',l.AMBIENTE_DEPOSITO_VOLC).txt('AFL_ESTRUCTURA',l.ESTRUCTURA_TIPO_ROCA).txt('AFL_TEXTURA',l.TEXTURA)
+          .txt('AFL_GRANULOMETRIA',l.GRANULOMETRIA).cod('AFL_COLOR',l.COLOR_FRESCO,'Color').txt('ID_RXVOLCANICA',idL);
+        comp.slice(0,2).forEach((c,i)=>R.txt(i?'ACC2_CXX_FRAG':'ACC1_CXX_FRAG',nomComp(c)).txt(i?'PORCENTAJE2_CXX_FRAG':'PORCENTAJE1_CXX_FRAG',pct(c)));
+        R.nota(...notaComp, l.TIPO_DEPOSITO_VOLCANICO&&('Depósito: '+l.TIPO_DEPOSITO_VOLCANICO), l.MASA_FUNDAMENTAL&&('Masa fundamental: '+listaGdbInst(l.MASA_FUNDAMENTAL).join(', ')));
+      } else if(/^Intrus/i.test(tr)){
+        R=fila(GI.INT,x,y,null,idL).txt('SUBTIPO_DESC',l.TIPO_CUERPO_INTRUSIVO||'Intrusiva').txt('ATT_ROCA',l.NOMBRE_ROCA)
+          .txt('AFL_TEXTURA',l.TEXTURA).txt('AFL_GRANULOMETRIA',l.GRANULOMETRIA_INTRUSIVA).txt('AFL_COLOR',l.COLOR_FRESCO)
+          .txt('AFL_ESTRUCTURA',l.ESTRUCTURA_TIPO_ROCA).txt('PORCENTAJE_FENOCXX',l.FENOCRISTALES_INTRUSIVA_PCT).txt('ID_RXIGNEA',idL);
+        R.nota(l.COMPOSICION_MINERAL_INTRUSIVA&&('Mineralogía: '+listaGdbInst(l.COMPOSICION_MINERAL_INTRUSIVA).join(', ')),l.COMPOSICION_MINERAL_INTRUSIVA_DETALLE,l.INDICE_COLOR&&('Índice de color: '+l.INDICE_COLOR));
+      } else if(/^Metam/i.test(tr)){
+        R=fila(GI.MET,x,y,null,idL).cod('ATT_ROCA',l.NOMBRE_ROCA,'Roca').cod('TEXTURA_RX',l.TEXTURA,'Textura').cod('AFL_COLOR',l.COLOR_FRESCO,'Color')
+          .cod('AFL_GRANULOMETRIA',l.GRANULOMETRIA_INTRUSIVA,'Granulometría').txt('ID_RXMETAMORFICA',idL);
+        if(!R.a.ATT_ROCA&&l.NOMBRE_ROCA){ R.a.ATT_ROCA=l.NOMBRE_ROCA; lg(GI.MET,idL,'ATT_ROCA',l.NOMBRE_ROCA,'campo obligatorio: se escribe el nombre de Geonotas, fuera del dominio'); }
+      } else if(/^Tect/i.test(tr)){
+        R=fila(GI.TEC,x,y,null,idL).txt('SUBTIPO_DESC',l.SUBTIPO_TECTONICA).txt('ATT_ROCA',l.NOMBRE_ROCA).cod('TEXTURA_RX',l.TEXTURA,'Textura')
+          .cod('AFL_COLOR',l.COLOR_FRESCO,'Color').txt('ID_RXTECTONICA',idL);
+        R.nota(l.CONTEXTO_TECTONICA&&('Contexto: '+l.CONTEXTO_TECTONICA),l.POTENCIA_ZONA_DEFORMACION&&('Potencia de la zona: '+l.POTENCIA_ZONA_DEFORMACION));
+      } else {
+        A.nota('Litología '+idL+' ('+(tr||'sin tipo de roca')+'): '+[l.NOMBRE_ROCA,l.TIPO_ANTROPICO,l.TIPO_ANTROPICO_OTRO,l.DESCRIPCION_ANTROPICO,l.DESCRIPCION_LITOLOGIA].filter(Boolean).join(', '));
+        lg(GI.AF,idL,'TIPO_ROCA',tr,'sin capa de roca equivalente en la GDB: va a la nota del afloramiento');
+        continue;
+      }
+      R.nota(...nota).fotos(fotosReg('ID_LITOLOGIA',l));
+      if(l.COLOR_METEORIZADO) R.nota('Color meteorizado: '+listaGdbInst(l.COLOR_METEORIZADO).join(', '));
+    }
+
+    // --- contactos (rumbo/manteo de la última medida estructural ligada)
+    for(const c of (conPP[p.id]||[])){
+      const idC=c.ID_CONTACTO||c.id;
+      const st={'Estratigráfico':1,'Tectónico':2,'Intrusivo':3,'Metamórfico':4}[c.TIPO_CONTACTO]||1;
+      if(!c.TIPO_CONTACTO) lg(GI.CO,idC,'SBTIPO','','contacto sin tipo: se exporta como estratigráfico');
+      const med=estr.filter(e=>e.ID_CONTACTO===c.id&&(e.AZIMUT!=null&&e.AZIMUT!=='')).pop();
+      const F=fila(GI.CO,x,y,st,idC).cod('CONTACTO',c.SUBTIPO_CONTACTO,'Subtipo de contacto').cod('TP_INFORMACION','Observada')
+        .txt('PUNTO_OBSERVACION',cod).fotos(fotosReg('ID_CONTACTO',c));
+      // LITOLOGIA: "<techo> sobre <base>", "... contra ..." o "Intruye a ..." con los tipos de roca de techo y base
+      const adj={Sedimentaria:'Sedimentario',Volcánica:'Volcánico',Intrusiva:'Intrusivo',Metamórfica:'Metamórfico',Tectónica:'Tectónico'};
+      const T=adj[(litoPorId[c.ID_LITOLOGIA_TECHO]||{}).TIPO_ROCA], B=adj[(litoPorId[c.ID_LITOLOGIA_BASE]||{}).TIPO_ROCA];
+      let lit=null;
+      if(T&&B) lit= st===1?T+' sobre '+B : st===2?T+' contra '+B : st===3?'Intruye a '+(T==='Intrusivo'?B:T) : T+'‐'+B;
+      if(lit) F.cod('LITOLOGIA',lit,'Litologías del contacto');
+      if(med){ const m=ent(med.MANTEO_BUZAMIENTO);
+        F.txt('AZIMUTH',ent(med.AZIMUT)).txt('MANTEO',m).cod('DIR_MANTEO',dirManteoGdbInst(med.AZIMUT),'Dirección de manteo')
+         .cod('MEDIDA_ESTRUCTURAL',m==null?null:m===0?'Plano de contacto geologico horizontal':m>=90?'Plano de contacto geologico vertical':'Plano de contacto geologico inclinado'); }
+      F.nota(c.DESCRIPCION_CONTACTO, c.LITOLOGIA_TECHO&&('Techo: '+c.LITOLOGIA_TECHO), c.LITOLOGIA_BASE&&('Base: '+c.LITOLOGIA_BASE),
+        c.GRADO_CONFIANZA_CONTACTO&&('Confianza: '+c.GRADO_CONFIANZA_CONTACTO), c.EXPOSICION_CONTACTO&&('Exposición: '+c.EXPOSICION_CONTACTO));
+    }
+
+    // --- medidas estructurales (las de contacto ya salieron con su contacto)
+    for(const r of (estPP[p.id]||[])){
+      const te=r.TIPO_ESTRUCTURA||'', tm=r.TIPO_MEDIDA_ESTRUCTURAL||'', idE=r.ID_ESTRUCTURA||r.id;
+      if(te==='Estructura contacto'){ if(!r.ID_CONTACTO) lg(GI.CO,idE,'ID_CONTACTO','','medida de contacto sin ficha de contacto: no se exporta'); continue; }
+      const az=ent(r.AZIMUT), m=ent(r.MANTEO_BUZAMIENTO), lin=/lineaci|eje |eje$|estr[ií]a|l[ií]nea/i.test(tm);
+      const comun=(F,campoDir)=>{ F.txt('AZIMUT',az).txt('MANTEO',m)
+        .cod(campoDir,dirManteoGdbInst(r.AZIMUT),'Dirección de manteo').cod('TP_INFORMACION','Observada').fotos(fotosReg('ID_ESTRUCTURA',r))
+        .nota(tm&&('Medida: '+tm),r.DESCRIPCION_ESTRUCTURA,r.GRADO_CONFIANZA_ESTRUCTURA&&('Confianza: '+r.GRADO_CONFIANZA_ESTRUCTURA),'Punto '+cod);
+        if(r.TREND!=null&&r.TREND!=='') F.nota('Lineación: '+r.TREND+'/'+(r.PLUNGE??'')); return F; };
+      if(te==='Estructura falla'){
+        const cats=['Falla Normal','Falla Inversa','Falla Oblicua','Falla de Rumbo','Falla Polifásica','Falla de Manteo y Desplazamiento Vertical','Falla indeterminada'];
+        const st=(cats.indexOf(r.CATEGORIA_FALLA)+1)||7;
+        const F=fila(GI.FA,x,y,st,idE).txt('ESTRUCTURA','Falla').txt('TP_ESTRUCTURA','Secundaria').txt('ID_FALLA',idE);
+        F.cod('TP_FALLA',r.TIPO_FALLA,'Tipo de falla');
+        if(!F.a.TP_FALLA){ const d=domDe(GI.FA,'TP_FALLA',st); F.a.TP_FALLA=d?Object.keys(M.dominios[d]||{}).sort()[0]:(r.CATEGORIA_FALLA||'Falla indeterminada');
+          if(r.TIPO_FALLA) lg(GI.FA,idE,'TP_FALLA',r.TIPO_FALLA,'campo obligatorio: se usa el tipo general del subtipo ('+F.a.TP_FALLA+')'); }
+        comun(F,'DIR_MANTEO').txt('BUZAMIENTO',ent(r.PLUNGE)).txt('RAKE',ent(r.RAKE)).cod('POTENCIA',r.POTENCIA_FALLA,'Potencia')
+          .cod('RELLENO',r.RELLENO_FALLA,'Relleno').cod('DOMINIO_EST',r.DOMINIO_ESTRUCTURAL_FALLA,'Dominio estructural').cod('ASS_ESCALA',r.ESCALA_FALLA,'Escala')
+          .txt('NOMBRE',r.NOMBRE_FALLA).cod('CALIDAD_CRITERIO',r.CALIDAD_CRITERIO,'Calidad del criterio').cod('CRITERIO_CINEMATICO',r.CRITERIO_CINEMATICO,'Criterio cinemático')
+          .cod('SEPARACION',r.TIPO_SEPARACION,'Separación').cod('ELEMENTO_ESTRUCTURAL',elemFalla(r));
+        F.nota((r.ANCHO_FALLA_MIN_M||r.ANCHO_FALLA_MAX_M)&&('Ancho: '+[r.ANCHO_FALLA_MIN_M,r.ANCHO_FALLA_MAX_M].filter(Boolean).join('-')+' m'),
+          r.SEPARACION_FALLA_M&&('Separación: '+r.SEPARACION_FALLA_M+' m'), r.TIPO_DEFORMACION&&('Deformación: '+r.TIPO_DEFORMACION),
+          r.SISTEMA_ESTRUCTURAL&&('Sistema: '+r.SISTEMA_ESTRUCTURAL), r.FASE_DEFORMACION_FALLA&&('Fase: '+r.FASE_DEFORMACION_FALLA),
+          (r.EDAD_MAXIMA_FALLA||r.EDAD_MINIMA_FALLA)&&('Edad: '+[r.EDAD_MAXIMA_FALLA,r.EDAD_MINIMA_FALLA].filter(Boolean).join(' - ')));
+      } else if(te==='Estructura pliegue mayor'||te==='Estructura pliegue menor'){
+        const cats=['Pliegue anticlinal','Pliegue sinclinal','Flexura','Antiforme-Sinforme','Pliegue menor','Pliegues indiferenciados'];
+        const st=(cats.indexOf(r.CATEGORIA_PLIEGUE)+1)||(te==='Estructura pliegue menor'?5:6);
+        const F=fila(GI.PL,x,y,st,idE).txt('ESTRUCTURA','Pliegue').txt('TP_ESTRUCTURA','Secundaria').txt('ID_PLIEGUE',idE);
+        F.cod('ATT_PLIEGUE',r.TIPO_PLIEGUE||r.CATEGORIA_PLIEGUE,'Tipo de pliegue');
+        if(!F.a.ATT_PLIEGUE){ const d=domDe(GI.PL,'ATT_PLIEGUE',st); F.a.ATT_PLIEGUE=d?Object.keys(M.dominios[d]||{}).sort()[0]:(r.CATEGORIA_PLIEGUE||te);
+          if(r.TIPO_PLIEGUE) lg(GI.PL,idE,'ATT_PLIEGUE',r.TIPO_PLIEGUE,'campo obligatorio: se usa el tipo general del subtipo ('+F.a.ATT_PLIEGUE+')'); }
+        F.txt('AZIMUT_PLANO_EJE',az).txt('MANTEO_PLANO',m).cod('DIR_MANTEO_BUZAMIENTO',dirManteoGdbInst(r.AZIMUT),'Dirección de manteo')
+          .txt('BUZAMIENTO_EJE',ent(r.PLUNGE)).txt('AMPLITUD_MTS',r.AMPLITUD_MAX_M||r.AMPLITUD_MIN_M).txt('LONGITUD_ONDA_MTS',r.LONGITUD_ONDA_MAX_M||r.LONGITUD_ONDA_MIN_M)
+          .cod('TP_INFORMACION','Observada').cod('ASS_ESCALA',r.ESCALA_PLIEGUE,'Escala').txt('NOMBRE',r.NOMBRE_PLIEGUE)
+          .cod('FORMA_CHARNELA',r.FORMA_CHARNELA,'Charnela').cod('FORMA_PERFIL',r.FORMA_PERFIL,'Perfil').cod('CILINDRICIDAD',r.CILINDRICIDAD,'Cilindricidad')
+          .cod('ANGULO_INTERLIMBO',r.ANGULO_INTERLIMBO,'Ángulo interlimbo').cod('ORDEN_PLIEGUE',r.ORDEN_PLIEGUE,'Orden').cod('SUPERFICIE_AXIAL',r.SUPERFICIE_AXIAL,'Superficie axial')
+          .cod('FASE_DEFORMACION',r.FASE_DEFORMACION_PLIEGUE,'Fase de deformación').cod('ASPECTO',r.RAZON_ASPECTO,'Razón de aspecto')
+          .cod('DIREC_VERGENCIA',r.DIRECCION_VERGENCIA,'Vergencia').cod('ASS_FALLA',r.ASOCIACION_FALLA,'Asociación con falla').cod('ARMONIA_PLIEGUE',r.ARMONIA_PLIEGUE,'Armonía')
+          .fotos(fotosReg('ID_ESTRUCTURA',r))
+          .nota(tm&&('Medida: '+tm),r.DESCRIPCION_ESTRUCTURA,r.SIMETRIA_PLIEGUE&&('Simetría: '+r.SIMETRIA_PLIEGUE),r.FAJA_PLEGADA&&('Faja plegada: '+r.FAJA_PLEGADA),
+            (r.EDAD_MAXIMA_PLIEGUE||r.EDAD_MINIMA_PLIEGUE)&&('Edad: '+[r.EDAD_MAXIMA_PLIEGUE,r.EDAD_MINIMA_PLIEGUE].filter(Boolean).join(' - ')),'Punto '+cod);
+      } else if(te==='Estructura fractura'||te==='Estructura veta'){
+        const F=fila(GI.FR,x,y,null,idE).txt('ESTRUCTURA',te==='Estructura veta'?'Veta':'Fractura').txt('TP_ESTRUCTURA','Secundaria').txt('ID_FRACTURA',idE);
+        F.cod('TIPO_ATRIBUTO',r.TIPO_FRACTURA||'Fractura','Tipo de fractura'); if(!F.a.TIPO_ATRIBUTO) F.a.TIPO_ATRIBUTO='ETFRA-FRA-001';
+        comun(F,'DIR_MANTEO_BUZAMIENTO').cod('NUMERO_JUEGOS',r.NUMERO_JUEGOS,'Número de juegos').cod('DOMINIO_EST',r.DOMINIO_ESTRUCTURAL_FRACTURA,'Dominio estructural')
+          .cod('ASS_ESTRUCTURAL',r.ASOCIACION_ESTRUCTURAL,'Asociación estructural').cod('GENESIS_PROCESO',r.GENESIS_PROCESO,'Génesis (proceso)');
+        const js=juegos.filter(j=>j.ID_ESTRUCTURA===r.id);
+        if(js[0]) F.cod('ESPACIAMIENTO',js[0].ESPACIAMIENTO_FRACTURA,'Espaciamiento').cod('RELLENO',js[0].RELLENO_FRACTURA,'Relleno')
+          .cod('PERSISTENCIA',js[0].PERSISTENCIA_FRACTURA,'Persistencia').cod('TEXTURA_SUPERFICIE',js[0].TEXTURA_SUPERFICIE_FRACTURA,'Textura de superficie')
+          .cod('ABERTURA',js[0].ABERTURA_FRACTURA,'Abertura').cod('ESTRATIGRAFIA',js[0].RELACION_ESTRATIFICACION,'Relación con la estratificación')
+          .cod('GENESIS_MECANICA',js[0].GENESIS_MECANICA,'Génesis mecánica').nota(js[0].NOTA_FRAC_JUEGO);
+        js.slice(1).forEach((j,i)=>F.nota('Juego '+(i+2)+': '+[j.ESPACIAMIENTO_FRACTURA,j.PERSISTENCIA_FRACTURA,j.ABERTURA_FRACTURA,j.RELLENO_FRACTURA,j.GENESIS_MECANICA,j.NOTA_FRAC_JUEGO].filter(Boolean).join(', ')));
+      } else if(/dique|fil[oó]n/i.test(tm)){
+        const F=fila(GI.IN,x,y,null,idE).txt('ESTRUCTURA','Intrusión').txt('TP_ESTRUCTURA','Secundaria').txt('ID_INTRUSION',idE)
+          .cod('TP_EST_INTRUSION',/fil[oó]n/i.test(tm)&&!/dique/i.test(tm)?'Filon':'Dique');
+        comun(F,'DIR_MANTEO_BUZAMIENTO');
+      } else if(te==='Estructura sedimentaria'){
+        const st=/laminaci/i.test(tm)?3:/estratificaci/i.test(tm)?1:4;
+        const F=fila(GI.PS,x,y,st,idE).txt('TP_ESTRUCTURA','Primaria sedimentaria').txt('ID_ESTSEDIMENTARIA',idE);
+        F.cod('TIPO_ATRIBUTO',/cruzada/i.test(tm)?'Estratificación cruzada':st===1?'Estratificación':st===3?'Laminación':'Est. Sedimentaria Indeterminada');
+        comun(F,'DIR_MANTEO').txt('BUZAMIENTO',ent(r.PLUNGE)).txt('RAKE',ent(r.RAKE));
+      } else if(te==='Estructura volcánica'||(te==='Estructura intrusiva'&&!lin)){
+        const est=/estratificaci/i.test(tm);
+        const F=fila(GI.PM,x,y,est?2:1,idE).txt('ESTRUCTURA','Primaria magmática').txt('ID_ESTMAGMATICA',idE);
+        F.cod('TIPO_ESTRUCTURA_MAG',est?'Estratificaciones Volcanicas y/o Intrusivas':/bandeamiento magm/i.test(tm)?'Bandeamiento magmático':/foliaci[oó]n magm/i.test(tm)?'Foliación magmática':/foliaci[oó]n de flujo/i.test(tm)?'Foliación por flujo':'Flujo');
+        comun(F,'DIR_MANTEO').txt('BUZAMIENTO',ent(r.PLUNGE)).txt('RAKE',ent(r.RAKE));
+      } else if(lin && ['Estructura metamórfica','Estructura roca tectonica','Estructura fabrica magnetica','Estructura intrusiva'].includes(te)){
+        const st=te==='Estructura fabrica magnetica'?1:te==='Estructura roca tectonica'?3:2;
+        const F=fila(GI.LI,x,y,st,idE).txt('ESTRUCTURA','Lineación').txt('TP_ESTRUCTURA','Secundaria').txt('ID_LINEACION',idE);
+        if(st===3) F.cod('ATT_LINEACION',/milon/i.test(tm)?'Lineación milonitica':'Lineación tectonica'); else F.txt('ATT_LINEACION',tm);
+        comun(F,'DIR_MANTEO_BUZAMIENTO').txt('BUZAMIENTO',ent(r.PLUNGE)).txt('RAKE',ent(r.RAKE));
+        if(r.TREND!=null&&r.TREND!=='') F.txt('AZIMUT',ent(r.TREND));   // lineación: AZIMUT = trend
+        if(te==='Estructura intrusiva') lg(GI.LI,idE,'SUBTIPO',tm,'lineación magmática: la GDB no tiene subtipo magmático, se usa el metamórfico');
+      } else if(['Estructura metamórfica','Estructura roca tectonica','Estructura fabrica magnetica'].includes(te)){
+        const st=te==='Estructura fabrica magnetica'?1:te==='Estructura roca tectonica'||/crenulaci/i.test(tm)?3:2;
+        const F=fila(GI.FO,x,y,st,idE).txt('ESTRUCTURA','Foliación').txt('TP_ESTRUCTURA','Secundaria').txt('ID_FOLIACION',idE);
+        if(st===1) F.txt('TP_FOLIACION',tm||'Foliación magnética');
+        else F.cod('TP_FOLIACION',st===2?(/esquistosidad/i.test(tm)?'Esquistocidad':'Foliación metamórfica')
+          :/crenulaci/i.test(tm)?'Foliación de crenulación':/milon/i.test(tm)?'Foliación milonítica':/catacl/i.test(tm)?'Foliación cataclástica':'Foliación o clivaje');
+        comun(F,'DIR_MANTEO_BUZAMIENTO');
+      } else {
+        A.nota('Estructura '+idE+' ('+(te||'sin tipo')+(tm?', '+tm:'')+'): '+[r.AZIMUT!=null&&r.AZIMUT!==''?r.AZIMUT+'/'+(r.MANTEO_BUZAMIENTO??''):null,r.DESCRIPCION_ESTRUCTURA].filter(Boolean).join(', '));
+        lg(GI.AF,idE,'TIPO_ESTRUCTURA',te+(tm?' / '+tm:''),'sin capa equivalente en la GDB: va a la nota del afloramiento');
+      }
+    }
+
+    // --- muestras
+    for(const mu of (muePP[p.id]||[])){
+      const sig=mu.ID_MUESTRA||mu.id, L=litoPorId[mu.ID_LITOLOGIA]||{};
+      const F=fila(GI.MU,x,y,null,sig).txt('TIPO','GBASICA').txt('AÑO',String(p.FECHA||'').slice(0,4)||null).txt('GEOLOGO',geologoGdbInst(p.GEOLOGO))
+        .txt('PROYECTO',pr.NOMBRE_PROYECTO||'Sin proyecto').txt('COORD_ESTE',Math.round(x*100)/100).txt('COORD_NORTE',Math.round(y*100)/100)
+        .cod('TIPO_MUESTRA',mu.TIPO_MUESTRA,'Tipo de muestra').txt('SIGLA_MUESTRA',sig).txt('LITOLOGIA',L.NOMBRE_ROCA)
+        .txt('FECHA_MUESTREO',p.FECHA).txt('PUNTO_OBSERVACION',cod).txt('ID_MUESTRA',String(sig).slice(0,10)).fotos(fotosReg('ID_MUESTRA',mu));
+      if(String(sig).length>10) lg(GI.MU,sig,'ID_MUESTRA',sig,'cortado a 10 caracteres (la sigla completa va en SIGLA_MUESTRA)');
+      const an=listaGdbInst(mu.PROPOSITO_ANALISIS);
+      an.slice(0,3).forEach((v,i)=>F.cod(['TIPO_ANALISIS','TIPO_ANALISIS2','TIPO_ANALISIS3'][i],v,'Análisis'));
+      if(an.length>3) F.nota('Análisis (otros): '+an.slice(3).join('; '));
+      F.nota(mu.DESCRIPCION_MUESTRA, mu.PESO&&('Peso: '+mu.PESO), mu.VOLUMEN&&('Volumen: '+mu.VOLUMEN), mu.ORIENTACION_MUESTRA&&('Orientación: '+mu.ORIENTACION_MUESTRA),
+        (L.ID_LITOLOGIA||L.id)&&('Litología '+(L.ID_LITOLOGIA||L.id)));
+    }
+
+    // --- alteraciones
+    for(const al of (altPP[p.id]||[])){
+      const idA=al.ID_ALTERACION||al.id;
+      const F=fila(GI.AL,x,y,null,idA).txt('CODIGO',String(idA).slice(0,10)).cod('ALTERACION1',al.TIPO_ALTERACION,'Alteración')
+        .cod('INTENSIDAD1',al.INTENSIDAD_ALTERACION,'Intensidad').txt('ID_ALTERACION',String(cod).slice(0,10)).fotos(fotosReg('ID_ALTERACION',al));
+      if(!F.a.ALTERACION1&&al.TIPO_ALTERACION){ F.a.ALTERACION1=listaGdbInst(al.TIPO_ALTERACION)[0]; lg(GI.AL,idA,'ALTERACION1',al.TIPO_ALTERACION,'campo obligatorio: se escribe el nombre de Geonotas, fuera del dominio'); }
+      const mins=listaGdbInst(al.MINERAL_ALTERACION), conCod=[], sinCod=[];
+      for(const v of mins){ const k=(M.trad[GI.AL+'.MINERAL1_ALT1']||{})[v]; (k?conCod:sinCod).push(v); }
+      conCod.slice(0,3).forEach((v,i)=>F.cod('MINERAL'+(i+1)+'_ALT1',v,'Mineral'));
+      if(conCod.length>3||sinCod.length) F.nota('Minerales: '+conCod.slice(3).concat(sinCod).join(', '));
+      if(sinCod.length) lg(GI.AL,idA,'MINERAL_ALT1',sinCod,'sin código en GB_ALTERACION_MIN_2014 (va a la nota)');
+      F.nota(al.OBSERVACIONES_ALTERACION, al.TEXTURA_ALTERACION&&('Textura: '+listaGdbInst(al.TEXTURA_ALTERACION).join(', ')),
+        al.OCURRENCIA_MXS_MENA&&('Mena: '+listaGdbInst(al.OCURRENCIA_MXS_MENA).join(', ')), 'Punto '+cod, (litoPorId[al.ID_LITOLOGIA]||{}).ID_LITOLOGIA&&('Litología '+litoPorId[al.ID_LITOLOGIA].ID_LITOLOGIA));
+    }
+  }
+  for(const filas of Object.values(capas)) for(const F of filas){ cerrar(F); n.filas++; }
+  return {capas,log,fotos:fotosZip,n};
+}
+
+// GeoPackage con las capas de la GDB institucional (EPSG 31994), listo para ogr2ogr -append.
+async function gpkgGdbInstitucional(capas,M){
+  if(!window.initSqlJs)await cargarLib('vendor/sql-wasm.js');
+  const SQL=await initSqlJs({locateFile:f=>'vendor/'+f});
+  const db=new SQL.Database(); const cq=s=>'"'+String(s).replace(/"/g,'""')+'"';
+  db.run('PRAGMA application_id=1196444487'); db.run('PRAGMA user_version=10300');
+  db.run('CREATE TABLE gpkg_spatial_ref_sys (srs_name TEXT NOT NULL, srs_id INTEGER PRIMARY KEY, organization TEXT NOT NULL, organization_coordsys_id INTEGER NOT NULL, definition TEXT NOT NULL, description TEXT)');
+  db.run("INSERT INTO gpkg_spatial_ref_sys VALUES ('SIRGAS 1995 / UTM zone 19S',31994,'EPSG',31994,?,NULL),('Undefined cartesian SRS',-1,'NONE',-1,'undefined',NULL),('Undefined geographic SRS',0,'NONE',0,'undefined',NULL)",[WKT31994]);
+  db.run("CREATE TABLE gpkg_contents (table_name TEXT NOT NULL PRIMARY KEY, data_type TEXT NOT NULL, identifier TEXT UNIQUE, description TEXT DEFAULT '', last_change DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')), min_x DOUBLE, min_y DOUBLE, max_x DOUBLE, max_y DOUBLE, srs_id INTEGER)");
+  db.run('CREATE TABLE gpkg_geometry_columns (table_name TEXT NOT NULL, column_name TEXT NOT NULL, geometry_type_name TEXT NOT NULL, srs_id INTEGER NOT NULL, z TINYINT NOT NULL, m TINYINT NOT NULL, CONSTRAINT pk_geom_cols PRIMARY KEY (table_name, column_name))');
+  const TIPO={String:'TEXT',Integer:'INTEGER',Integer64:'INTEGER',Real:'REAL',Date:'DATE',DateTime:'DATETIME'};
+  for(const [capa,filas] of Object.entries(capas)){
+    if(!filas.length) continue;
+    const cs=M.capas[capa].campos;
+    db.run('CREATE TABLE '+cq(capa)+' (fid INTEGER PRIMARY KEY AUTOINCREMENT, geom BLOB, '+cs.map(c=>cq(c.n)+' '+(TIPO[c.t]||'TEXT')+(c.t==='String'&&c.w?'('+c.w+')':'')).join(', ')+')');
+    const st=db.prepare('INSERT INTO '+cq(capa)+' (geom, '+cs.map(c=>cq(c.n)).join(', ')+') VALUES ('+cs.map(()=>'?').concat('?').join(',')+')');
+    const env={x0:1/0,y0:1/0,x1:-1/0,y1:-1/0};
+    for(const F of filas){
+      env.x0=Math.min(env.x0,F.x);env.x1=Math.max(env.x1,F.x);env.y0=Math.min(env.y0,F.y);env.y1=Math.max(env.y1,F.y);
+      st.run([gpkgGeom(wkbPoint(F.x,F.y),31994)].concat(cs.map(c=>F.a[c.n]??null)));
+    }
+    st.free();
+    db.run("INSERT INTO gpkg_contents (table_name,data_type,identifier,min_x,min_y,max_x,max_y,srs_id) VALUES (?,'features',?,?,?,?,?,31994)",[capa,capa,env.x0,env.y0,env.x1,env.y1]);
+    db.run("INSERT INTO gpkg_geometry_columns VALUES (?,'geom','POINT',31994,0,0)",[capa]);
+  }
+  const bytes=db.export(); db.close(); return bytes;
+}
+
+async function exportGDBInstitucional(proyectoId){
+  stat('exportar_gdb_institucional');
+  try{
+    toast('Preparando la GDB institucional…');
+    const M=await (await fetch('vendor/gdb_institucional/mapeo.json')).json();
+    const r=await filasGdbInstitucional(proyectoId,M);
+    if(!r.n.filas){ toast('No hay puntos de terreno con coordenadas para exportar'); return; }
+    const gpkg=await gpkgGdbInstitucional(r.capas,M);
+    if(!window.initGdalJs)await cargarLib('vendor/gdal3.js');
+    if(!window._Gdal)window._Gdal=await initGdalJs({path:new URL('vendor/',location.href).href,useWorker:false});   // ver exportGDB
+    const Gdal=window._Gdal, FS=Gdal.Module.FS;
+    if(!window.JSZip)await cargarLib('vendor/jszip.js');
+    const plantilla=await JSZip.loadAsync(await (await fetch('vendor/gdb_institucional/GDB_Terreno_AF.zip')).arrayBuffer());
+    const stem='gi_'+Date.now().toString(36), dir='/output/'+stem+'.gdb';
+    try{FS.mkdir('/output');}catch(_){}
+    FS.mkdir(dir);
+    for(const [nombre,ent] of Object.entries(plantilla.files)){
+      if(ent.dir||!nombre.startsWith('GDB_Terreno_AF.gdb/')) continue;
+      FS.writeFile(dir+'/'+nombre.split('/').pop(), await ent.async('uint8array'));
+    }
+    toast('Agregando los datos a la GDB institucional…');
+    const res=await Gdal.open(new File([gpkg],stem+'_datos.gpkg'));
+    // -update -append: GDAL abre la GDB que ya está en /output/<stem>.gdb y agrega cada capa del GPKG a la de igual nombre
+    await Gdal.ogr2ogr(res.datasets[0],['-f','OpenFileGDB','-update','-append','--config','OGR2OGR_USE_ARROW_API','NO'],stem);
+    await Gdal.close(res.datasets[0]);
+    const pr=proyectoId?await get('proyecto',proyectoId):null;
+    const base='GDB_Terreno_'+(pr?nombreArchivoProyecto(pr):'Geonotas');
+    const files=[];
+    for(const f of FS.readdir(dir)){ if(f==='.'||f==='..') continue;
+      files.push({name:base+'.gdb/'+f,data:FS.readFile(dir+'/'+f)}); try{FS.unlink(dir+'/'+f);}catch(_){} }
+    try{FS.rmdir(dir);}catch(_){}
+    const csv=[['capa','registro','campo','valor','motivo']].concat(r.log).map(f=>f.map(csvCell).join(',')).join('\r\n');
+    files.push({name:'registro_traduccion.csv',data:new TextEncoder().encode('﻿'+csv)});
+    const resumen=Object.entries(r.capas).map(([c,f])=>'  '+c+': '+f.length).join('\r\n');
+    files.push({name:'LEEME.txt',data:new TextEncoder().encode(
+      'GDB institucional de terreno (capas de afloramiento de GDB_Terreno_21-01-2025), exportada desde Geonotas '+APP_VER+' el '+fechaLocal(new Date())+'.\r\n'+
+      'Sistema de coordenadas: SIRGAS 1995 / UTM 19S (EPSG 31994). Solo puntos de Terreno con coordenadas.\r\n\r\n'+
+      'Registros por capa:\r\n'+resumen+'\r\n\r\n'+
+      'Los valores de las listas de Geonotas se escriben con el código del dominio institucional. Los que no tienen código\r\n'+
+      'equivalente quedan en la nota u observaciones de la capa y en registro_traduccion.csv ('+r.log.length+' líneas).\r\n'+
+      'Las fotos están en la carpeta fotos/ y se nombran en FOTOGRAFIAS / LINK_FOTOGRAFIAS. El campo FOTO de la GDB\r\n'+
+      'es un campo ráster (foto incrustada) que GDAL no puede escribir: queda vacío; se puede cargar desde ArcGIS.\r\n')});
+    files.push(...r.fotos);
+    descargar(base+'.zip',zipStore(files));
+    toast('GDB institucional exportada ('+r.n.puntos+' puntos, '+r.n.filas+' registros'+(r.log.length?', '+r.log.length+' avisos en registro_traduccion.csv':'')+')');
+    return r;
+  }catch(e){console.error(e);toast('Error al generar la GDB institucional: '+e.message);}
 }
 
 // ============================ Prosa de terreno (Gabinete) ============================
@@ -20609,6 +21160,9 @@ window.addEventListener('unhandledrejection',e=>{
   // v182: reparar bases con puntos (y fichas) compartidos entre Terreno y Gabinete
   try{ const n=await separarColeccionesCompartidas(); if(n) setTimeout(()=>toast(n+' punto(s) de Gabinete quedaron separados de Terreno (tenían fichas en común)'),800); }
   catch(e){ console.warn('separarColeccionesCompartidas',e); }
+  // v197: la muestra cuelga de la litología. Las muestras anteriores sin litología se ligan solas cuando
+  // su punto tiene UNA sola litología (no hay duda de cuál es); las demás quedan como aviso en «Exportar».
+  try{ await ligarMuestrasALitologiaV197(); }catch(e){ console.warn('ligarMuestrasALitologiaV197',e); }
   try{ render(); }catch(e){ pantallaError('Error al dibujar', String(e&&e.message||e)); }
   // nube (ver «Nube: estadísticas y respaldo»): nada de esto bloquea ni avisa si falla
   try{ stat('abrir'); enviarStats(); nubeAutoAlAbrir(); }catch(e){}
