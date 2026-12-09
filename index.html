@@ -7613,7 +7613,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v199';   // se muestra en Proyectos; subir junto con el cache del SW
+const APP_VER = 'v200';   // se muestra en Proyectos; subir junto con el cache del SW
 { const pv=document.getElementById('portadaVer'); if(pv) pv.textContent=APP_VER; }   // la portada muestra la versión
 // ============================ Utilidades ============================
 const $ = s => document.querySelector(s);
@@ -10988,6 +10988,7 @@ function capasPintar(){
   const encima=ctl._layers.filter(o=>o.overlay);
   encima.forEach(o=>{
     const on=map.hasLayer(o.layer);
+    if(o.layer._cgId&&!on) return;   // las cartas descargadas se eligen en «Cartas Geológicas», no se listan aquí
     cuerpo.append(fila('checkbox',on,o.name,v=>{ if(v) map.addLayer(o.layer); else map.removeLayer(o.layer); }));
     if(!on) return;
     if(o.layer._cgId){   // carta geológica: la imagen real es cgOverlay
@@ -11008,7 +11009,7 @@ function capasPintar(){
         capasDeslizador(mpOpacidad,v=>{ mpOpacidad=v; if(mpOverlay&&mpOverlay.setOpacity) mpOverlay.setOpacity(v); })));
     }
   }
-  if(!encima.length&&!enProyecto) cuerpo.append(el('div',{class:'capas-vacio'},'No hay capas sobre la imagen.'));
+  if(!encima.some(o=>!o.layer._cgId||map.hasLayer(o.layer))&&!enProyecto) cuerpo.append(el('div',{class:'capas-vacio'},'No hay capas sobre la imagen.'));
   if(capasEncendidas(map)>0) cuerpo.append(el('button',{type:'button',class:'capas-quitar',onclick:()=>capasApagarTodo(map)},'✕ Quitar todas las capas'));
   // 3) sumar capas
   cuerpo.append(el('div',{class:'capas-sec'},'Agregar'));
@@ -19155,19 +19156,20 @@ function kmzAzimut(v){
 // recorta. Tocar la imagen abre el archivo a su tamaño original.
 const KMZ_IMG_MAX=[960,720];
 function dimImg(src){ return new Promise(r=>{ const i=new Image(); i.onload=()=>r({w:i.naturalWidth,h:i.naturalHeight}); i.onerror=()=>r(null); i.src=src; }); }
-function tamKmz(d){
-  if(!d||!d.w||!d.h) return 'width="'+KMZ_IMG_MAX[0]+'"';
-  const k=Math.min(1,KMZ_IMG_MAX[0]/d.w,KMZ_IMG_MAX[1]/d.h);
+function tamKmz(d,mx){
+  mx=mx||KMZ_IMG_MAX;
+  if(!d||!d.w||!d.h) return 'width="'+mx[0]+'"';
+  const k=Math.min(1,mx[0]/d.w,mx[1]/d.h);
   return 'width="'+Math.round(d.w*k)+'" height="'+Math.round(d.h*k)+'"';
 }
-async function imgKmz(fn,dataUrl){ return '<a href="'+fn+'"><img src="'+fn+'" '+tamKmz(await dimImg(dataUrl))+'/></a>'; }
+async function imgKmz(fn,dataUrl,mx){ return '<a href="'+fn+'"><img src="'+fn+'" '+tamKmz(await dimImg(dataUrl),mx)+' style="border:1px solid #888;border-radius:4px;display:block"/></a>'; }
 // Ficha completa del punto en el globo del KMZ (v172): antes solo iba el ID y los nombres de roca.
 // Datos del punto (con su afloramiento), prosa y cada ficha hija con sus campos llenos; las FK se
 // muestran con el nombre del registro al que apuntan.
 const KMZ_FICHAS=[['litologia','Litología','Litología'],['litocomp','Componentes','Componente'],['alteracion','Alteración','Alteración'],
   ['estructural','Datos estructurales','Medida'],['juego','Juegos de fracturas','Juego'],['contacto','Contactos','Contacto'],
   ['muestreo','Muestras','Muestra'],['geomorf','Geomorfología','Geomorfología']];
-async function kmzFichaPunto(p,store){
+async function kmzFichaPunto(p,store,tras){
   const fila=(k,v)=>'<tr><td style="padding:1px 10px 1px 0;color:#555;vertical-align:top;white-space:nowrap">'+esc(k)+'</td><td style="padding:1px 0;vertical-align:top">'+esc(v)+'</td></tr>';
   const tabla=fs=>fs.length?'<table style="border-collapse:collapse;font-size:12px;margin:2px 0 6px">'+fs.join('')+'</table>':'';
   const regs={}; for(const [st] of KMZ_FICHAS) regs[st]=await childrenOf(st,p.id);
@@ -19178,7 +19180,7 @@ async function kmzFichaPunto(p,store){
   const filas=(st,r,fuera)=>campos(st).filter(c=>{ const n=c.nombre, v=r[n];
       return v!=null&&String(v).trim()!==''&&!(fuera||[]).includes(n)&&n!=='ID_PUNTO_CONTROL'&&n!=='ID_PROYECTO'&&!(n===pkDe(st)&&!NOMBRABLES.has(n)); })
     .map(c=>fila(etiquetaCampo(c.nombre), /^ID_/.test(c.nombre)&&nombreDe[r[c.nombre]]?nombreDe[r[c.nombre]]:r[c.nombre]));
-  let h='<div style="font-size:15px;font-weight:bold;margin:2px 0 4px">Punto '+esc(p.ID_PUNTO_CONTROL||'')+'</div>'+tabla(filas(store,p,['PROSA_CAMPO']));
+  let h='<div style="background:#1f4e79;color:#fff;font-size:17px;font-weight:bold;padding:6px 10px;border-radius:4px;margin:0 0 6px">📍 Punto '+esc(p.ID_PUNTO_CONTROL||'')+'</div>'+(tras||'')+'<div style="font-size:13px;font-weight:bold;margin:10px 0 2px;border-bottom:1px solid #bbb">Datos del punto</div>'+tabla(filas(store,p,['PROSA_CAMPO']));
   if(p.PROSA_CAMPO) h+='<p style="font-size:12px;margin:4px 0 8px">'+esc(p.PROSA_CAMPO)+'</p>';
   for(const [st,plural,uno] of KMZ_FICHAS){
     if(!regs[st].length) continue;
@@ -19192,19 +19194,34 @@ async function kmzGaleriaPunto(p,files){
   const esqs=(await childrenOf('esquema',p.id)).filter(e=>dataUrlBytes(e._img));
   const seguro=s=>String(s).replace(/[^A-Za-z0-9_-]/g,'_');
   const ext=d=>/^data:image\/png/i.test(d)?'png':'jpg';
-  let html='';
-  const figura=async(fn,dataUrl,pie)=>'<div style="margin-top:12px">'+pie+'<br>'+await imgKmz(fn,dataUrl)+'</div>';
+  const items=[];
   for(const [i,f] of fotos.entries()){
     const fn='files/foto_'+seguro(p.id)+'_'+(i+1)+'.'+ext(f._img);
     files.push({name:fn,data:dataUrlBytes(f._img)});
-    html+=await figura(fn,f._img,'<b>📷 Foto '+(i+1)+'</b>'+(f.ID_FOTOGRAFIA?' · '+esc(f.ID_FOTOGRAFIA):'')
-      +' · <b>Azimut:</b> '+kmzAzimut(f.ORIENTACION_FOTO)
-      +(f.COMENTARIO_FOTO?'<br>'+esc(f.COMENTARIO_FOTO):''));
+    items.push({fn,d:f._img,pie:'<b>📷 Foto '+(i+1)+'</b>'+(f.ID_FOTOGRAFIA?' · '+esc(f.ID_FOTOGRAFIA):'')
+      +' · <b>Azimut:</b> '+kmzAzimut(f.ORIENTACION_FOTO)+(f.COMENTARIO_FOTO?'<br>'+esc(f.COMENTARIO_FOTO):'')});
   }
   for(const [i,e] of esqs.entries()){
     const fn='files/esquema_'+seguro(p.id)+'_'+(i+1)+'.'+ext(e._img);
     files.push({name:fn,data:dataUrlBytes(e._img)});
-    html+=await figura(fn,e._img,'<b>✏️ Esquema '+(i+1)+'</b>'+(e.OBSERVACION?'<br>'+esc(e.OBSERVACION):''));
+    items.push({fn,d:e._img,pie:'<b>✏️ Esquema '+(i+1)+'</b>'+(e.OBSERVACION?'<br>'+esc(e.OBSERVACION):'')});
+  }
+  // v200: galería con énfasis en las fotos: la primera a ancho completo (1000 px) y el resto en
+  // dos columnas de 490 px; tocar cualquiera abre el archivo original.
+  let html='';
+  if(items.length){
+    html='<div style="font-size:13px;font-weight:bold;margin:10px 0 4px;border-bottom:1px solid #bbb">Fotos y esquemas ('+items.length+')</div>';
+    const celda=async(it,mx)=>'<div style="font-size:12px;margin-bottom:3px">'+it.pie+'</div>'+await imgKmz(it.fn,it.d,mx);
+    html+='<div style="margin:6px 0 12px">'+await celda(items[0],[1000,750])+'</div>';
+    const resto=items.slice(1);
+    if(resto.length){
+      html+='<table style="border-collapse:collapse;width:100%"><tr>';
+      for(const [i,it] of resto.entries()){
+        if(i&&i%2===0) html+='</tr><tr>';
+        html+='<td style="vertical-align:top;padding:0 8px 12px 0">'+await celda(it,[490,368])+'</td>';
+      }
+      html+='</tr></table>';
+    }
   }
   return {html, n:fotos.length+esqs.length};
 }
@@ -19230,11 +19247,11 @@ async function exportKMZ(proyectoId){
         satImg='<div style="margin-top:12px"><b>🛰️ Vista satelital</b><br>'+await imgKmz(fn,'data:image/jpeg;base64,'+p._satelital)+'</div>';}
       const galeria=await kmzGaleriaPunto(p,files); nFoto+=galeria.n;
       // v172: la ficha completa del punto, no solo el ID y los nombres de roca
-      const desc='<![CDATA[<div style="font-family:Arial,sans-serif;max-width:980px">'+await kmzFichaPunto(p,store)+satImg+galeria.html+'</div>]]>';
+      const desc='<![CDATA[<div style="font-family:Arial,sans-serif;max-width:1010px">'+await kmzFichaPunto(p,store,galeria.html+satImg)+'</div>]]>';
       // punto importado de KMZ: devuelve el color de su icono original (KML = aabbggrr)
       const ck=hexSeguro(p._estiloKml&&p._estiloKml.punto);
       const estPt=ck?'<Style><IconStyle><color>ff'+ck.slice(5,7)+ck.slice(3,5)+ck.slice(1,3)+'</color></IconStyle></Style>':'';
-      s+='<Placemark><name>'+esc(p.ID_PUNTO_CONTROL||p.id)+'</name><description>'+desc+'</description>'
+      s+='<Placemark><name>'+esc(p.ID_PUNTO_CONTROL||p.id)+'</name><Snippet maxLines="1">'+esc(galeria.n?'📷 '+galeria.n+' foto(s)/esquema(s)':'')+'</Snippet><description>'+desc+'</description>'
         +estPt+'<ExtendedData>'+ed+'</ExtendedData>'
         +'<Point><coordinates>'+lon+','+lat+',0</coordinates></Point></Placemark>\n';
     }
@@ -19323,7 +19340,7 @@ async function exportKMZ(proyectoId){
     nNot++;
     let fotoImg='';
     if(nt._img){ const fn='nota_'+nt.id+'.jpg'; const bytes=dataUrlBytes(nt._img);
-      if(bytes){files.push({name:fn,data:bytes}); fotoImg='<br><img src="'+fn+'" style="max-width:340px"/>';} }
+      if(bytes){files.push({name:fn,data:bytes}); fotoImg='<br>'+await imgKmz(fn,nt._img,[800,600]);} }
     const desc='<![CDATA['+'<b>'+esc(nt.CATEGORIA_NOTA||'')+'</b><br>'+esc(nt.TEXTO||'')
       +(nt.GEOLOGO?'<br><i>'+esc(nt.GEOLOGO)+'</i>':'')+fotoImg+']]>';
     notasKml+='<Placemark><name>📝 '+esc(nt.CATEGORIA_NOTA||'Nota')+'</name><description>'+desc+'</description>'
