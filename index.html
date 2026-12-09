@@ -7613,7 +7613,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v200';   // se muestra en Proyectos; subir junto con el cache del SW
+const APP_VER = 'v201';   // se muestra en Proyectos; subir junto con el cache del SW
 { const pv=document.getElementById('portadaVer'); if(pv) pv.textContent=APP_VER; }   // la portada muestra la versión
 // ============================ Utilidades ============================
 const $ = s => document.querySelector(s);
@@ -19226,12 +19226,36 @@ async function kmzGaleriaPunto(p,files){
   return {html, n:fotos.length+esqs.length};
 }
 
+// v201: simbología del punto en el KMZ. Es la MISMA del mapa (svgPunto): plano = rumbo/manteo
+// orientado, lineación = flecha, litología = círculo del color del tipo de roca (volcánica distinta de
+// intrusiva…), solo fotos = cámara, muestra = triángulo. Se rasteriza a PNG (Google Earth no lee SVG)
+// y se deduplica por símbolo: cien puntos con la misma ficha comparten un solo icono. Norte arriba.
+const KMZ_COLOR_ROCA={'var(--ic-sed)':'#a8820f','var(--ic-vol)':'#c0463a','var(--ic-int)':'#b4507e','var(--ic-met)':'#6f52a8','var(--ic-tec)':'#56625a','var(--ic-ant)':'#8a5a3a'};
+function svgPngBytes(svg,px){ return new Promise(res=>{
+  const img=new Image();
+  img.onload=()=>{ try{ const cv=document.createElement('canvas'); cv.width=cv.height=px;
+    cv.getContext('2d').drawImage(img,0,0,px,px);
+    cv.toBlob(async b=>res(b?new Uint8Array(await b.arrayBuffer()):null),'image/png'); }catch(e){ res(null); } };
+  img.onerror=()=>res(null);
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}); }
+async function kmzIconoPunto(d,ctx){
+  const svg=svgPunto(d,0).replace(/var\(--ic-[a-z]+\)/g,m=>KMZ_COLOR_ROCA[m]||'#8a948c');
+  if(ctx.cache.has(svg)) return ctx.cache.get(svg);
+  const bytes=await svgPngBytes(svg.replace('width="60" height="60"','width="120" height="120"'),120);
+  if(!bytes){ ctx.cache.set(svg,null); return null; }
+  const id='sym'+ctx.cache.size, fn='iconos/'+id+'.png';
+  ctx.files.push({name:fn,data:bytes});
+  ctx.estilos+='<Style id="'+id+'"><IconStyle><scale>0.55</scale><Icon><href>'+fn+'</href></Icon><hotSpot x="0.5" y="0.5" xunits="fraction" yunits="fraction"/></IconStyle><LabelStyle><scale>0.8</scale></LabelStyle></Style>\n';
+  ctx.cache.set(svg,id); return id;
+}
 async function exportKMZ(proyectoId){
   stat('exportar_kmz');
   const proyectos=proyectoId?[await get('proyecto',proyectoId)]:await all('proyecto');
   const latF=p=>p['LAT_DECIMAL']||p.LAT;
   const lonF=p=>p['LONG_DECIMAL']||p.LONG;
   const files=[]; let overlays='', n=0, nFoto=0;
+  const icoCtx={cache:new Map(),files,estilos:''};
   // Puntos de las dos colecciones; cada una va en su propia carpeta de Google Earth.
   const placemarksPunto=async(store)=>{
     let s='';
@@ -19249,8 +19273,12 @@ async function exportKMZ(proyectoId){
       // v172: la ficha completa del punto, no solo el ID y los nombres de roca
       const desc='<![CDATA[<div style="font-family:Arial,sans-serif;max-width:1010px">'+await kmzFichaPunto(p,store,galeria.html+satImg)+'</div>]]>';
       // punto importado de KMZ: devuelve el color de su icono original (KML = aabbggrr)
-      const ck=hexSeguro(p._estiloKml&&p._estiloKml.punto);
-      const estPt=ck?'<Style><IconStyle><color>ff'+ck.slice(5,7)+ck.slice(3,5)+ck.slice(1,3)+'</color></IconStyle></Style>':'';
+      // v201: el símbolo sale de lo que el punto tiene guardado (igual que en el mapa); un punto
+      // importado sin fichas conserva el color de su icono original (svgPunto lo usa vía ck).
+      const dSim={estr:await childrenOf('estructural',p.id), mus:await childrenOf('muestreo',p.id), litos:await childrenOf('litologia',p.id),
+        nFotos:(await childrenOf('foto',p.id)).length, ck:p._estiloKml&&p._estiloKml.punto, cal:calidadDePunto(p)};
+      const idSim=await kmzIconoPunto(dSim,icoCtx);
+      const estPt=idSim?'<styleUrl>#'+idSim+'</styleUrl>':'';
       s+='<Placemark><name>'+esc(p.ID_PUNTO_CONTROL||p.id)+'</name><Snippet maxLines="1">'+esc(galeria.n?'📷 '+galeria.n+' foto(s)/esquema(s)':'')+'</Snippet><description>'+desc+'</description>'
         +estPt+'<ExtendedData>'+ed+'</ExtendedData>'
         +'<Point><coordinates>'+lon+','+lat+',0</coordinates></Point></Placemark>\n';
@@ -19346,7 +19374,7 @@ async function exportKMZ(proyectoId){
     notasKml+='<Placemark><name>📝 '+esc(nt.CATEGORIA_NOTA||'Nota')+'</name><description>'+desc+'</description>'
       +'<Point><coordinates>'+lon+','+lat+',0</coordinates></Point></Placemark>\n';
   }
-  const kml='<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Captura de terreno</name>\n'+overlays+lineasKml+poliKml+planoProyKml+notasKml+pk+'</Document></kml>';
+  const kml='<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Captura de terreno</name>\n'+icoCtx.estilos+overlays+lineasKml+poliKml+planoProyKml+notasKml+pk+'</Document></kml>';
   files.unshift({name:'doc.kml',data:new TextEncoder().encode(kml)});
   const nombre=proyectoId?'captura_terreno_'+nombreArchivoProyecto(proyectos[0])+'.kmz':'captura_terreno.kmz';
   descargar(nombre,zipStore(files));
