@@ -3404,6 +3404,49 @@ async function correr(){
       return 'casos a mano, sentido de la falla, ida y vuelta, formulario y azimut de geomorfología libre';
     });
 
+    // ---- v199: elegir qué campos llenar por ficha ----
+    await prueba('v199 campos por ficha: obligatorios fijos, ocultar opcionales, dato previo y persistencia', async () => {
+      const pr = { id: 'smoke-campos', NOMBRE_PROYECTO: 'smoke campos' };
+      await w.put('proyecto', pr); w.__smokePr = pr; w.eval('curProyecto = window.__smokePr');
+      try {
+        const vis = (f, n) => w.getComputedStyle(f.node.querySelector('[name="' + n + '"]').closest('.fld')).display !== 'none';
+        await w.guardarCamposOcultos('litologia', ['COLOR_METEORIZADO', 'TIPO_ROCA', 'COLOR_FRESCO']);
+        eq(w.camposOcultosDe('litologia').length, 3, 'la lista no se guardó');
+        const f0 = w.formulario('litologia', {});
+        const val = f0.node.querySelector('[name="COLOR_FRESCO"]').options[1].value;
+        const f = w.formulario('litologia', { COLOR_FRESCO: val });
+        w.document.body.append(f.node);
+        ok(f.node.querySelector('[name="COLOR_METEORIZADO"]').closest('.fld').classList.contains('fld-off'), 'COLOR_METEORIZADO debe quedar oculto');
+        ok(!f.node.querySelector('[name="COLOR_FRESCO"]').closest('.fld').classList.contains('fld-off'), 'un campo con dato no debe ocultarse');
+        ok(!f.node.querySelector('[name="TIPO_ROCA"]').closest('.fld').classList.contains('fld-off'), 'un obligatorio no se puede ocultar');
+        eq(f.getData().COLOR_FRESCO, val, 'getData perdió el dato');
+        ok('COLOR_METEORIZADO' in f.getData(), 'el campo oculto debe seguir en getData');
+        // el botón ⚙ y los obligatorios bloqueados
+        f.node.querySelector('.campos-bar button').click();
+        const ops = [...f.node.querySelectorAll('.cmp-op')];
+        ok(ops.find(b => /TIPO ROCA/.test(b.textContent)).disabled, 'TIPO_ROCA debe estar bloqueado en la hoja');
+        ok(!ops.find(b => /COLOR METEORIZADO/.test(b.textContent)).disabled, 'COLOR_METEORIZADO debe poder cambiarse');
+        // «Solo obligatorios» deja ocultos todos los opcionales no bloqueados; «Todos» los devuelve
+        [...f.node.querySelectorAll('.campos-panel .btn')].find(b => b.textContent === 'Solo obligatorios').click();
+        await new Promise(r => setTimeout(r, 120));
+        ok(w.camposOcultosDe('litologia').length > 50, 'Solo obligatorios no ocultó los opcionales');
+        ok(!w.camposOcultosDe('litologia').includes('TIPO_ROCA'), 'Solo obligatorios ocultó un obligatorio');
+        [...f.node.querySelectorAll('.campos-panel .btn')].find(b => b.textContent === 'Todos').click();
+        await new Promise(r => setTimeout(r, 120));
+        eq(w.camposOcultosDe('litologia'), [], 'Todos debe vaciar la lista');
+        // persiste en el proyecto
+        await w.guardarCamposOcultos('litologia', ['COLOR_FRESCO']);
+        eq((await w.get('proyecto', pr.id))._camposOcultos.litologia, ['COLOR_FRESCO'], 'no persistió en el proyecto');
+        // un padre de cascada no se oculta aunque esté en la lista
+        const cs = w.campos('litologia'), tr = cs.find(c => c.nombre === 'TIPO_ROCA');
+        ok(w.motivoNoOcultable('litologia', tr, cs), 'TIPO_ROCA debe ser no ocultable');
+      } finally {
+        await w.del('proyecto', pr.id); w.eval('curProyecto = null'); delete w.__smokePr;
+        w.localStorage.removeItem('gt-campos-ocultos-defecto');
+      }
+      return 'obligatorios fijos, ocultar/mostrar, dato previo visible, getData intacto y persistencia en el proyecto';
+    });
+
     // ---- v160: alteración como ficha propia de la litología ----
     await prueba('v160 alteración: TBL_ALTERACION por ID_LITOLOGIA, listas CDC, máximo 3, migración y prosa', async () => {
       const M = w.eval('MODELO'), nom = t => M.tablas[t].campos.map(c => c.nombre);

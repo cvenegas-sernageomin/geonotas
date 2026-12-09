@@ -139,6 +139,17 @@
      capa ortogonal a display:none de CONDICIONALES -- un campo puede estar oculto por su regla O
      por no haber llegado su turno todavía; esta clase es solo lo segundo. */
   .fld-pendiente{display:none}
+  /* v199: campo que el usuario eligió no llenar en este proyecto (⚙ Campos). !important porque
+     CONDICIONALES escribe fld.style.display; el campo sigue en inputs/getData (conserva su dato). */
+  .fld-off{display:none !important}
+  .campos-bar{display:flex;justify-content:flex-end;margin:0 0 6px}
+  .campos-bar .btn{padding:4px 9px;font-size:12px}
+  .campos-panel{border:1px solid var(--brd,#ccc);border-radius:10px;padding:8px;margin:0 0 10px;display:none}
+  .campos-panel.abierto{display:block}
+  .campos-panel .cmp-lista{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  .campos-panel .cmp-op{font-size:12px;padding:4px 9px;border-radius:14px;border:1px solid var(--brd,#bbb);background:none;color:inherit;cursor:pointer}
+  .campos-panel .cmp-op[aria-pressed=true]{background:var(--acc,#1f6feb);border-color:var(--acc,#1f6feb);color:#fff}
+  .campos-panel .cmp-op:disabled{opacity:.6;cursor:default}
   .fld .omitir{align-self:flex-start;background:none;border:none;color:var(--lbl);font-size:12px;text-decoration:underline;padding:2px 0;cursor:pointer}
   /* font-size 16px, no 14px: bajo 16px Safari en iPhone hace zoom automatico al enfocar el
      campo (viejo comportamiento de iOS, sigue vigente) — con 35+ campos por ficha, ese zoom-y-
@@ -7602,7 +7613,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v198';   // se muestra en Proyectos; subir junto con el cache del SW
+const APP_VER = 'v199';   // se muestra en Proyectos; subir junto con el cache del SW
 { const pv=document.getElementById('portadaVer'); if(pv) pv.textContent=APP_VER; }   // la portada muestra la versión
 // ============================ Utilidades ============================
 const $ = s => document.querySelector(s);
@@ -10210,6 +10221,24 @@ const ORDEN_FICHA={
   litocomp:{inicio:[], fin:['NOTA_COMPONENTE']},
   juego:{inicio:[], fin:['NOTA_FRAC_JUEGO']},
 };
+// v199: campos que el usuario eligió no llenar, por proyecto (curProyecto._camposOcultos = {store:[campo]}),
+// mismo patrón que los iconos. Los obligatorios del modelo y los padres de cascada no se pueden ocultar.
+function camposOcultosDe(store){
+  const p=curProyecto&&curProyecto._camposOcultos;
+  if(p&&Array.isArray(p[store])) return p[store];
+  try{ const d=JSON.parse(localStorage.getItem('gt-campos-ocultos-defecto')||'{}'); return Array.isArray(d[store])?d[store]:[]; }catch(e){ return []; }
+}
+async function guardarCamposOcultos(store,arr){
+  try{ const d=JSON.parse(localStorage.getItem('gt-campos-ocultos-defecto')||'{}'); d[store]=arr; localStorage.setItem('gt-campos-ocultos-defecto',JSON.stringify(d)); }catch(e){}
+  if(curProyecto){ curProyecto._camposOcultos=Object.assign({},curProyecto._camposOcultos,{[store]:arr}); await put('proyecto',curProyecto); }
+}
+// null si se puede ocultar; si no, el motivo
+function motivoNoOcultable(store,campo,cs){
+  if(campo.obligatorio) return 'obligatorio';
+  const hijo=cs.find(c=>c.nombre!==campo.nombre && campoPadreDe(store,c)===campo.nombre);
+  return hijo?('lo usa '+etiquetaCampo(hijo.nombre)):null;
+}
+const FORMS_VIVOS=new Set();   // aplicadores de formularios abiertos; se purgan al desconectarse
 // Construye el DOM de un formulario para (store, registro). Devuelve {node, getData}
 function formulario(store, reg, ctx){
   const cont=el('div');
@@ -10425,7 +10454,7 @@ function formulario(store, reg, ctx){
   function actualizarGrupos(){
     for(const g of grupos){
       // pendiente del revelado progresivo = aún no se muestra: el grupo aparece con su primer campo
-      const vivo=[...g.row.children].some(fld=>{ if(fld.style.display==='none'||fld.classList.contains('fld-pendiente')) return false;
+      const vivo=[...g.row.children].some(fld=>{ if(fld.style.display==='none'||fld.classList.contains('fld-pendiente')||fld.classList.contains('fld-off')) return false;
         const i=fld.querySelector('input,select,textarea,.multichips'); return !(i&&i.disabled); });
       g.nodo.style.display=vivo?'':'none';
     }
@@ -10506,7 +10535,7 @@ function formulario(store, reg, ctx){
       // CONDICIONALES lo descartó: modo 'ocultar' pone display:none; modo 'bloquear' (ej.
       // TIPO_DEPOSITO) nunca oculta, solo deshabilita -- un campo deshabilitado tampoco es
       // candidato, o se queda "pendiente" sin forma posible de llenarse.
-      if(fld.style.display==='none' || (inp && inp.disabled)) continue;
+      if(fld.style.display==='none' || fld.classList.contains('fld-off') || (inp && inp.disabled)) continue;
       // Opcionales que no frenan la secuencia (v161): se ven siempre, sin «Omitir», y el campo
       // siguiente se revela igual. El AZIMUT de geomorfología, opcional en el modelo, se sentía
       // obligatorio porque la descripción no aparecía hasta llenarlo u omitirlo.
@@ -10649,6 +10678,36 @@ function formulario(store, reg, ctx){
           .filter(v=>subset.includes(parseValorNumerado(v).valor)).join('; ');
     poblarChips(iES, campo, subset.map(v=>({value:v,label:v})), conservado);
   }
+  // v199: ⚙ Campos — oculta (clase fld-off) los opcionales que el usuario no quiere llenar; uno con
+  // dato se sigue viendo. No se quitan de inputs, así getData() y CONDICIONALES no cambian.
+  function aplicarOcultos(){
+    const oc=new Set(camposOcultosDe(store));
+    cs.forEach(c=>{ const fld=fldPorCampo[c.nombre], inp=inputs[c.nombre]; if(!fld) return;
+      const conDato=inp&&(inp._multi?!!valorMultichips(inp):!!inp.value);
+      fld.classList.toggle('fld-off', oc.has(c.nombre) && !motivoNoOcultable(store,c,cs) && !conDato); });
+    actualizarRevelado();
+  }
+  if(store!=='proyecto' && curProyecto && cs.some(c=>!motivoNoOcultable(store,c,cs))){
+    const panel=el('div',{class:'campos-panel'}), lista=el('div',{class:'cmp-lista'});
+    const pintar=()=>{
+      lista.innerHTML=''; const oc=new Set(camposOcultosDe(store));
+      cs.forEach(c=>{ const mot=motivoNoOcultable(store,c,cs), on=!oc.has(c.nombre)||!!mot;
+        lista.append(el('button',{type:'button',class:'cmp-op','aria-pressed':String(on),...(mot?{disabled:true}:{}),
+          title:mot||'',onclick:async()=>{ const a=new Set(camposOcultosDe(store)); if(on) a.add(c.nombre); else a.delete(c.nombre);
+            await guardarCamposOcultos(store,[...a]); pintar(); FORMS_VIVOS.forEach(f=>f()); }},
+          etiquetaCampo(c.nombre)+(mot?' 🔒':''))); });
+    };
+    const fijar=async todos=>{ await guardarCamposOcultos(store,todos?[]:cs.filter(c=>!motivoNoOcultable(store,c,cs)).map(c=>c.nombre)); pintar(); FORMS_VIVOS.forEach(f=>f()); };
+    panel.append(el('div',{class:'muted'},'Toca un campo para mostrarlo u ocultarlo en este proyecto. 🔒 = obligatorio o necesario para otro campo. Un campo oculto que ya tiene dato se sigue viendo.'),
+      lista,el('div',{class:'btnbar'},el('button',{type:'button',class:'btn sec mini',onclick:()=>fijar(true)},'Todos'),
+        el('button',{type:'button',class:'btn sec mini',onclick:()=>fijar(false)},'Solo obligatorios')));
+    const btn=el('button',{type:'button',class:'btn sec mini',title:'Elegir qué campos llenar en esta ficha',
+      onclick:()=>{ pintar(); panel.classList.toggle('abierto'); }},'⚙ Campos');
+    cont.prepend(panel); cont.prepend(el('div',{class:'campos-bar'},btn));
+    const viva=()=>{ if(!cont.isConnected){ FORMS_VIVOS.delete(viva); return; } aplicarOcultos(); };
+    FORMS_VIVOS.add(viva);
+  }
+  aplicarOcultos();
   aplicarCondicionales();
   filtrarNombreRocaVolcanica(true);
   filtrarNombreRocaSedimentaria(true);
