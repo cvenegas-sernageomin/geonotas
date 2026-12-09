@@ -209,6 +209,23 @@
   .pt-panel .fld{margin:0}
   @media(max-width:420px){.pt-panel{grid-template-columns:1fr}}
   .pt-res{font-size:12px;color:var(--muted);margin:10px 2px 0}
+  .pt-panel .fx{grid-column:1/-1}
+  .fx-cab{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+  .fx-sec{font:700 11px inherit;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:10px 0 4px}
+  .fx-fila{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--bd)}
+  .fx-et{font-size:13px;flex:1;min-width:0}.fx-et small,.fx-chip small{color:var(--muted)}
+  .fx-seg{display:flex;flex:0 0 auto;border:1px solid var(--bd);border-radius:8px;overflow:hidden}
+  .fx-seg button{border:0;background:var(--surface);color:var(--txt);font:600 12px inherit;padding:6px 9px;cursor:pointer;min-height:32px}
+  .fx-seg button+button{border-left:1px solid var(--bd)}
+  .fx-seg button.on{background:var(--verde);color:#fff}
+  .fx-fac{border-bottom:1px solid var(--bd);padding:2px 0}
+  .fx-fac summary{cursor:pointer;font:600 13px inherit;padding:8px 0;list-style:none}
+  .fx-fac summary::-webkit-details-marker{display:none}
+  .fx-fac summary b{margin-left:6px;background:var(--verde);color:#fff;border-radius:9px;padding:1px 7px;font-size:11px}
+  .fx-chips{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 10px}
+  .fx-chip{border:1px solid var(--bd);background:var(--surface);color:var(--txt);border-radius:999px;padding:6px 11px;font:500 12.5px inherit;cursor:pointer}
+  .fx-chip.on{background:var(--verde);border-color:var(--verde);color:#fff}.fx-chip.on small{color:#fff}
+  .fx-modal{max-width:460px;width:94vw;max-height:86vh;overflow:auto}
   .pt-dia{width:100%;border:0;background:none;font:700 11.5px inherit;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;
     padding:14px 4px 8px;display:flex;align-items:center;gap:8px;cursor:pointer;text-align:left}
   .pt-dia-f{flex:1;color:var(--txt)}
@@ -7613,7 +7630,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v201';   // se muestra en Proyectos; subir junto con el cache del SW
+const APP_VER = 'v203';   // se muestra en Proyectos; subir junto con el cache del SW
 { const pv=document.getElementById('portadaVer'); if(pv) pv.textContent=APP_VER; }   // la portada muestra la versión
 // ============================ Utilidades ============================
 const $ = s => document.querySelector(s);
@@ -15540,8 +15557,119 @@ function editorNaming(pr){
     el('button',{class:'btn sec',onclick:()=>nav({n:'proyecto',id:pr.id})},'Cancelar'));
 }
 
+// ---- Filtros de búsqueda (v202) ----
+// Pedido: «mejora los filtros para búsqueda de información: por litologías, por puntos con muestras,
+// con fallas medidas… dale más variedad». Un solo motor para la lista de puntos y el mapa: el estado
+// (fx) es común, así lo que se filtra en la lista se ve también en el mapa. Dentro de una faceta los
+// valores se suman (O); entre facetas se exige todas (Y). Los valores ofrecidos salen de los datos del
+// proyecto (solo lo que existe), con su cantidad de puntos.
+let fx={t:{},v:{}}, fxProy=null;
+function fxParaProyecto(id){ if(fxProy!==id){ fxProy=id; fx={t:{},v:{}}; } }
+const FX_TIENE=[['mus','🧪','Muestras'],['lito','🪨','Litología'],['medidas','📐','Estructuras medidas (rumbo/manteo)'],
+  ['falla','⚡','Fallas'],['fallaMedida','⚡📐','Fallas medidas'],['pliegue','〰️','Pliegues'],['fractura','✳️','Fracturas / diaclasas'],
+  ['contacto','◼️','Contactos'],['alt','🌋','Alteración'],['foto','📷','Fotos'],['nota','📝','Prosa o nota de campo'],['vacio','○','Sin describir (sin fichas ni fotos)']];
+const FX_FACETAS=[['tipoRoca','🪨','Tipo de roca'],['nombreRoca','🪨','Nombre de roca'],['unidad','🗺️','Unidad geológica'],
+  ['tipoEstr','📐','Tipo de estructura'],['tipoFalla','⚡','Tipo de falla'],['cinem','↔️','Criterio cinemático'],['tipoPliegue','〰️','Tipo de pliegue'],
+  ['tipoCon','◼️','Tipo de contacto'],['tipoMuestra','🧪','Tipo de muestra'],['proposito','🔬','Propósito del análisis'],
+  ['tipoAlt','🌋','Tipo de alteración'],['geoforma','⛰️','Geoforma'],['ctxGeo','⛰️','Contexto geomorfológico'],
+  ['meteo','🌦️','Grado de meteorización'],['fractura','✳️','Grado de fracturamiento'],['expo','👁️','Exposición del afloramiento'],
+  ['localidad','📍','Localidad'],['fecha','📅','Fecha'],['geologo','👤','Geólogo'],['gps','📡','Calidad del GPS']];
+function fxIndice(p,x){
+  const arr=v=>Array.isArray(v)?v:(v==null||v===''?[]:String(v).split(/\s*[;|]\s*/));
+  const vals=(rs,c)=>[...new Set(rs.flatMap(r=>arr(r[c])).map(s=>String(s).trim()).filter(Boolean))];
+  const num=v=>v!=null&&v!==''&&!isNaN(parseFloat(String(v).replace(',','.')));
+  const est=x.estr||[], litos=x.litos||[], mus=x.mus||[], alt=x.alt||[], con=x.con||[], jue=x.jue||[], geo=x.geo||[];
+  const es=t=>est.filter(e=>e.TIPO_ESTRUCTURA===t);
+  const fallas=es('Estructura falla'), pliegues=est.filter(e=>/pliegue/i.test(e.TIPO_ESTRUCTURA||'')), fracs=es('Estructura fractura');
+  const medida=e=>(num(e.AZIMUT)&&num(e.MANTEO_BUZAMIENTO))||(num(e.TREND)&&num(e.PLUNGE));
+  const t={mus:mus.length>0, lito:litos.length>0, medidas:est.some(medida), falla:fallas.length>0, fallaMedida:fallas.some(medida),
+    pliegue:pliegues.length>0, fractura:fracs.length>0||jue.length>0, contacto:con.length>0||es('Estructura contacto').length>0, alt:alt.length>0,
+    foto:(x.nFotos||0)>0, nota:!!(String(p.PROSA_CAMPO||'').trim()||String(p.NOTA||'').trim())};
+  t.vacio=!(t.mus||t.lito||est.length||t.alt||t.contacto||t.foto||jue.length||geo.length);
+  const uno=v=>v==null||v===''?[]:[String(v)];
+  const v={tipoRoca:vals(litos,'TIPO_ROCA'), nombreRoca:vals(litos,'NOMBRE_ROCA'), unidad:vals(litos,'UNIDAD_GEOLOGICA'),
+    tipoEstr:vals(est,'TIPO_ESTRUCTURA'), tipoFalla:vals(fallas,'TIPO_FALLA'), cinem:vals(fallas,'CRITERIO_CINEMATICO'), tipoPliegue:vals(pliegues,'TIPO_PLIEGUE'),
+    tipoCon:vals(con,'TIPO_CONTACTO'), tipoMuestra:vals(mus,'TIPO_MUESTRA'), proposito:vals(mus,'PROPOSITO_ANALISIS'),
+    tipoAlt:vals(alt,'TIPO_ALTERACION'), geoforma:vals(geo,'GEOFORMA'), ctxGeo:uno(p.CONTEXTO_GEOMORFOLOGICO),
+    meteo:uno(p.GRADO_METEORIZACION), fractura:uno(p.GRADO_FRACTURAMIENTO), expo:uno(p.GRADO_EXPOSICION_AFLORAMIENTO),
+    localidad:uno(p.NOMBRE_LOCALIDAD), fecha:uno(p.FECHA), geologo:uno(p.GEOLOGO)};
+  const cal=calidadDePunto(p); v.gps=cal?[TEXTO_CALIDAD[cal]]:[];
+  // texto libre para el buscador: roca, unidad, estructura, muestra, nota…
+  const hay=[p.ID_PUNTO_CONTROL,p.NOMBRE_LOCALIDAD,p.FECHA,p.GEOLOGO,p.NOTA,p.PROSA_CAMPO,
+    ...v.nombreRoca,...v.unidad,...v.tipoEstr,...v.tipoFalla,...v.tipoPliegue,...v.tipoMuestra,...v.geoforma,
+    ...mus.map(m=>m.ID_MUESTRA),...fallas.map(e=>e.NOMBRE_FALLA),...pliegues.map(e=>e.NOMBRE_PLIEGUE),
+    ...litos.map(l=>l.DESCRIPCION_LITOLOGIA),...est.map(e=>e.DESCRIPCION_ESTRUCTURA)].filter(Boolean).join(' ').toLowerCase();
+  return {p,t,v,hay};
+}
+// Lee las fichas de los puntos UNA vez y devuelve Map(id → índice de filtros).
+async function fxCargar(puntos){
+  const por=async s=>{ const m=new Map(); for(const r of await all(s)){ if(!m.has(r._parent)) m.set(r._parent,[]); m.get(r._parent).push(r); } return m; };
+  const [estr,lito,mus,alt,con,jue,geo]=await Promise.all(['estructural','litologia','muestreo','alteracion','contacto','juego','geomorf'].map(por));
+  const nFoto=await contarPorPadre('foto'), out=new Map();
+  for(const p of puntos) out.set(p.id,fxIndice(p,{estr:estr.get(p.id),litos:lito.get(p.id),mus:mus.get(p.id),alt:alt.get(p.id),
+    con:con.get(p.id),jue:jue.get(p.id),geo:geo.get(p.id),nFotos:nFoto.get(p.id)||0}));
+  return out;
+}
+function fxPasa(f){
+  if(!f) return true;
+  for(const k in fx.t){ const e=fx.t[k]; if(e==='si'&&!f.t[k]) return false; if(e==='no'&&f.t[k]) return false; }
+  for(const k in fx.v){ const s=fx.v[k]; if(s&&s.length&&!f.v[k].some(x=>s.includes(x))) return false; }
+  return true;
+}
+function fxActivos(){ return Object.values(fx.t).filter(Boolean).length+Object.values(fx.v).reduce((n,s)=>n+(s&&s.length||0),0); }
+function fxLimpiar(){ fx={t:{},v:{}}; }
+// Fichas ✕ de lo activo: [{txt, quita()}]
+function fxFichas(){
+  const o=[];
+  for(const [k,ic,tx] of FX_TIENE){ const e=fx.t[k]; if(e) o.push({txt:(e==='si'?'Con ':'Sin ')+tx.replace(/ \(.*\)/,'').toLowerCase(),quita:()=>{ delete fx.t[k]; }}); }
+  for(const [k,ic,tx] of FX_FACETAS) for(const val of (fx.v[k]||[])) o.push({txt:val,quita:()=>{ fx.v[k]=fx.v[k].filter(z=>z!==val); }});
+  return o;
+}
+// Panel de filtros. items = índices (fxIndice) de TODOS los puntos, para contar; cambia() repinta.
+function fxPanel(items,cambia){
+  const box=el('div',{class:'fx'});
+  const cab=el('div',{class:'fx-cab'},el('b',{},'Filtrar puntos'),
+    el('button',{type:'button',class:'pt-link',onclick:()=>{ fxLimpiar(); cambia(); rehacer(); }},'Limpiar'));
+  const cuerpo=el('div');
+  box.append(cab,cuerpo);
+  function rehacer(){
+    cuerpo.textContent='';
+    cuerpo.append(el('div',{class:'fx-sec'},'¿Tiene…?'));
+    const tg=el('div',{class:'fx-tiene'});
+    for(const [k,ic,tx] of FX_TIENE){
+      const n=items.filter(f=>f.t[k]).length;
+      if(!n&&!fx.t[k]) continue;
+      const seg=(val,txt)=>el('button',{type:'button',class:fx.t[k]===val||(!fx.t[k]&&val==='')?'on':'',onclick:()=>{ if(val) fx.t[k]=val; else delete fx.t[k]; cambia(); rehacer(); }},txt);
+      tg.append(el('div',{class:'fx-fila'},el('span',{class:'fx-et'},ic+' '+tx+' ',el('small',{},'('+n+')')),
+        el('span',{class:'fx-seg'},seg('','Todos'),seg('si','Con'),seg('no','Sin'))));
+    }
+    cuerpo.append(tg,el('div',{class:'fx-sec'},'Por valor'));
+    for(const [k,ic,tx] of FX_FACETAS){
+      const cuenta=new Map();
+      for(const f of items) for(const x of f.v[k]) cuenta.set(x,(cuenta.get(x)||0)+1);
+      for(const x of (fx.v[k]||[])) if(!cuenta.has(x)) cuenta.set(x,0);
+      if(!cuenta.size) continue;
+      const sel=fx.v[k]||[];
+      const det=el('details',{class:'fx-fac'}); if(sel.length) det.open=true;
+      det.append(el('summary',{},ic+' '+tx,sel.length?el('b',{},String(sel.length)):''));
+      const chips=el('div',{class:'fx-chips'});
+      [...cuenta.entries()].sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(String(b[0]),'es')).forEach(([val,n])=>{
+        chips.append(el('button',{type:'button',class:'fx-chip'+(sel.includes(val)?' on':''),onclick:()=>{
+          const s=fx.v[k]||[]; fx.v[k]=s.includes(val)?s.filter(z=>z!==val):s.concat(val); cambia();
+          // se rehace conservando abiertas las facetas que el usuario tenía abiertas
+          const abiertas=[...cuerpo.querySelectorAll('details.fx-fac[open] summary')].map(s2=>s2.firstChild.textContent);
+          rehacer(); cuerpo.querySelectorAll('details.fx-fac').forEach(d2=>{ if(abiertas.includes(d2.querySelector('summary').firstChild.textContent)) d2.open=true; }); }},
+          val+' ',el('small',{},String(n))));
+      });
+      det.append(chips); cuerpo.append(det);
+    }
+  }
+  rehacer(); box._rehacer=rehacer;
+  return box;
+}
+
 // -------- Proyecto: puntos de control --------
-let _ptFiltro={q:'',fecha:'',localidad:'',geomorf:'',muestras:''};
+let _ptFiltro={q:'',fecha:'',localidad:'',geomorf:''};
 let _ptPanel=false;   // panel de filtros abierto (se recuerda al volver de un punto)
 let _ptDias={proyecto:null, estado:{}};   // días abiertos/cerrados a mano en la lista de puntos
 // Acciones del proyecto: antes eran cinco botones sobre la lista; ahora un menú que sale desde abajo.
@@ -15591,6 +15719,8 @@ async function renderProyecto(app){
     muestrasPorPunto.get(m._parent).push(m);
   });
   puntos.forEach(pt=>pt._muestras=muestrasPorPunto.get(pt.id)||[]);
+  fxParaProyecto(curProyecto.id);
+  const fxMap=await fxCargar(puntos), fxItems=[...fxMap.values()];   // v202: índice de filtros por punto
   // ---- Franja del proyecto: discreta pero a la vista; sus acciones van en un menú ----
   const fechasPts=[...new Set(puntos.map(p=>p.FECHA).filter(Boolean))].sort();
   const fmtDia=f=>{ const d=new Date(f+'T12:00'); return isNaN(d)?f:d.toLocaleDateString('es-CL',{day:'numeric',month:'short'}).replace('.',''); };
@@ -15609,7 +15739,7 @@ async function renderProyecto(app){
   const nCab=el('span',{class:'n'});
   app.append(el('div',{class:'pt-cab'},el('h2',{},'Puntos de control'),nCab,el('span',{class:'sp'}),btnTodos,btnSel));
   // --- filtros: buscador + fichas de fecha a la vista; localidad, contexto y muestras plegados ---
-  const buscar=el('input',{type:'search',placeholder:'Buscar ID, localidad o fecha…','aria-label':'Buscar puntos'});buscar.value=_ptFiltro.q;
+  const buscar=el('input',{type:'search',placeholder:'Buscar ID, roca, unidad, falla, muestra…','aria-label':'Buscar puntos'});buscar.value=_ptFiltro.q;
   const floc=el('select');
   floc.append(el('option',{value:''},'Todas'));
   [...new Set(puntos.map(p=>p.NOMBRE_LOCALIDAD).filter(Boolean))].sort().forEach(v=>floc.append(el('option',{value:v},v)));
@@ -15618,13 +15748,11 @@ async function renderProyecto(app){
   fgeo.append(el('option',{value:''},'Todos'));
   (dominio('CONTEXTO_GEOMORFOLOGICO').valores||[]).forEach(v=>fgeo.append(el('option',{value:v},v)));
   fgeo.value=_ptFiltro.geomorf;
-  const fmue=el('select');
-  fmue.append(el('option',{value:''},'Con o sin muestras'),el('option',{value:'si'},'Solo con muestras'),el('option',{value:'no'},'Solo sin muestras'));
-  fmue.value=_ptFiltro.muestras;
+  const fxBox=fxPanel(fxItems,()=>pintar());
   const panel=el('div',{class:'pt-panel'},
     el('div',{class:'fld'},el('label',{},'Localidad'),floc),
     el('div',{class:'fld'},el('label',{},'Contexto geomorfológico'),fgeo),
-    el('div',{class:'fld'},el('label',{},'Muestras'),fmue));
+    fxBox);
   panel.hidden=!_ptPanel;
   const btnFiltros=el('button',{class:'pt-fbtn','aria-expanded':String(!!_ptPanel)});
   const chips=el('div',{class:'pt-chips',role:'toolbar','aria-label':'Filtros activos y fechas'});
@@ -15636,7 +15764,6 @@ async function renderProyecto(app){
   buscar.addEventListener('input',()=>{_ptFiltro.q=buscar.value;pintar();});
   floc.addEventListener('change',()=>{_ptFiltro.localidad=floc.value;pintar();});
   fgeo.addEventListener('change',()=>{_ptFiltro.geomorf=fgeo.value;pintar();});
-  fmue.addEventListener('change',()=>{_ptFiltro.muestras=fmue.value;pintar();});
   // Fichas: primero los filtros del panel que están activos (✕ para quitarlos), después las fechas
   // como atajo: es el filtro que más se usa al revisar la jornada.
   function pintarChips(){
@@ -15644,14 +15771,14 @@ async function renderProyecto(app){
     const quita=(txt,fn)=>chips.append(el('button',{class:'pt-chip quita',onclick:()=>{fn();pintar();}},txt+'  ✕'));
     if(_ptFiltro.localidad) quita(_ptFiltro.localidad,()=>{_ptFiltro.localidad='';floc.value='';});
     if(_ptFiltro.geomorf) quita(_ptFiltro.geomorf,()=>{_ptFiltro.geomorf='';fgeo.value='';});
-    if(_ptFiltro.muestras) quita(_ptFiltro.muestras==='si'?'Con muestras':'Sin muestras',()=>{_ptFiltro.muestras='';fmue.value='';});
+    for(const fc of fxFichas()) quita(fc.txt,()=>{ fc.quita(); fxBox._rehacer(); });
     if(fechasPts.length>1||_ptFiltro.fecha){
       chips.append(el('button',{class:'pt-chip'+(_ptFiltro.fecha?'':' on'),onclick:()=>{_ptFiltro.fecha='';pintar();}},'Todas las fechas'));
       fechasPts.forEach(f=>chips.append(el('button',{class:'pt-chip'+(_ptFiltro.fecha===f?' on':''),
         onclick:()=>{_ptFiltro.fecha=_ptFiltro.fecha===f?'':f;pintar();}},fmtDia(f))));
     }
     chips.hidden=!chips.childElementCount;
-    const nAct=[_ptFiltro.localidad,_ptFiltro.geomorf,_ptFiltro.muestras].filter(Boolean).length;
+    const nAct=[_ptFiltro.localidad,_ptFiltro.geomorf].filter(Boolean).length+fxActivos();
     btnFiltros.textContent='Filtros';
     if(nAct) btnFiltros.append(el('b',{},String(nAct)));
     btnFiltros.classList.toggle('on',!!nAct);
@@ -15683,9 +15810,9 @@ async function renderProyecto(app){
       if(_ptFiltro.fecha && pt.FECHA!==_ptFiltro.fecha)return false;
       if(_ptFiltro.localidad && pt.NOMBRE_LOCALIDAD!==_ptFiltro.localidad)return false;
       if(_ptFiltro.geomorf && pt.CONTEXTO_GEOMORFOLOGICO!==_ptFiltro.geomorf)return false;
-      if(_ptFiltro.muestras==='si' && !pt._muestras.length)return false;
-      if(_ptFiltro.muestras==='no' && pt._muestras.length)return false;
-      if(q && ![pt.ID_PUNTO_CONTROL,pt.NOMBRE_LOCALIDAD,pt.FECHA].some(v=>String(v||'').toLowerCase().includes(q)))return false;
+      const f=fxMap.get(pt.id);
+      if(!fxPasa(f))return false;
+      if(q && !(f?f.hay:[pt.ID_PUNTO_CONTROL,pt.NOMBRE_LOCALIDAD,pt.FECHA].join(' ').toLowerCase()).includes(q))return false;
       return true;
     });
     pintarChips();
@@ -15717,7 +15844,7 @@ async function renderProyecto(app){
     // Días plegables (pedido del usuario: descongestionar la vista). Abierto por defecto: el día más
     // reciente; con búsqueda o filtros, todos los que tienen resultados. Lo que el usuario abre o
     // cierra a mano se recuerda mientras siga en el proyecto.
-    const hayFiltro=!!(_ptFiltro.q.trim()||_ptFiltro.fecha||_ptFiltro.localidad||_ptFiltro.geomorf||_ptFiltro.muestras);
+    const hayFiltro=!!(_ptFiltro.q.trim()||_ptFiltro.fecha||_ptFiltro.localidad||_ptFiltro.geomorf||fxActivos());
     const masReciente=conFecha.length?conFecha[conFecha.length-1].FECHA:'';
     // el día de hoy (el más reciente) arriba; dentro de cada día, en orden de hora
     const dias=[...grupos.keys()].filter(Boolean).reverse();
@@ -17858,7 +17985,7 @@ const MAPA_VER_DEF={puntos:true,rotulos:true,simbEstr:true,gMus:true,gLito:true,
   lineas:true,poligonos:true,notas:true,planos:true};
 let mapaVer=(()=>{ try{ return Object.assign({},MAPA_VER_DEF,JSON.parse(localStorage.getItem(MAPA_VER_LS)||'{}')); }catch(e){ return Object.assign({},MAPA_VER_DEF); } })();
 let _mapaElems={puntos:[],lineas:[],poligonos:[],notas:[],planos:[]};
-function mapaVerOcultos(){ return Object.keys(MAPA_VER_DEF).filter(k=>mapaVer[k]===false).length; }
+function mapaVerOcultos(){ return Object.keys(MAPA_VER_DEF).filter(k=>mapaVer[k]===false).length+(fxActivos()?1:0); }
 function mapaVerSet(k,v){
   if(k==null) mapaVer=Object.assign({},MAPA_VER_DEF); else mapaVer[k]=v;
   try{ localStorage.setItem(MAPA_VER_LS,JSON.stringify(mapaVer)); }catch(e){}
@@ -17874,7 +18001,7 @@ function mapaVerAplicar(){
   const poner=(capa,on)=>{ if(on){ if(!map.hasLayer(capa)) capa.addTo(map); } else if(map.hasLayer(capa)) map.removeLayer(capa); };
   const b=map.getBearing?map.getBearing():0;
   for(const k of _mapaElems.puntos){
-    const on=mapaVer.puntos&&puntoGrupoVisible(k.d);
+    const on=mapaVer.puntos&&puntoGrupoVisible(k.d)&&fxPasa(k.d.f);
     const conEstr=mapaVer.simbEstr!==false;
     if((k.dv===k.d)!==conEstr){ k.dv=conEstr?k.d:Object.assign({},k.d,{estr:[]}); k.m.setIcon(iconoPunto(k.dv,b)); }
     if(k.rotulo){ const t=k.m.getTooltip();
@@ -17887,11 +18014,26 @@ function mapaVerAplicar(){
   // punto verde del botón de capas, y el panel trae «↺ Mostrar todo».
   capasRefrescar(map);
 }
+function mapaFiltrosAbrir(){
+  const ov=el('div',{class:'fmov',onclick:e=>{if(e.target===ov)ov.remove();}});
+  const items=_mapaElems.puntos.map(k=>k.d.f).filter(Boolean);
+  const res=el('div',{class:'muted',style:'font-size:12px;margin:6px 0'});
+  const act=()=>{ mapaVerAplicar(); res.textContent='Se ven '+_mapaElems.puntos.filter(k=>fxPasa(k.d.f)).length+' de '+items.length+' puntos'; };
+  const box=el('div',{class:'card fx-modal'},res,fxPanel(items,act),
+    el('div',{class:'btnbar'},el('button',{class:'btn',onclick:()=>ov.remove()},'Listo')));
+  ov.append(box); document.body.append(ov); act();
+}
 function mapaVerSeccion(cuerpo,fila){
   const n=_mapaElems.puntos.length;
   const cuenta=g=>_mapaElems.puntos.filter(k=>{ const d=k.d;
     return g==='gMus'?d.mus.length:g==='gLito'?d.litos.length:g==='gEstr'?d.estr.length:!(d.mus.length||d.litos.length||d.estr.length); }).length;
   cuerpo.append(el('div',{class:'capas-sec'},'Qué mostrar'));
+  // v202: filtros de búsqueda (litología, muestras, fallas medidas…), los mismos de la lista de puntos
+  {
+    const nAct=fxActivos(), vis=_mapaElems.puntos.filter(k=>fxPasa(k.d.f)).length;
+    cuerpo.append(el('button',{type:'button',class:'capas-acc'+(nAct?' on':''),onclick:()=>{ capasCerrar(); mapaFiltrosAbrir(); }},
+      el('span',{style:'font-size:20px'},'🔎'),el('span',{},nAct?('Filtros activos: '+nAct):'Filtrar puntos',el('small',{},nAct?('Se ven '+vis+' de '+n+' puntos'):'Por litología, muestras, fallas medidas…'))));
+  }
   const chk=(k,txt)=>{ const f=fila('checkbox',mapaVer[k]!==false,txt,v=>{ mapaVerSet(k,v); capasPintar(); }); return f; };
   cuerpo.append(chk('puntos','📍 Puntos de control <small style="color:var(--muted)">('+n+')</small>'));
   if(mapaVer.puntos){
@@ -17908,7 +18050,7 @@ function mapaVerSeccion(cuerpo,fila){
   if(_mapaElems.poligonos.length) cuerpo.append(chk('poligonos','⬠ Polígonos <small style="color:var(--muted)">('+_mapaElems.poligonos.length+')</small>'));
   if(_mapaElems.notas.length) cuerpo.append(chk('notas','📝 Notas de campo <small style="color:var(--muted)">('+_mapaElems.notas.length+')</small>'));
   if(_mapaElems.planos.length) cuerpo.append(chk('planos','⋯ Trazas de planos proyectados <small style="color:var(--muted)">('+_mapaElems.planos.length+')</small>'));
-  if(mapaVerOcultos()) cuerpo.append(el('button',{type:'button',class:'capas-quitar',onclick:()=>{ mapaVerSet(null); capasPintar(); }},'↺ Mostrar todo'));
+  if(mapaVerOcultos()) cuerpo.append(el('button',{type:'button',class:'capas-quitar',onclick:()=>{ fxLimpiar(); mapaVerSet(null); capasPintar(); }},'↺ Mostrar todo'));
 }
 async function initMapaVista(puntos){
   // initMapaVista destruye y reconstruye mapaVista (pasa al agregar/editar nota o línea) --
@@ -17937,12 +18079,15 @@ async function initMapaVista(puntos){
   // vez que el mapa se rehacía (tras guardar una nota o línea).
   const [mEstr,mMus,mLito]=await Promise.all(['estructural','muestreo','litologia'].map(porPunto));
   const nFotoPor=await contarPorPadre('foto');
+  fxParaProyecto(curProyecto.id);
+  const fxMapa=await fxCargar(puntos);   // v202: índice de filtros por punto
   for(const p of puntos){
     const lat=parseFloat(p['LAT_DECIMAL']), lon=parseFloat(p['LONG_DECIMAL']);
     if(isNaN(lat)||isNaN(lon))continue;
     const d={estr:mEstr.get(p.id)||[], mus:mMus.get(p.id)||[], litos:mLito.get(p.id)||[],
       nFotos:nFotoPor.get(p.id)||0, ck:p._estiloKml&&p._estiloKml.punto, cal:calidadDePunto(p)};
     const m=L.marker([lat,lon],{icon:iconoPunto(d,mapaVista.getBearing())}).addTo(mapaVista);
+    d.f=fxMapa.get(p.id);
     const reg={m,d,dv:d,rotulo:p.ID_PUNTO_CONTROL||''};
     _mapaElems.puntos.push(reg);
     if(d.estr.length) giroMapa.marcas.push(reg);   // se redibujan al girar el mapa (con lo que se muestra: reg.dv)
@@ -19180,7 +19325,10 @@ async function kmzFichaPunto(p,store,tras){
   const filas=(st,r,fuera)=>campos(st).filter(c=>{ const n=c.nombre, v=r[n];
       return v!=null&&String(v).trim()!==''&&!(fuera||[]).includes(n)&&n!=='ID_PUNTO_CONTROL'&&n!=='ID_PROYECTO'&&!(n===pkDe(st)&&!NOMBRABLES.has(n)); })
     .map(c=>fila(etiquetaCampo(c.nombre), /^ID_/.test(c.nombre)&&nombreDe[r[c.nombre]]?nombreDe[r[c.nombre]]:r[c.nombre]));
-  let h='<div style="background:#1f4e79;color:#fff;font-size:17px;font-weight:bold;padding:6px 10px;border-radius:4px;margin:0 0 6px">📍 Punto '+esc(p.ID_PUNTO_CONTROL||'')+'</div>'+(tras||'')+'<div style="font-size:13px;font-weight:bold;margin:10px 0 2px;border-bottom:1px solid #bbb">Datos del punto</div>'+tabla(filas(store,p,['PROSA_CAMPO']));
+  // v203 (pedido del usuario): lo primero son las fotos; de los datos del punto solo importan la sigla,
+  // el contexto geomorfológico, la fecha y la hora (coordenadas y cota ya las marca Google Earth).
+  const dp=[['Contexto geomorfológico',p.CONTEXTO_GEOMORFOLOGICO],['Fecha',p.FECHA],['Hora',p.HORA]].filter(x=>x[1]).map(x=>fila(x[0],x[1]));
+  let h='<div style="background:#1f4e79;color:#fff;font-size:17px;font-weight:bold;padding:6px 10px;border-radius:4px;margin:0 0 6px">📍 Punto '+esc(p.ID_PUNTO_CONTROL||'')+'</div>'+(tras||'')+(dp.length?tabla(dp):'');
   if(p.PROSA_CAMPO) h+='<p style="font-size:12px;margin:4px 0 8px">'+esc(p.PROSA_CAMPO)+'</p>';
   for(const [st,plural,uno] of KMZ_FICHAS){
     if(!regs[st].length) continue;
@@ -19242,11 +19390,11 @@ function svgPngBytes(svg,px){ return new Promise(res=>{
 async function kmzIconoPunto(d,ctx){
   const svg=svgPunto(d,0).replace(/var\(--ic-[a-z]+\)/g,m=>KMZ_COLOR_ROCA[m]||'#8a948c');
   if(ctx.cache.has(svg)) return ctx.cache.get(svg);
-  const bytes=await svgPngBytes(svg.replace('width="60" height="60"','width="120" height="120"'),120);
+  const bytes=await svgPngBytes(svg.replace('width="60" height="60" viewBox="0 0 60 60"','width="160" height="160" viewBox="6 6 48 48"'),160);
   if(!bytes){ ctx.cache.set(svg,null); return null; }
   const id='sym'+ctx.cache.size, fn='iconos/'+id+'.png';
   ctx.files.push({name:fn,data:bytes});
-  ctx.estilos+='<Style id="'+id+'"><IconStyle><scale>0.55</scale><Icon><href>'+fn+'</href></Icon><hotSpot x="0.5" y="0.5" xunits="fraction" yunits="fraction"/></IconStyle><LabelStyle><scale>0.8</scale></LabelStyle></Style>\n';
+  ctx.estilos+='<Style id="'+id+'"><IconStyle><scale>0.65</scale><Icon><href>'+fn+'</href></Icon><hotSpot x="0.5" y="0.5" xunits="fraction" yunits="fraction"/></IconStyle><LabelStyle><scale>0.8</scale></LabelStyle></Style>\n';
   ctx.cache.set(svg,id); return id;
 }
 async function exportKMZ(proyectoId){
@@ -20702,8 +20850,10 @@ function prosaPunto(pt,datos,toponimo,anterior,umbral){
   // punto por punto. El corpus abre justamente así ("En el sector de …", 764 apariciones).
   if(!mismoSector){
     const loc=(pt.NOMBRE_LOCALIDAD||'').trim();
-    let base=toponimo?('El punto se localiza al '+rumboTexto(toponimo.rumbo)+' de '+toponimo.texto):'El punto se localiza';
-    if(loc) base = toponimo ? base+', en '+loc : 'El punto se localiza en '+loc;
+    // v203: con localidad (la que puso el geólogo) NO se agrega el topónimo IGM: «al NE de X, en Y»
+    // repetía o contradecía el lugar y confundía. El topónimo queda de respaldo cuando no hay localidad.
+    let base=loc?('El punto se localiza en '+loc)
+      :toponimo?('El punto se localiza al '+rumboTexto(toponimo.rumbo)+' de '+toponimo.texto):'El punto se localiza';
     ubic.push(base);
   }
   if(pt.CONTEXTO_GEOMORFOLOGICO) ubic.push(CONTEXTO_FRASE[pt.CONTEXTO_GEOMORFOLOGICO]
