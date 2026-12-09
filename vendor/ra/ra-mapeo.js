@@ -413,6 +413,14 @@ function proyectar(p) {
   return [(_v.x + 1) / 2 * R.ov.clientWidth, (1 - _v.y) / 2 * R.ov.clientHeight];
 }
 function posicionarMarcas() {
+  if (R.cumOn && R.cumbres) {
+    elegirCumbres(performance.now());
+    for (const k of R.cumSel || []) {
+      const s = proyectar(k.pos);
+      if (!s) { k.el.style.display = 'none'; continue; }
+      k.el.style.display = ''; k.el.style.transform = `translate(${s[0]}px,${s[1]}px)`;
+    }
+  }
   for (const p of R.puntos) {
     const s = proyectar(p.pos);
     if (!s) { p.el.style.display = 'none'; p.scr = null; continue; }
@@ -435,6 +443,12 @@ const CSS = `
 .ra-pt{position:absolute;left:0;top:0;will-change:transform}
 .ra-pt i{position:absolute;left:-8px;top:-8px;width:16px;height:16px;border-radius:50%;background:#16a34a;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.6)}
 .ra-pt span{position:absolute;left:12px;top:-9px;white-space:nowrap;font-size:12px;font-weight:600;text-shadow:0 1px 3px #000,0 0 2px #000}
+.ra-cum{position:absolute;left:0;top:0;will-change:transform;white-space:nowrap;text-align:center}
+.ra-cum span{position:absolute;left:0;bottom:4px;transform:translateX(-50%);font-size:12px;font-weight:700;line-height:1.15;color:#ffe9a8;text-shadow:0 1px 3px #000,0 0 2px #000,0 0 4px #000}
+.ra-cum small{display:block;font-size:10.5px;font-weight:500;color:#e6edf3}
+.ra-cum i{position:absolute;left:-5px;top:-1px;width:0;height:0;border:5px solid transparent;border-bottom:9px solid #f5c542;border-top:0;filter:drop-shadow(0 1px 2px #000)}
+.ra-cred{position:absolute;left:8px;top:calc(96px + env(safe-area-inset-top));font-size:9.5px;color:#cfd8df;opacity:.75;text-shadow:0 1px 2px #000;pointer-events:none}
+.ra-chip.btn{cursor:pointer;font:inherit;color:inherit}.ra-chip.btn.off{opacity:.55;text-decoration:line-through}
 .ra-v{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;border:2px solid #111;background:#fff;will-change:transform}
 .ra-v.medio{background:#f59e0b}.ra-v.malo{background:#ef4444}
 .ra-v.pt{left:-8px;top:-8px;width:16px;height:16px;background:#16a34a;border-color:#fff}
@@ -468,15 +482,17 @@ function construirUI() {
   R.video = h('video', { playsinline: '', muted: '', autoplay: '' }); R.video.muted = true;
   R.foto = h('canvas', { class: 'ra-foto' }); R.foto.style.display = 'none';
   R.canvas = h('canvas', { class: 'ra-gl' });
-  R.capaP = h('div', { class: 'ra-capa' }); R.capaV = h('div', { class: 'ra-capa' });
+  R.capaP = h('div', { class: 'ra-capa' }); R.capaV = h('div', { class: 'ra-capa' }); R.capaC = h('div', { class: 'ra-capa' });
+  R.cumOn = leer('cumbres') !== '0';
+  R.chipCum = h('button', { class: 'ra-chip btn' + (R.cumOn ? '' : ' off'), title: 'Nombres de cerros para guiar el ajuste', onclick: alternarCumbres }, '▲ Cerros');
   R.chipGps = h('span', { class: 'ra-chip' }, '📡 …');
   R.chipRumbo = h('span', { class: 'ra-chip' }, '🧭 …');
   R.avisoFija = h('div', { class: 'ra-fija' }, '📌 Imagen fija'); R.avisoFija.style.display = 'none';
   R.pie = h('div', { class: 'ra-pie' });
   R.carga = h('div', { class: 'ra-carga' }, h('div', {}, 'Abriendo la cámara…'));
   R.ov = h('div', { class: 'ra-ov', role: 'dialog', 'aria-label': 'Mapeo con realidad aumentada' },
-    R.video, R.foto, R.canvas, R.capaP, R.capaV,
-    h('div', { class: 'ra-top' }, h('b', {}, '📷 Mapeo RA'), R.chipGps, R.chipRumbo,
+    R.video, R.foto, R.canvas, R.capaC, R.capaP, R.capaV,
+    h('div', { class: 'ra-top' }, h('b', {}, '📷 Mapeo RA'), R.chipCum, R.chipGps, R.chipRumbo,
       h('button', { class: 'ra-btn sec', 'aria-label': 'Cerrar', onclick: () => cerrar() }, '✕')),
     R.avisoFija, R.pie, R.carga);
   document.body.append(R.ov);
@@ -626,6 +642,78 @@ function instalarGestos() {
   R.onResize = () => ajustarTamano(); addEventListener('resize', R.onResize);
 }
 
+// ------------------------------------------------------------------ nombres de cerros (v203)
+// Pedido: «en el modo RA no aparecen los nombres de los cerros para guiarse en el ajuste». Se muestran
+// las cumbres más destacadas que se ven desde la estación (mayor ángulo de elevación, separadas ≥100 px,
+// que no tapa el relieve), con nombre y altura: sirven de referencia para calzar el perfil con el paisaje.
+// Datos: data/cumbres.json de GeoLente (© colaboradores de OpenStreetMap, ODbL + GeoNames, CC BY 4.0).
+const CUMBRES_URL = new URL('./cumbres.json', import.meta.url);
+function alternarCumbres() {
+  R.cumOn = !R.cumOn; guardar('cumbres', R.cumOn ? '1' : '0');
+  R.chipCum.classList.toggle('off', !R.cumOn);
+  if (!R.cumOn) { R.capaC.textContent = ''; R.cumSel = []; } else R.tCum = 0;
+}
+async function prepararCumbres() {
+  const r0 = R;
+  try { R.cumbresDatos = R.cumbresDatos || (await (await fetch(CUMBRES_URL)).json()).c; } catch { return; }
+  if (R !== r0 || !R.cumbresDatos) return;
+  const lista = [], puestas = [];
+  for (const [lon, lat, ele, nombre, volcan, radio] of R.cumbresDatos) {
+    let [e, n] = aEN(lon, lat);
+    if (Math.abs(e) > LEJOS * 0.95 || Math.abs(n) > LEJOS * 0.95) continue;
+    if (cota(lon, lat) == null) continue;   // sin relieve cargado ahí
+    // las coordenadas pueden estar corridas: la cumbre se lleva al punto más alto del relieve cercano
+    const rr = radio || 300, paso = Math.max(25, rr / 14);
+    let hm = hLocal(e, n), em = e, nm = n;
+    for (let dy = -rr; dy <= rr; dy += paso) for (let dx = -rr; dx <= rr; dx += paso) {
+      if (dx * dx + dy * dy > rr * rr) continue;
+      const hh = hLocal(e + dx, n + dy); if (hh > hm) { hm = hh; em = e + dx; nm = n + dy; }
+    }
+    if (Math.hypot(em, nm) < 400 || puestas.some(([a, b]) => Math.hypot(a - em, b - nm) < 150)) continue;
+    puestas.push([em, nm]);
+    const [lo2, la2] = aLL(em, nm);
+    lista.push({ nombre, ele: ele ?? Math.round(cota(lo2, la2) ?? 0), pos: new THREE.Vector3(em, hm + 6, -nm), el: null });
+  }
+  if (R !== r0) return;
+  R.cumbres = lista; R.cumSel = []; R.tCum = 0;
+  R.capaC.append(h('div', { class: 'ra-cred' }, 'Cerros: © OpenStreetMap, GeoNames'));
+}
+// ¿se ve p desde la cámara? Marcha sobre el relieve; los últimos 100 m no cuentan (la cumbre es el relieve).
+function visibleDesde(c, p) {
+  const dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z, d = Math.hypot(dx, dy, dz);
+  for (let t = 60; t < d - 100; t += 40 + t * 0.01) {
+    const q = t / d;
+    if (hLocal(c.x + dx * q, -(c.z + dz * q)) > c.y + dy * q + 4) return false;
+  }
+  return true;
+}
+function elegirCumbres(t) {
+  if (!R.cumOn || !R.cumbres || t - (R.tCum || 0) < 300) return;
+  R.tCum = t;
+  const c0 = R.camera.position, W = R.ov.clientWidth, H = R.ov.clientHeight, cand = [];
+  for (const k of R.cumbres) {
+    const s = proyectar(k.pos);
+    if (!s || s[0] < 10 || s[0] > W - 10 || s[1] < 80 || s[1] > H - 170) continue;
+    const d = Math.hypot(k.pos.x - c0.x, k.pos.z - c0.z);
+    if (d < 400) continue;
+    k.d = d; cand.push({ k, x: s[0], t: (k.pos.y - c0.y) / d });
+  }
+  cand.sort((a, b) => b.t - a.t);
+  const sel = [];
+  for (const v of cand) {
+    if (sel.length >= 10) break;
+    if (sel.some(o => Math.abs(o.x - v.x) < 100)) continue;
+    if (!visibleDesde(c0, v.k.pos)) continue;
+    sel.push(v);
+  }
+  const nuevas = new Set(sel.map(v => v.k));
+  for (const k of R.cumSel || []) if (!nuevas.has(k) && k.el) { k.el.remove(); k.el = null; }
+  for (const v of sel) if (!v.k.el) {
+    v.k.el = h('div', { class: 'ra-cum' }, h('i'), h('span', {}, v.k.nombre, h('small', {}, Math.round(v.k.ele).toLocaleString('es-CL') + ' m · ' + fmtDist(v.k.d))));
+    R.capaC.append(v.k.el);
+  } else v.k.el.querySelector('small').textContent = Math.round(v.k.ele).toLocaleString('es-CL') + ' m · ' + fmtDist(v.k.d);
+  R.cumSel = sel.map(v => v.k);
+}
 function prepararPuntos() {
   R.capaP.textContent = '';
   R.puntos = (R.datos.puntos || []).map(p => {
@@ -719,6 +807,7 @@ export async function abrir(ctx) {
   R.datos = await ctx.datos();
   if (!R) return;
   prepararPuntos(); pintarLineasProyecto();
+  prepararCumbres();   // sin await: los nombres aparecen cuando carguen, no demoran la RA
   R.listo = true; msgCarga(null);
   R.raf = requestAnimationFrame(bucle);
   calcularPerfil();
