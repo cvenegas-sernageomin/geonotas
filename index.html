@@ -7715,7 +7715,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v213';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
+const APP_VER = 'v214';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
 // v210: al usuario se le dice «Versión de prueba»; el número es solo para el equipo y se ve con
 // 5 toques seguidos sobre ese texto en Proyectos (también va en el asunto del correo de comentarios).
 const TXT_PRUEBA='VERSIÓN DE PRUEBA';
@@ -15586,14 +15586,41 @@ async function renderHome(app){
     el('button',{class:'btn sec',onclick:()=>exportMenu()},'⇩ Exportar'));
 }
 
+// Tutorial en PDF. Un solo <a download> no basta: en la app instalada (sobre todo iPhone) no hace
+// nada. Se baja primero y se ofrece abrir, compartir/guardar (hoja del sistema) o descargar. El
+// archivo tiene que estar listo ANTES del toque: share() exige un gesto reciente.
+async function abrirTutorial(){
+  const url='tutorial_geonotas.pdf', nombre='Tutorial_GeoNotas.pdf';
+  const estado=el('p',{class:'muted'},'Preparando el archivo…'), botones=el('div',{style:'display:flex;flex-direction:column;gap:8px'});
+  const ov=el('div',{class:'modal',style:'display:flex',onclick:e=>{ if(e.target===ov) ov.remove(); }});
+  botones.append(el('a',{class:'btn sec',href:url,target:'_blank',rel:'noopener',style:'text-align:center;text-decoration:none'},'👁 Abrir el PDF'));
+  ov.append(el('div',{class:'modal-content',role:'dialog','aria-label':'Tutorial en PDF'},
+    el('div',{class:'modal-header'},el('h3',{},'📄 Tutorial de GeoNotas'),
+      el('button',{type:'button',class:'modal-close','aria-label':'Cerrar',onclick:()=>ov.remove()},'×')),
+    el('div',{class:'modal-body'},estado,botones)));
+  document.body.append(ov);
+  try{
+    const r=await fetch(url); if(!r.ok) throw new Error(r.status);
+    const blob=new Blob([await r.arrayBuffer()],{type:'application/pdf'});
+    const archivo=new File([blob],nombre,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[archivo]}))
+      botones.append(el('button',{type:'button',class:'btn',onclick:()=>navigator.share({files:[archivo]}).catch(e=>{
+        if(e.name!=='AbortError') estado.textContent='No se pudo compartir: usa Abrir o Descargar.'; })},'📤 Compartir o guardar'));
+    botones.append(el('button',{type:'button',class:'btn sec',onclick:()=>{
+      const u=URL.createObjectURL(blob), a=el('a',{href:u,download:nombre});
+      document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000);
+      estado.textContent='Descargado: búscalo en la carpeta Descargas.'; }},'⬇ Descargar'));
+    estado.textContent='Tríptico A4, 2 páginas ('+tamLegible(blob.size)+').';
+  }catch(e){ estado.textContent='No se pudo bajar el PDF: se necesita conexión a internet.'; }
+}
+
 // Pie de contacto en Proyectos (la pantalla de entrada). Va aqui y no en el header, que en
 // telefono ya esta lleno, ni en las fichas, que son el flujo de captura en terreno.
 // El mailto lleva asunto con APP_VER para saber desde que app y version escribe el colega.
 function creditos(){
   const c=el('div',{class:'creditos'});
   c.append(el('div',{},'Desarrollador: ',el('b',{},'Carlos Venegas'),' · SERNAGEOMIN'));
-  c.append(el('div',{},el('a',{class:'tutorial-pdf',href:'tutorial_geonotas.pdf',download:'Tutorial_GeoNotas.pdf'},
-    '📄 Descargar tutorial (tríptico PDF, 2 MB)')));
+  c.append(el('div',{},el('button',{type:'button',class:'btn sec mini tutorial-pdf',onclick:abrirTutorial},'📄 Tutorial (tríptico PDF)')));
   const asunto=encodeURIComponent('GeoNotas '+APP_VER+' — comentarios');
   c.append(el('div',{},'Comentarios y/o consultas a: ',
     el('a',{href:'mailto:carlos.venegas@sernageomin.cl?subject='+asunto},
