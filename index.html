@@ -7715,7 +7715,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v212';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
+const APP_VER = 'v213';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
 // v210: al usuario se le dice «Versión de prueba»; el número es solo para el equipo y se ve con
 // 5 toques seguidos sobre ese texto en Proyectos (también va en el asunto del correo de comentarios).
 const TXT_PRUEBA='VERSIÓN DE PRUEBA';
@@ -15592,6 +15592,8 @@ async function renderHome(app){
 function creditos(){
   const c=el('div',{class:'creditos'});
   c.append(el('div',{},'Desarrollador: ',el('b',{},'Carlos Venegas'),' · SERNAGEOMIN'));
+  c.append(el('div',{},el('a',{class:'tutorial-pdf',href:'tutorial_geonotas.pdf',download:'Tutorial_GeoNotas.pdf'},
+    '📄 Descargar tutorial (tríptico PDF, 2 MB)')));
   const asunto=encodeURIComponent('GeoNotas '+APP_VER+' — comentarios');
   c.append(el('div',{},'Comentarios y/o consultas a: ',
     el('a',{href:'mailto:carlos.venegas@sernageomin.cl?subject='+asunto},

@@ -1,5 +1,5 @@
 // Service worker offline-first (cache estatico)
-const CACHE='geonotas-v212';
+const CACHE='geonotas-v213';
 const HTML_PLAZO=3500;   // ms que se espera a la red por el HTML antes de usar la copia guardada
 // Caches que ESTA app puede purgar al activarse. NO se borra "todo lo que no sea CACHE":
 // la Cache API tiene alcance de ORIGEN, no de ruta, y las dos PWAs (completa y light) viven
@@ -62,6 +62,8 @@ self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;
   // administra el modulo v3d* en su propia cache 'geonotas-dem'. NO agregar una rama aca para
   // ellas: seria el mismo almacenamiento duplicado que se evito con los tiles satelitales.
   const u=new URL(req.url);
+  // El tutorial en PDF lo baja el navegador: por la rama de documento, con señal lenta, entregaría index.html.
+  if(u.origin===self.location.origin&&u.pathname.endsWith('.pdf'))return;
   if(u.origin!==self.location.origin){
     if(esCesium(u)){
       e.respondWith(caches.open(CESIUM_CACHE).then(c=>c.match(req).then(r=>r||fetch(req).then(resp=>{
