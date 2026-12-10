@@ -108,6 +108,7 @@
      (el mismo .multichips de siempre, con sus checkboxes) se abre debajo, en el flujo de la ficha,
      para no quedar recortada dentro de la hoja inferior. */
   .ms-dd{width:100%}
+  .multichips .ms-grupo{flex-basis:100%;font-size:12px;color:var(--muted);margin-top:4px}
   .ms-btn{width:100%;display:flex;align-items:center;gap:8px;text-align:left;font:inherit;font-size:16px;min-height:42px;
     padding:8px 12px;border:1px solid var(--inp-bd);border-radius:10px;background:var(--inp);color:var(--txt);cursor:pointer}
   .ms-btn .ms-res{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -7709,13 +7710,643 @@ const MODELO = {
         "GENESIS_PROCESO"
       ]
     }
-  ]
+  ],
+  "frecuentes": {
+    "NOMBRE_ROCA": {
+      "*": [
+        "Andesita (intermedia/silícea)",
+        "Arenisca",
+        "Conglomerado",
+        "Arena",
+        "Grava",
+        "Limo",
+        "Arcilla",
+        "Granodiorita",
+        "Diorita",
+        "Ceniza",
+        "Granito",
+        "Dacita",
+        "Lutita",
+        "Caliza",
+        "Riolita",
+        "Limolita",
+        "Basalto",
+        "Tonalita",
+        "Lapilli",
+        "Yeso",
+        "Andesita basáltica",
+        "Esquisto",
+        "Monzodiorita",
+        "Diorita cuarcífera",
+        "Monzonita",
+        "Pizarra",
+        "Monzogranito",
+        "Cuarcita",
+        "Gabro (sensu lato)",
+        "Monzodiorita cuarcífera",
+        "Toba de lapilli",
+        "Toba de ceniza",
+        "Formación quebrada",
+        "Filita",
+        "Brecha piroclástica",
+        "Fangolita",
+        "Monzonita cuarcífera",
+        "Aglomerado",
+        "Calcarenita",
+        "Marga",
+        "Chert",
+        "Sienogranito",
+        "Brecha sedimentaria",
+        "Calcilutita",
+        "Anhidrita",
+        "Pedernal",
+        "Anfibolita",
+        "Mármol",
+        "Arcillolita",
+        "Diatomita",
+        "Turba",
+        "Halita",
+        "Travertino",
+        "Grava arenosa",
+        "Toba de ceniza y lapilli",
+        "Jaspe",
+        "Micrita",
+        "Fango",
+        "Esparita",
+        "Limo arcilloso",
+        "Toba de lapilli y ceniza",
+        "Protomilonita",
+        "Migmatita",
+        "Obsidiana",
+        "Arena limosa",
+        "Sienita",
+        "Wackestone",
+        "Limo arenoso",
+        "Grainstone",
+        "Ultramilonita",
+        "Sinter",
+        "Ulexita",
+        "Arena gravosa",
+        "Salbanda de falla",
+        "Packstone",
+        "Monzogabro",
+        "Rudstone",
+        "Gneis",
+        "Microesparita",
+        "Granito de feldespato alcalino",
+        "Lutita bituminosa",
+        "Arena arcillosa",
+        "Ágata",
+        "Tenardita",
+        "Silvita",
+        "Limolita de yeso",
+        "Mirabilita",
+        "Sedimento megaclástico",
+        "Calcirudita",
+        "Boundstone",
+        "Sienita cuarcífera",
+        "Arenisca de yeso",
+        "Floatstone",
+        "Guano blanco",
+        "Brecha tectónica",
+        "Tufa calcárea",
+        "Calcifangolita",
+        "Guano rojo",
+        "Toba brechosa de lapilli y bloques",
+        "Gabro cuarcífero",
+        "Dismicrita"
+      ]
+    },
+    "TEXTURA": {
+      "Intrusiva": [
+        "Porfírica",
+        "Equigranular",
+        "Inequigranular",
+        "Fanerítica",
+        "Aplítica",
+        "Holocristalina",
+        "Pegmatítica",
+        "Fanerítica de grano medio",
+        "Fanerítica de grano grueso",
+        "Fanerítica de grano fino"
+      ],
+      "Volcánica": [
+        "Porfírica",
+        "Fluidal",
+        "Piroclástica",
+        "Vesicular",
+        "Amigdaloidal",
+        "Brechosa",
+        "Pilotaxítica",
+        "Intergranular",
+        "Traquítica",
+        "Intersertal",
+        "Pumícea",
+        "Matriz-soportada",
+        "Escoriácea",
+        "Eutaxítica",
+        "Hialopilítica",
+        "Felsítica",
+        "Ocoítica",
+        "Vitrofírica",
+        "Esferulítica",
+        "Vitroclástica",
+        "Perlítica",
+        "Afieltrada",
+        "Glomeroporfírica",
+        "Clasto-soportada",
+        "Litofisa (litofisae)",
+        "Reomórfica",
+        "Microporfírica",
+        "Obliterada por alteración"
+      ],
+      "Sedimentaria": [
+        "Clástica (detrítica)",
+        "Bioclástica",
+        "Micrítica",
+        "Oolítica",
+        "Amorfa/precipitada"
+      ],
+      "Metamórfica": [
+        "Granoblástica",
+        "Esquistosa",
+        "Porfiroblástica",
+        "Filítica",
+        "Gnéisica",
+        "Pizarrosa (clivaje pizarroso)",
+        "Migmatítica",
+        "Nodular / manchada"
+      ]
+    },
+    "ESTRUCTURA_TIPO_ROCA": {
+      "Sedimentaria": [
+        "Estratificación",
+        "Estratificación cruzada",
+        "Laminación",
+        "Lente",
+        "Nódulos / concreciones",
+        "Canal",
+        "Gradación normal",
+        "Laminación paralela",
+        "Base erosiva / scour",
+        "Paleosuelo",
+        "Imbricación de clastos",
+        "Raíces / rizolitos",
+        "Gradación inversa",
+        "Grietas de desecación",
+        "Estromatolitos",
+        "Calcos de carga (load)",
+        "Slump / pliegue sinsed.",
+        "Ondulitas de oleaje",
+        "Laminación convoluta",
+        "Ondulitas de corriente"
+      ],
+      "Volcánica": [
+        "Macizo (sin estructura)",
+        "Brechosa",
+        "Estratificación cruzada",
+        "Bandeamiento de flujo",
+        "Colada en bloques",
+        "Laminación cruzada",
+        "Laminación plana",
+        "Pináculos"
+      ],
+      "Intrusiva": [
+        "Enclaves microgranulares (máficos)",
+        "Enclaves aplastados y/o elongados",
+        "Dique/bolsón de pegmatita",
+        "Xenolitos",
+        "Cavidades miarolíticas",
+        "Macizo (sin estructura)",
+        "Gradación",
+        "Brecha intrusiva"
+      ],
+      "Metamórfica": [
+        "Foliación / esquistosidad",
+        "Clivaje de crenulación",
+        "Migmatita (leucosoma/melanosoma)"
+      ]
+    },
+    "TIPO_FALLA": {
+      "*": [
+        "Falla normal",
+        "Falla inversa",
+        "Lineamiento",
+        "Falla de rumbo",
+        "Falla de rumbo sinistral",
+        "Falla de rumbo dextral",
+        "Falla inversa de alto ángulo (>45°)",
+        "Falla inversa de bajo ángulo (<15°)",
+        "Falla indeterminada",
+        "Falla normal con reactivacion inversa (falla de inversion positiva)",
+        "Falla normal de bajo ángulo (<30°)"
+      ]
+    },
+    "TIPO_ALTERACION": {
+      "*": [
+        "Potásica",
+        "Argílica",
+        "Propilítica",
+        "Supérgena",
+        "Argílica Avanzada",
+        "Fílica (Cuarzo Sericítica, Sericitica)",
+        "Solfatárica",
+        "Silícica",
+        "Clorítica",
+        "Biotítica"
+      ]
+    },
+    "GEOMETRIA_CUERPO": {
+      "*": [
+        "Irregular",
+        "Convoluta",
+        "Nodular",
+        "Forma de cuña (plana-no paralela y discontinua)"
+      ]
+    },
+    "GRADACION_INTERNA": {
+      "*": [
+        "Gradación normal",
+        "Gradación inversa",
+        "Gradación normal en la base"
+      ]
+    },
+    "MINERAL": {
+      "*": [
+        "Cuarzo",
+        "Biotita",
+        "Plagioclasa",
+        "Clorita",
+        "Hornblenda",
+        "Epidota",
+        "Calcita",
+        "Magnetita",
+        "Circón",
+        "Apatito",
+        "Feldespato potásico (ortoclasa/microclina)",
+        "Olivino",
+        "Piroxeno (clinopiroxeno)",
+        "Muscovita",
+        "Piroxeno (ortopiroxeno)",
+        "Sulfuros (pirita/calcopirita)",
+        "Turmalina",
+        "Granate",
+        "Titanita (esfena)",
+        "Andalucita",
+        "Ilmenita",
+        "Allanita",
+        "Sillimanita",
+        "Estaurolita"
+      ]
+    },
+    "COMPOSICION_CLASTICA": {
+      "Sedimentaria": [
+        "Polimíctica",
+        "Lítica",
+        "Cuarcífera",
+        "Arcósica",
+        "Monomíctica",
+        "Oligomíctica",
+        "Arcósica y lítica",
+        "Lítica y feldespática",
+        "Subarcósica",
+        "Fangolítica",
+        "Volcanolítica",
+        "Sublítica"
+      ]
+    },
+    "LITOLOGIA_CLASTOS_GRAVA": {
+      "*": [
+        "Clastos de andesita",
+        "Clastos de riolita",
+        "Clastos graníticos",
+        "Clastos de arenisca",
+        "Clastos de conglomerado",
+        "Clastos de calizas",
+        "Clastos de esquisto",
+        "Clastos de basalto",
+        "Clastos de dacita",
+        "Pómez retrabajado",
+        "Clastos de filita"
+      ]
+    },
+    "MINERAL_INTRUSIVA": {
+      "Intrusiva": [
+        "Biotita",
+        "Plagioclasa",
+        "Cuarzo",
+        "Hornblenda",
+        "Clorita",
+        "Circón",
+        "Feldespato potásico (ortoclasa/microclina)",
+        "Epidota",
+        "Piroxeno (clinopiroxeno)",
+        "Piroxeno (ortopiroxeno)"
+      ]
+    },
+    "CONTENIDO_FOSIL": {
+      "*": [
+        "Flora",
+        "Bivalvos",
+        "Braquiópodos",
+        "Amonites",
+        "Foraminíferos",
+        "Huellas",
+        "Polen",
+        "Madera fósil"
+      ]
+    },
+    "TIPO_ALOQUIMICO": {
+      "*": [
+        "de bivalvos",
+        "de gastrópodos",
+        "bioclástica",
+        "de braquiópodos",
+        "de corales",
+        "de ostrácodos",
+        "de foraminíferos",
+        "estromatolítica",
+        "de briozoos",
+        "oolítica",
+        "extraclástica",
+        "intraclástica",
+        "de cefalópodos",
+        "oncolitica (nodular)",
+        "de placas de equinodermos",
+        "pisolítica",
+        "peloidal"
+      ]
+    },
+    "COMPONENTE_SUBORDINADO": {
+      "*": [
+        "arenoso",
+        "silíceo",
+        "arcilloso",
+        "limoso",
+        "carbonoso",
+        "micritico",
+        "gravoso",
+        "guijarroso",
+        "fangoso",
+        "diatomáceo"
+      ]
+    },
+    "MINERAL_PORFIROCLASTOS": {
+      "*": [
+        "Cuarzo",
+        "Biotita",
+        "Plagioclasa",
+        "Hornblenda",
+        "Clorita",
+        "Muscovita",
+        "Epidota",
+        "Piroxeno",
+        "Actinolita",
+        "Apatito",
+        "Magnetita",
+        "Albita",
+        "Calcita",
+        "Turmalina",
+        "Granate",
+        "Micas",
+        "Anfíbol",
+        "Olivino",
+        "Clinopiroxeno",
+        "Escapolita"
+      ]
+    },
+    "AMBIENTE_DEPOSITACIONAL": {
+      "Sedimentaria": [
+        "Aluvial",
+        "Fluvial",
+        "Costa (litoral)",
+        "Lacustre",
+        "Coluvial",
+        "Eólico",
+        "Remoción en masa",
+        "De salar",
+        "Glaciar",
+        "Deltaico",
+        "Palustre",
+        "Plataforma carbonatada",
+        "Desértico",
+        "Plataforma continental"
+      ]
+    },
+    "TIPO_DEPOSITO_VOLCANICO": {
+      "Volcánica": [
+        "Depósito de corriente de densidad piroclástico vesiculado (ignimbrita)",
+        "Depósito de flujo piroclástico (denso)",
+        "Lava-domo",
+        "Depósito de bloque y/o bomba densa balística",
+        "Lava de bloques",
+        "Depósito de oleada piroclástica (diluido)",
+        "Lava almohadillada",
+        "Depósito de flujo piroclástico de bloques y ceniza (no vesiculado)"
+      ]
+    },
+    "TIPO_CENTRO_EMISION": {
+      "Volcánica": [
+        "Estratovolcán",
+        "Cono de escoria",
+        "Maar",
+        "Anillo de toba",
+        "Volcán de escudo"
+      ]
+    },
+    "RELLENO_FALLA": {
+      "*": [
+        "Cuarzo",
+        "Arcillas",
+        "Óxidos",
+        "Ceolitas",
+        "Carbonatos",
+        "Sulfatos",
+        "Sulfuros"
+      ]
+    },
+    "CRITERIO_CINEMATICO": {
+      "*": [
+        "Escarpe",
+        "Pliegues de arrastre",
+        "Pliegues asimétricos"
+      ]
+    },
+    "TIPO_PLIEGUE": {
+      "*": [
+        "Anticlinal",
+        "Sinclinal",
+        "Flexura monoclinal",
+        "Sinclinal volcado",
+        "Antiforme",
+        "Anticlinal volcado",
+        "Anticlinal inclinado",
+        "Anticlinal buzante",
+        "Sinclinal buzante",
+        "Sinforme",
+        "Par anticlinal-sinclinal",
+        "Sinclinal inclinado",
+        "Anticlinal inclinado y buzante",
+        "Sinclinal recto",
+        "Sinclinal recto y buzante",
+        "Sinclinorio",
+        "Anticlinal de flexura monoclinal"
+      ]
+    },
+    "RELLENO_FRACTURA": {
+      "*": [
+        "Cuarzo",
+        "Óxidos",
+        "Sulfuros",
+        "Arcillas",
+        "Varios",
+        "Carbonatos",
+        "Sulfatos",
+        "Ceolitas",
+        "Micas"
+      ]
+    },
+    "FORMA_CDC": {
+      "*": [
+        "Irregular",
+        "Heterogéneo",
+        "Elipsoidal"
+      ]
+    },
+    "LITOLOGIA_FRAGMENTO": {
+      "*": [
+        "Pómez",
+        "Roca sedimentaria",
+        "Fiamme",
+        "Roca metamórfica",
+        "Bomba",
+        "Escoria",
+        "Roca plutónica",
+        "Roca metasedimentaria",
+        "Bloque con diaclasamiento prismático (PJB)",
+        "Lapilli acrecionario"
+      ]
+    },
+    "TEXTURA_ALTERACION": {
+      "*": [
+        "Diseminada",
+        "Stockwork",
+        "Cúmulos",
+        "Bandeada",
+        "Masiva",
+        "Pátina",
+        "Micácea",
+        "Amigdaloidal",
+        "Boxwork",
+        "Pulverulenta",
+        "Botroidal",
+        "Vetilla o Veta",
+        "Coloforme"
+      ]
+    },
+    "MINERAL_ALTERACION": {
+      "*": [
+        "Clorita",
+        "Cuarzo",
+        "Plagioclasa",
+        "Biotita",
+        "Epidota",
+        "Sericita",
+        "Feldespato",
+        "Anfíbola",
+        "Piroxeno",
+        "Calcita",
+        "Arcilla",
+        "Hornblenda",
+        "Feldespato potásico",
+        "Hematita",
+        "Magnetita",
+        "Pirita",
+        "Clinopiroxeno",
+        "Limonita",
+        "Olivino",
+        "Apatito",
+        "Hierro",
+        "Albita",
+        "Actinolita",
+        "Turmalina",
+        "Muscovita",
+        "Caolinita",
+        "Óxido de Hierro",
+        "Esmectita",
+        "Jarosita",
+        "Carbonato",
+        "Alunita",
+        "Prehnita",
+        "Mica",
+        "Titanita",
+        "Azufre",
+        "Yeso",
+        "Ceolita",
+        "Illita",
+        "Especularita",
+        "Augita",
+        "Montmorillonita",
+        "Rutilo",
+        "Goethita",
+        "Calcedonia",
+        "Granate",
+        "Baritina",
+        "Pirofilita",
+        "Anhidrita",
+        "Óxido de Manganeso",
+        "Azufre nativo",
+        "Talco",
+        "Serpentina",
+        "Ópalo",
+        "Andalucita",
+        "Dickita",
+        "Escapolita",
+        "Cuarzo oqueroso/residual",
+        "Celadonita",
+        "Cristobalita",
+        "Siderita",
+        "Tremolita",
+        "Sílice opalina",
+        "Adularia",
+        "Jaspe",
+        "Hidrobiotita",
+        "Diópsido",
+        "Argentita",
+        "Diásporo",
+        "Pumpellyita",
+        "Halloysita",
+        "Natrojarosita",
+        "Wollastonita"
+      ]
+    },
+    "TIPO_CUERPO_INTRUSIVO": {
+      "Intrusiva": [
+        "Plutón",
+        "Stock",
+        "Dique",
+        "Irregular",
+        "Filón manto",
+        "Enjambre de diques",
+        "Lacolito"
+      ]
+    },
+    "COMPOSICION_MINERALOGICA_COMP": {
+      "*": [
+        "clorítica",
+        "dolomítica",
+        "calcítica",
+        "esmectítica",
+        "caolinítica"
+      ]
+    }
+  }
 }
 ;
 </script>
 <script>
 "use strict";
-const APP_VER = 'v216';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
+const APP_VER = 'v217';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
 // v210: al usuario se le dice «Versión de prueba»; el número es solo para el equipo y se ve con
 // 5 toques seguidos sobre ese texto en Proyectos (también va en el asunto del correo de comentarios).
 const TXT_PRUEBA='VERSIÓN DE PRUEBA';
@@ -9576,6 +10207,35 @@ function opciones(domName, parentValue){
   }
   return [];
 }
+// ---- «Más usados» (v217) ----
+// MODELO.frecuentes[dominio][contexto] = términos ordenados por el número de cartas geológicas en que
+// aparecen (modelo/frecuencia_terminos.py). Solo cambia el ORDEN en pantalla: arriba hasta 8, el resto
+// A–Z. Sin ranking, o con menos de 10 opciones (p. ej. tras acotar por subtipo), la lista queda igual.
+const TOPE_FRECUENTES=8;
+const AL_FINAL=/^(indetermin|otr[oa]s?\b|no determin|no observ)/i;
+function ordenarPorUso(domName, opts){
+  const r=(MODELO.frecuentes||{})[domName];
+  if(!r||opts.length<10) return null;
+  let ctx=r['*']?'*':null;
+  if(!ctx){   // el contexto (tipo de roca) es la rama de la cascada que más calza con lo que se ofrece
+    const mapa=(dominio(domName)||{}).mapa, claves=Object.keys(r);
+    if(!mapa) ctx=claves[0];
+    else { let mejor=0; for(const k of Object.keys(mapa)){ const n=opts.filter(o=>mapa[k].includes(o.value)).length; if(n>mejor){ mejor=n; ctx=k; } } }
+  }
+  const porValor=new Map(opts.map(o=>[o.value,o]));
+  const top=(r[ctx]||[]).filter(v=>porValor.has(v)&&!AL_FINAL.test(v)).slice(0,TOPE_FRECUENTES).map(v=>porValor.get(v));
+  if(!top.length) return null;
+  const resto=opts.filter(o=>!top.includes(o)).sort((a,b)=>(AL_FINAL.test(a.label)?1:0)-(AL_FINAL.test(b.label)?1:0)||a.label.localeCompare(b.label,'es'));
+  return {top,resto};
+}
+function agregarOpciones(sel, domName, opts){
+  const o=ordenarPorUso(domName,opts);
+  const una=x=>el('option',{value:x.value},x.label);
+  if(!o){ opts.forEach(x=>sel.append(una(x))); return; }
+  for(const [titulo,lista] of [['Más usados',o.top],['Todos (A–Z)',o.resto]]){
+    const g=el('optgroup',{label:titulo}); lista.forEach(x=>g.append(una(x))); sel.append(g);
+  }
+}
 // para un campo cascada, cual es el campo-padre en el formulario (mismo dominio que d.padre)
 function campoPadreDe(store, campo){
   const d=dominio(campo.dominio); if(!d||d.tipo!=='cascada')return null;
@@ -9761,7 +10421,15 @@ function poblarChips(inp, campo, listaOpciones, valorActual){
     });
     inp.append(caja);
   };
-  listaOpciones.forEach(o=>chip1(o.value,o.label,false));
+  const uso=ordenarPorUso(campo.dominio,listaOpciones);
+  // En pantalla se ordena con `order` de CSS: el DOM queda en el orden del dominio, que es el orden en
+  // que valorMultichips() arma el valor guardado y no debe cambiar.
+  listaOpciones.forEach(o=>{ chip1(o.value,o.label,false); });
+  if(uso){
+    const puesto=new Map([...uso.top.map((o,i)=>[o.value,1+i]),...uso.resto.map((o,i)=>[o.value,101+i])]);
+    [...inp.children].forEach((c,i)=>{ c.style.order=puesto.get(listaOpciones[i].value); });
+    for(const [titulo,orden] of [['Más usados',0],['Todos (A–Z)',100]]) inp.append(el('div',{class:'ms-grupo',style:'order:'+orden},titulo));
+  }
   // Red de seguridad, equivalente a preservarValor() para los <select> simples: un valor
   // guardado que ya NO está en el dominio (lista depurada o término renombrado entre
   // versiones -- ya pasó dos veces en este modelo) no tenía checkbox, así que getData()
@@ -9769,7 +10437,7 @@ function poblarChips(inp, campo, listaOpciones, valorActual){
   // cualquier otro campo. Se le crea su propio chip, marcado, para conservarlo. Con
   // números también: el chip huérfano los dibuja igual y conserva los suyos.
   const vigentes=new Set(listaOpciones.map(o=>o.value));
-  [...sel].filter(v=>!vigentes.has(v)).forEach(v=>chip1(v,v,true));
+  [...sel].filter(v=>!vigentes.has(v)).forEach(v=>{ chip1(v,v,true); if(uso) inp.lastElementChild.style.order=1000; });
 }
 // Etiqueta VISIBLE de un campo. El nombre canónico lleva la unidad como letras al final
 // (LITICOS_PCT, ESPESOR_ESTRATO_MIN_CM) porque así viaja a los exports —CSV, GPKG, GDB— donde el
@@ -10431,7 +11099,7 @@ function formulario(store, reg, ctx){
       inp.append(el('option',{value:''},'— seleccionar —'));
       const padre=campoPadreDe(store,campo);
       const pv = padre? (reg[padre]||'') : null;
-      opciones(campo.dominio, pv).forEach(o=>inp.append(el('option',{value:o.value},o.label)));
+      agregarOpciones(inp, campo.dominio, opciones(campo.dominio, pv));
       if(padre) inp.dataset.cascadaPadre=padre;
       // dominio abierto: permitir agregar (UNIDAD_GEOLOGICA)
       if((dominio(campo.dominio)||{}).tipo==='abierta'){
@@ -10682,7 +11350,7 @@ function formulario(store, reg, ctx){
       if(inp._multi){ poblarChips(inp, campo, opciones(campo.dominio, parentValue), ''); return; }
       if(inp.tagName!=='SELECT') return;
       inp.innerHTML='';inp.append(el('option',{value:''},'— seleccionar —'));
-      opciones(campo.dominio, parentValue).forEach(o=>inp.append(el('option',{value:o.value},o.label)));
+      agregarOpciones(inp, campo.dominio, opciones(campo.dominio, parentValue));
       inp.value='';
       repoblarHijosDe(inp.name,'');   // nietos: su padre quedó vacío
     });
@@ -10704,7 +11372,7 @@ function formulario(store, reg, ctx){
     if(!subset)return;
     const actual=iNR.value;
     iNR.innerHTML='';iNR.append(el('option',{value:''},'— seleccionar —'));
-    subset.forEach(v=>iNR.append(el('option',{value:v},v)));
+    agregarOpciones(iNR, 'NOMBRE_ROCA', subset.map(v=>({value:v,label:v})));
     // valores históricos que ya no están en la lista oficial (ej. 'Ignimbrita', sacada en v43)
     // no se pierden al construir el formulario: se preservan como opción extra. Si el cambio
     // lo hizo el usuario a mano (esBuild=false), sí se limpia: no tiene sentido dejarlo elegido.
@@ -10739,7 +11407,7 @@ function formulario(store, reg, ctx){
     if(!subset)return;
     const actual=iNR.value;
     iNR.innerHTML='';iNR.append(el('option',{value:''},'— seleccionar —'));
-    subset.forEach(v=>iNR.append(el('option',{value:v},v)));
+    agregarOpciones(iNR, 'NOMBRE_ROCA', subset.map(v=>({value:v,label:v})));
     let nuevo;
     if(subset.includes(actual)) nuevo=actual;
     else if(esBuild){ preservarValor(iNR, actual); nuevo=actual; }
@@ -10756,7 +11424,7 @@ function formulario(store, reg, ctx){
     if(!subset)return;
     const actual=iTX.value;
     iTX.innerHTML='';iTX.append(el('option',{value:''},'— seleccionar —'));
-    subset.forEach(v=>iTX.append(el('option',{value:v},v)));
+    agregarOpciones(iTX, 'TEXTURA', subset.map(v=>({value:v,label:v})));
     if(subset.includes(actual)) iTX.value=actual;
     else if(esBuild){ preservarValor(iTX, actual); iTX.value=actual; }
     else iTX.value='';

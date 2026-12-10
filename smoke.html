@@ -2237,6 +2237,24 @@ async function correr(){
       ok(!w.svgPunto({estr:[falla], bb:[]}, 0).includes('class="bball"'), 'apagada en «Qué mostrar»');
       return 'sentido obligatorio; inversa/normal correctas';
     });
+    await prueba('Listas: «Más usados» arriba, resto A–Z, sin perder ni repetir valores', async () => {
+      const vol = w.opciones('TEXTURA', 'Volcánica'), o = w.ordenarPorUso('TEXTURA', vol);
+      ok(o && o.top.length === 8, 'textura volcánica sin «Más usados»');
+      eq(o.top[0].value, 'Porfírica', 'primero el más usado');
+      eq([...o.top, ...o.resto].map(x => x.value).sort(), vol.map(x => x.value).sort(), 'valores distintos de los originales');
+      const letras = o.resto.map(x => x.label).filter(l => !/^(indetermin|otr[oa]s?\b|no determin|no observ)/i.test(l));
+      eq(letras, [...letras].sort((a, b) => a.localeCompare(b, 'es')), 'el resto no está en A–Z');
+      eq(w.ordenarPorUso('TEXTURA', w.opciones('TEXTURA', 'Intrusiva')).top[1].value, 'Equigranular', 'el ranking no sigue el tipo de roca');
+      ok(!w.ordenarPorUso('GRANULOMETRIA_CLASTOS', w.opciones('GRANULOMETRIA_CLASTOS')), 'una escala no se reordena');
+      const sel = w.document.createElement('select'); w.agregarOpciones(sel, 'TEXTURA', vol);
+      eq([...sel.querySelectorAll('optgroup')].map(g => g.label), ['Más usados', 'Todos (A–Z)'], 'faltan los grupos');
+      eq(sel.options.length, vol.length, 'opciones en el select');
+      sel.append(w.document.createElement('option')); w.preservarValor(sel, 'Término antiguo'); sel.value = 'Término antiguo';
+      eq(sel.value, 'Término antiguo', 'se perdió un valor antiguo');
+      const caja = w.document.createElement('div'); w.poblarChips(caja, {nombre:'TEXTURA', dominio:'TEXTURA'}, vol, 'Vesicular; Porfírica');
+      eq(w.valorMultichips(caja), vol.map(x => x.value).filter(v => v === 'Vesicular' || v === 'Porfírica').join('; '), 'el valor guardado cambió de orden');
+      return 'orden por tipo de roca; escalas intactas';
+    });
     await prueba('Símbolo del punto según sus datos: muestra encima, litología, solo foto, vacío', async () => {
       const s = d => w.svgPunto(d, 0);
       const tri = '<polygon points="0,-9.5', cam = '<rect x="-8" y="-5.5"', vol = 'var(--ic-vol)', sed = 'var(--ic-sed)';
