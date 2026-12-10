@@ -3004,18 +3004,24 @@ async function correr(){
       return 'se agrega y se describe en la ficha de la roca';
     });
 
-    await prueba('v210 foto-mapa: puntos y líneas en coordenadas de la foto', async () => {
-      const n = {id:P+'fd-fm', _parent:null, _punto:P+'fd-pt', TITULO:'Dibujos', _w:800, _h:600};
-      await w.put('fotomapa', n);
+    await prueba('v210 foto-mapa: línea en píxeles y punto de control sin georreferencia', async () => {
+      const pr = {id:P+'fd-pr', NOMBRE_PROYECTO:'Foto'}, pt = {id:P+'fd-pt', _parent:P+'fd-pr', ID_PUNTO_CONTROL:'FD-01'};
+      const n = {id:P+'fd-fm', _parent:null, _punto:pt.id, TITULO:'Dibujos', _w:800, _h:600}, creados = [];
+      await w.put('proyecto', pr); await w.put('punto', pt); await w.put('fotomapa', n);
+      w.__smokePr = pr; w.eval('curProyecto = window.__smokePr');
       try {
         await w.guardarDibujoFoto(n, {id:'l1', tipo:'linea', xy:[[10,20],[300,400]], datos:{CLASE_LINEA:'Contacto'}});
-        await w.guardarDibujoFoto(n, {id:'p1', tipo:'punto', xy:[[50,60]], datos:{NOMBRE:'P1', DESCRIPCION:'veta'}});
-        eq((await w.get('fotomapa', n.id))._dibujos.map(d => d.tipo), ['linea','punto'], 'los dibujos no quedaron en el foto-mapa');
-        const csv = await w.csvDibujosFoto([n._punto]);
+        const p = await w.crearPuntoFoto(n, [50,60], 'veta'); creados.push(p.id);
+        eq([p.ID_PUNTO_CONTROL, p._parent, p._foto, p.LAT_DECIMAL, p.LONG_DECIMAL], ['FD-01-F1', pr.id, n.id, undefined, undefined], 'punto de control en foto');
+        ok(/sin georreferencia/.test(p.METODO_UBICACION), 'falta la marca en METODO_UBICACION');
+        eq((await w.puntosDeFoto(n.id)).map(x => x.id), [p.id], 'el punto no aparece en su foto');
+        const csv = await w.csvDibujosFoto([pt.id, p.id]);
         ok(csv.includes('LINESTRING(10 20, 300 400)') && csv.includes('POINT(50 60)'), 'WKT en píxeles: ' + csv);
         eq((await w.all('linea')).filter(l => l.id === 'l1').length, 0, 'una línea de foto no debe entrar a las líneas del mapa');
-      } finally { await w.del('fotomapa', n.id); }
-      return 'línea y punto en píxeles, fuera de las capas geográficas';
+        await w.borrarPuntoEn(w.storeActivo(), pt.id);
+        eq(await w.get(w.storeActivo(), p.id), undefined, 'al borrar el punto dueño de la foto debe irse el punto marcado en ella');
+      } finally { for (const id of creados) await w.del(w.storeActivo(), id); await w.del('punto', pt.id); await w.del('fotomapa', n.id); await w.del('proyecto', pr.id); w.eval('curProyecto = null'); }
+      return 'FD-01-F1 sin coordenadas · línea en píxeles';
     });
 
     await prueba('v210 al usuario se le muestra «Versión de prueba», sin número', async () => {

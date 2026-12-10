@@ -265,7 +265,7 @@ const af=(lo,hi)=>[rge(2,1,lo),rle(2,1,hi)];   // % de arena en arena + fango
 const notaMega='Se usa «megaclástico» en lugar de grava o conglomerado si grava + megaclastos (> 4,1 m) superan 30 % en volumen y los megaclastos son más que la grava (Vol. III, pág. 24).';
 sub(SIL,{id:'gfa',tipo:'Sedimentaria',titulo:'Siliciclásticas · grava–arena–fango',ejes:['G','F','A'],
   nombres:['Grava (> 2 mm)','Fango (< 0,0625 mm)','Arena (0,0625–2 mm)'],
-  uso:'Primer paso para depósitos y rocas siliciclásticas. Fango = limo + arcilla. El eje de grava no está a escala (como en la figura del CDC). En depósitos volcanosedimentarios agrega «volcanosedimentario/a» al nombre (Vol. III, Tabla 3).',
+  uso:'Primer paso para depósitos y rocas siliciclásticas. Fango = limo + arcilla. El eje de grava no está a escala. En depósitos volcanosedimentarios agrega «volcanosedimentario/a» al nombre (Vol. III, Tabla 3).',
   fuente:III+', pág. 21, Fig. 1 y Tabla 2 (modificada de Folk, 1980)',
   marcas:[[80,'Q'],[30,'Q'],[5,'Q'],[.01,'Q'],[10,'P'],[50,'P'],[90,'P']],
   escala:[[0,0],[.0001,.09],[.05,.19],[.3,.42],[.8,.8],[1,1]],
@@ -402,7 +402,7 @@ const metaF=p=>IV+', pág. '+p+' (Robertson, 1999)';
 D.push({id:'meta1',tipo:'Metamórfica',titulo:'Metasedimentarias · menos de 10 % de carbonatos',ejes:['Q','Fd','Fi'],
   nombres:['Cuarzo','Feldespato','Filosilicatos, aluminosilicatos y otros'],uso:metaUso+' Con menos de 10 % de carbonatos y minerales calcosilicatados.',
   fuente:metaF(156)+', Fig. 1',marcas:[[80,'Q'],[20,'P'],[40,'P']],
-  campos:[C('Cuarcita',[ge(0,80)],{nota:'El texto del CDC la llama «cuarcita metamórfica».'}), C('Metasamita',[le(0,80),le(2,20)]), C('Metasemipelita',[le(0,80),ge(2,20),le(2,40)]), C('Metapelita',[le(0,80),ge(2,40)])]});
+  campos:[C('Cuarcita',[ge(0,80)]), C('Metasamita',[le(0,80),le(2,20)]), C('Metasemipelita',[le(0,80),ge(2,20),le(2,40)]), C('Metapelita',[le(0,80),ge(2,40)])]});
 const f10=[ge(0,10),le(0,50)];
 D.push({id:'meta2',tipo:'Metamórfica',titulo:'Metasedimentarias calcáreas · 10 a 50 % de carbonatos',ejes:['Cb','QF','Fi'],
   nombres:['Carbonatos y calcosilicatados','Cuarzo y feldespato','Filosilicatos, aluminosilicatos y otros'],uso:metaUso,
@@ -611,7 +611,7 @@ function pintarTabla(cuerpo,d,usar){
     f.n.forEach(n=>caja.append(filaNombre(d,n,usar,f.cond)));
     cuerpo.append(caja);
   });
-  cuerpo.append(h('p',{class:'cl-fuente'},'Fuente: '+d.fuente));
+  
 }
 function pintar(cuerpo,d,usar,ir){
   if(d.clase==='tabla') return pintarTabla(cuerpo,d,usar);
@@ -662,7 +662,7 @@ function pintar(cuerpo,d,usar,ir){
   cuerpo.append(h('p',{},d.uso), marco,
     h('button',{type:'button',class:'btn sec cl-zoom',onclick:()=>marco.classList.toggle('grande')},'⤢ Ampliar'),
     h('p',{class:'cl-nota'},xy?'Escribe los datos del análisis.':'Escribe los porcentajes o toca el diagrama.'), entradas, res,
-    h('h4',{},'Campos'), leyenda, h('p',{class:'cl-fuente'},'Redibujado a partir de: '+d.fuente));
+    h('h4',{},'Campos'), leyenda);
 }
 
 // abrir({tipo}) muestra la lista de diagramas del tipo de roca; abrir({id}) va directo a uno.

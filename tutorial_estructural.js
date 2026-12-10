@@ -90,16 +90,32 @@ function dial(rake){
   return `<svg class="tu-svg" viewBox="0 0 340 260" role="img" aria-label="Rake en el plano de falla, visto desde el techo">${o}</svg>`;
 }
 
-// escalones de fibras minerales, en corte
+// Fibras minerales en escalones, en corte. El piso es una escalera que baja hacia donde se movió
+// el techo: al desplazarse horizontalmente, en cada escalón se abre un hueco y ahí crece la fibra.
 function escalones(){
-  let o=`<svg class="tu-svg" viewBox="0 0 340 130" role="img" aria-label="Escalones en corte: dan el sentido de movimiento">`;
-  const pts=[[20,66]];
-  for(let x=20;x<320;x+=75) pts.push([x+75,48],[x+75,66]);
-  o+=pol([...pts,[320,112],[20,112]],'tu-plano')+lin(pts,'tu-estria');
-  o+=flecha([100,24],[240,24],'tu-linea')+txt(170,16,'se movió hacia allá el bloque que falta');
-  o+=txt(170,95,'bloque que queda (observado)');
-  o+=txt(170,127,'las caras abruptas de los escalones miran en el sentido de la flecha','tu-t tu-mudo');
-  return o+'</svg>';
+  const x=[20,105,190,275,320], y=[0,14,28,42], d=32;
+  const perfil=(y0,dx,fin)=>{ const q=[[x[0]+dx,y0]]; for(let k=1;k<4;k++) q.push([x[k]+dx,y0+y[k-1]],[x[k]+dx,y0+y[k]]); q.push([fin,y0+y[3]]); return q; };
+  const fibras=(y0,n)=>{ let o=''; for(let k=1;k<=n;k++){ const a=y0+y[k-1], b=y0+y[k];
+    o+=pol([[x[k],a],[x[k]+d,a],[x[k]+d,b],[x[k],b]],'tu-vena');
+    for(let h=a+3.5;h<b;h+=3.5) o+=lin([[x[k],h],[x[k]+d,h]],'tu-fibra'); } return o; };
+  const svg=(alto,rot,o)=>`<svg class="tu-svg" viewBox="0 0 340 ${alto}" role="img" aria-label="${rot}">${o}</svg>`;
+  // 1: los dos bloques durante el movimiento
+  const piso=perfil(78,0,320), techo=perfil(78,d,340);
+  let a=txt(8,14,'1. Mientras se mueve la falla','tu-t tu-fuerte','start');
+  a+=pol([[x[0]+d,32],[340,32],...techo.slice().reverse()],'tu-techo');
+  a+=pol([...piso,[320,146],[20,146]],'tu-plano')+fibras(78,3);
+  a+=flecha([95,50],[215,50],'tu-linea')+txt(155,66,'bloque de arriba');
+  a+=flecha([215,134],[95,134],'tu-linea')+txt(155,124,'bloque de abajo');
+  a+=lin([[113,86],[60,162]],'tu-guia')+txt(20,174,'hueco que se abre en el escalón: ahí crecen las fibras','tu-t tu-verde','start');
+  // 2: lo que queda a la vista
+  const q=perfil(66,0,320);
+  let b=txt(8,14,'2. Lo que ves: el bloque de arriba ya no está','tu-t tu-fuerte','start');
+  b+=pol([...q,[320,132],[20,132]],'tu-plano')+fibras(66,3);
+  b+=flecha([95,38],[245,38],'tu-linea')+txt(170,30,'hacia allá se fue el bloque que falta','tu-t tu-azul');
+  b+=lin([[196,88],[206,146]],'tu-guia')+txt(210,157,'escalón','tu-t tu-verde');
+  b+=txt(170,176,'Al pasar la mano en el sentido de la flecha se siente');
+  b+=txt(170,190,'suave; en el contrario, la mano topa con los escalones.');
+  return svg(182,'Fibras que crecen en los escalones mientras se mueve la falla',a)+svg(196,'Escalones con fibras en el bloque que queda: indican hacia dónde se movió el bloque que falta',b);
 }
 
 // nombre del movimiento según el rake (los 10° de tolerancia son solo orientativos)
@@ -118,7 +134,7 @@ const PASOS=[
     p('Un plano (estrato, foliación, falla, diaclasa) queda definido con dos ángulos:')+
     ul(['<b>Azimut del rumbo</b> (0–360°): dirección de la línea horizontal contenida en el plano, medida desde el norte hacia el este.',
         '<b>Manteo δ</b> (0–90°): ángulo entre el plano y la horizontal, medido perpendicular al rumbo.'])+
-    p('<b>Regla de la mano derecha</b> (CDC): el azimut se anota en el sentido en que el manteo queda <b>a tu derecha</b>. Un plano inclinado tiene así una sola notación (en los verticales valen los dos rumbos opuestos).')+
+    p('<b>Regla de la mano derecha</b>: el azimut se anota en el sentido en que el manteo queda <b>a tu derecha</b>. Un plano inclinado tiene así una sola notación (en los verticales valen los dos rumbos opuestos).')+
     p('Ejemplo: <b>030/50</b> = rumbo 030°, mantea 50° hacia el 120° (ESE). No se anota 210/50, que sería un plano manteando al ONO.')},
   {id:'medir',t:'Medir un plano',h:()=>bloque({telefono:{eje:65},rotulos:false})+
     '<h4>Con el teléfono (botón «📐 Medir plano»)</h4>'+
@@ -146,8 +162,8 @@ const PASOS=[
         'Alternativa: con un transportador sobre el plano, mide el ángulo β (0–180°) desde el azimut del rumbo (mano derecha) hasta el extremo de la estría que baja. Si el techo bajó (componente normal), λ = −β; si subió (componente inversa), λ = 180° − β. Anótalo en el campo del rake.'])+
     p('Con brújula, comprueba que el plunge no supere al manteo. La app solo avisa si la línea queda a más de 20° del plano: en ese caso repite la medida.')},
   {id:'sentido',t:'Sentido de movimiento',h:()=>escalones()+
-    p('Las <b>estrías</b> dan la dirección del movimiento, <b>no el sentido</b> (CDC). El sentido se determina con otros indicadores:')+
-    ul(['<b>Fibras minerales de falla</b> (slickenfibers): indican dirección y sentido (CDC). Suelen formar escalones cuyas caras abruptas miran hacia donde se movió el bloque que falta. En la ficha: «Veta fibrosa de falla».',
+    p('Las <b>estrías</b> dan la dirección del movimiento, <b>no el sentido</b>. El sentido se determina con otros indicadores:')+
+    ul(['<b>Fibras minerales de falla</b> (slickenfibers): indican dirección y sentido. Suelen formar escalones cuyas caras abruptas miran hacia donde se movió el bloque que falta. En la ficha: «Veta fibrosa de falla».',
         '<b>Marcadores desplazados</b>: un rasgo lineal, o dos planos no paralelos, correlacionables a ambos lados. Una sola capa, dique o veta da solo la separación aparente.',
         'Pliegues de arrastre y fracturas secundarias asociadas.'])+
     p('Usa más de un indicador y anótalo en el criterio cinemático. Los escalones formados por disolución por presión o por fracturas secundarias pueden dar el sentido contrario.')+
