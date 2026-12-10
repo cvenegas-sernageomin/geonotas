@@ -269,12 +269,15 @@ async function calcularPerfil() {
 }
 
 // Una polilínea sobre el terreno (lat/lon) → puntos 3D cada ~25 m, colgados 4 m sobre el DEM
-function trazaSobreTerreno(geom) {
+// maxDrape: en un trazo (v206) las muestras ya vienen cada ~14 px de pantalla y son terreno VISTO; entre
+// dos muestras puede haber una quebrada o un cordón oculto, y drapear ahí hundiría la línea en lo que no
+// se ve. El trazo pasa 0: se une muestra con muestra, en línea recta.
+function trazaSobreTerreno(geom, maxDrape = Infinity) {
   const out = [];
   for (let i = 0; i < geom.length; i++) {
     const [e, n] = aEN(geom[i][1], geom[i][0]);
     if (i) {
-      const [e0, n0] = aEN(geom[i - 1][1], geom[i - 1][0]), d = Math.hypot(e - e0, n - n0), k = Math.max(1, Math.ceil(d / 25));
+      const [e0, n0] = aEN(geom[i - 1][1], geom[i - 1][0]), d = Math.hypot(e - e0, n - n0), k = d > maxDrape ? 1 : Math.max(1, Math.ceil(d / 25));
       for (let s = 1; s < k; s++) { const ee = e0 + (e - e0) * s / k, nn = n0 + (n - n0) * s / k; out.push(ee, hLocal(ee, nn) + 4, -nn); }
     }
     out.push(e, hLocal(e, n) + 4, -n);
@@ -304,19 +307,68 @@ function pintarLineasProyecto() {
 }
 function pintarDibujo() {
   if (R.grDibujo) { R.scene.remove(R.grDibujo); R.grDibujo.traverse(x => { x.geometry?.dispose(); x.material?.dispose(); }); R.grDibujo = null; }
-  if (R.verts.length > 1) {
-    R.grDibujo = lineaThree(trazaSobreTerreno(R.verts.map(v => [v.lat, v.lon])), '#facc15', 4, 3);
+  R.verts.forEach(v => {
+    const [e, n] = aEN(v.lon, v.lat);
+    v._p = new THREE.Vector3(e, (v.z ?? hLocal(e, n)) - (1 - REFRACCION) * (e * e + n * n) / (2 * R_TIERRA) * (v.z != null ? 1 : 0) + 3, -n);
+  });
+  R.trazo = R.trazoModo !== 'puntos' && R.verts.length > 1 ? trazoDenso(R.trazoModo === 'suave') : null;
+  const linea = R.trazo || R.verts;
+  if (linea.length > 1) {
+    R.grDibujo = lineaThree(trazaSobreTerreno(linea.map(v => [v.lat, v.lon]), R.trazo ? 0 : Infinity), '#facc15', 4, 3);
     R.scene.add(R.grDibujo);
   }
   // marcadores de vértice (HTML, como los puntos): color = confiabilidad
   R.capaV.textContent = '';
   R.verts.forEach(v => {
-    const [e, n] = aEN(v.lon, v.lat);
-    v._p = new THREE.Vector3(e, (v.z ?? hLocal(e, n)) - (1 - REFRACCION) * (e * e + n * n) / (2 * R_TIERRA) * (v.z != null ? 1 : 0) + 3, -n);
     v._el = h('div', { class: 'ra-v ' + (v.pt ? 'pt' : v.calidad) });
     R.capaV.append(v._el);
   });
   pintarPie();
+}
+
+// ------------------------------------------------------------------ trazo (v206)
+// Pedido: «que la línea dibujada con 4 puntos se transforme en trazo: que le sume más puntos para que
+// en la proyección sobre el DEM se vea mejor; y si se puede, un suavizado no exagerado».
+// Sin trazo, entre dos vértices la línea va recta EN PLANTA: en la imagen no pasa por donde el geólogo
+// la vio. Con trazo, el tramo recto que se ve EN LA PANTALLA entre dos toques se muestrea cada ~14 px y
+// cada muestra se lleva al terreno con la misma visual que un toque: la línea guardada sigue el relieve
+// tal como se interpretó desde la vista. «Suave» cambia el tramo recto por una curva leve (mitad recta,
+// mitad Catmull-Rom centrípeta, que no hace rizos). Los vértices tocados y los puntos de control no se mueven.
+const SUAVE = 0.5;
+function catmull(p0, p1, p2, p3, t0, t1, t2, t3, t) {
+  const L = (a, b, ta, tb) => { const u = (t - ta) / (tb - ta); return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; };
+  const A1 = L(p0, p1, t0, t1), A2 = L(p1, p2, t1, t2), A3 = L(p2, p3, t2, t3);
+  return L(L(A1, A2, t0, t2), L(A2, A3, t1, t3), t1, t2);
+}
+function trazoDenso(suave) {
+  const V = R.verts, P = V.map(v => proyectar(v._p));
+  if (P.some(p => !p)) return null;   // un vértice quedó detrás de la vista: solo los vértices
+  const nudo = (a, b) => Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1])) || 1e-3, out = [V[0]];
+  for (let i = 0; i < P.length - 1; i++) {
+    const p1 = P[i], p2 = P[i + 1];
+    const p0 = P[i - 1] || [2 * p1[0] - p2[0], 2 * p1[1] - p2[1]], p3 = P[i + 2] || [2 * p2[0] - p1[0], 2 * p2[1] - p1[1]];
+    const t1 = nudo(p0, p1), t2 = t1 + nudo(p1, p2), t3 = t2 + nudo(p2, p3);
+    const k = Math.max(1, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 14));   // un punto cada ~14 px
+    for (let s = 1; s < k; s++) {
+      const u = s / k, rx = p1[0] + (p2[0] - p1[0]) * u, ry = p1[1] + (p2[1] - p1[1]) * u;
+      let q = [rx, ry];
+      if (suave) { const c = catmull(p0, p1, p2, p3, 0, t1, t2, t3, t1 + (t2 - t1) * u); q = [rx + (c[0] - rx) * SUAVE, ry + (c[1] - ry) * SUAVE]; }
+      const r = rayoTerreno(q[0], q[1]);
+      if (!r) continue;
+      // si la visual cae en otro cerro (más cerca o más lejos que los vértices vecinos), se omite ese punto
+      const esp = V[i].dist + (V[i + 1].dist - V[i].dist) * s / k;
+      if (Math.abs(r.dist - esp) > Math.max(300, esp * 0.5)) continue;
+      out.push({ ...r, pt: null, interp: true });
+    }
+    out.push(V[i + 1]);
+  }
+  return out;
+}
+function fijarTrazo(m) {
+  if (m === R.trazoModo) return;
+  R.trazoModo = m; guardar('trazo', m);
+  pintarDibujo();
+  if (m !== 'puntos' && R.trazo === null && R.verts.length > 1) R.ctx.toast('No se pudo hacer el trazo: un vértice quedó fuera de la vista');
 }
 
 // ------------------------------------------------------------------ imagen satelital sobre el relieve (v205)
@@ -581,6 +633,7 @@ const CSS = `
 .ra-seg{display:flex;background:#0f151b;border-radius:10px;padding:3px;gap:3px}
 .ra-seg button{flex:1;min-height:40px;border:0;border-radius:8px;background:none;color:#9fb0c0;font:600 13px system-ui,sans-serif;cursor:pointer}
 .ra-seg button.on{background:#eef3ee;color:#13201a}
+.ra-seg-trazo button{min-height:34px;font-size:12.5px}.ra-seg-trazo button.on{background:#facc15;color:#1b1206}
 .ra-txt{color:#9fb0c0;font-size:12.5px}
 .ra-txt b{color:#fff}
 .ra-fila{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -598,6 +651,7 @@ function construirUI() {
   R.canvas = h('canvas', { class: 'ra-gl' });
   R.capaP = h('div', { class: 'ra-capa' }); R.capaV = h('div', { class: 'ra-capa' }); R.capaC = h('div', { class: 'ra-capa' });
   R.cumOn = leer('cumbres') !== '0';
+  R.trazoModo = ['puntos', 'trazo', 'suave'].includes(leer('trazo')) ? leer('trazo') : 'puntos';
   R.chipCum = h('button', { class: 'ra-chip btn' + (R.cumOn ? '' : ' off'), title: 'Nombres de cerros para guiar el ajuste', onclick: alternarCumbres }, '▲ Cerros');
   R.chipGps = h('span', { class: 'ra-chip' }, '📡 …');
   R.chipRumbo = h('span', { class: 'ra-chip' }, '🧭 …');
@@ -640,8 +694,14 @@ function pintarPie() {
     p.append(h('div', { class: 'ra-txt' }, n
       ? [h('b', {}, n + ' vértice' + (n > 1 ? 's' : '')), n > 1 ? ' · ' + fmtDist(largo) + ' en planta' : '',
          ult && !ult.pt ? ' · último a ' + fmtDist(ult.dist) : ult?.pt ? ' · en ' + ult.nombre : '',
-         dudosos ? ' · ' + dudosos + ' poco confiable' + (dudosos > 1 ? 's' : '') : '']
+         dudosos ? ' · ' + dudosos + ' poco confiable' + (dudosos > 1 ? 's' : '') : '',
+         R.trazo ? ' · trazo de ' + R.trazo.length + ' puntos' : '']
       : 'Toca el cerro donde va cada vértice. Toca un punto verde para pasar exactamente por él.'));
+    const bt = (m, t, ti) => h('button', { class: R.trazoModo === m ? 'on' : '', title: ti, onclick: () => fijarTrazo(m) }, t);
+    p.append(h('div', { class: 'ra-seg ra-seg-trazo', role: 'group', 'aria-label': 'Forma de la línea' },
+      bt('puntos', '· Puntos', 'Solo los vértices tocados (recta en planta entre ellos)'),
+      bt('trazo', '⋯ Trazo', 'Agrega puntos entre los vértices, proyectados sobre el relieve tal como se ve la línea en la imagen'),
+      bt('suave', '〰 Suave', 'Trazo con un suavizado leve que sigue pasando por los vértices tocados')));
     p.append(h('div', { class: 'ra-fila' },
       h('button', { class: 'ra-btn sec', 'aria-label': 'Deshacer', disabled: !n, onclick: deshacer }, '↶', h('span', { class: 'ra-largo' }, ' Deshacer')),
       h('button', { class: 'ra-btn sec', disabled: !n, onclick: descartar }, 'Descartar'),
@@ -711,7 +771,8 @@ async function terminar() {
   if (R.verts.length < 2) return;
   const c = R.camera.position, [lon, lat] = aLL(c.x, -c.z);
   const ok = await R.ctx.terminar({
-    verts: R.verts.map(v => ({ lat: v.lat, lon: v.lon, z: v.z, pt: v.pt || null, dist: v.dist, rasante: v.rasante, calidad: v.calidad })),
+    verts: (R.trazo || R.verts).map(v => ({ lat: v.lat, lon: v.lon, z: v.z, pt: v.pt || null, dist: v.dist, rasante: v.rasante, calidad: v.calidad, interp: !!v.interp })),
+    trazo: R.trazo ? R.trazoModo : 'puntos',
     estacion: { lat, lon, gps: R.gpsAcc ?? null },
     ajuste: { yaw: +R.ajuste.yaw.toFixed(2), pitch: +R.ajuste.pitch.toFixed(2), fov: +R.fovLargo.toFixed(2), brujula: R.S.tiene },
   });

@@ -7630,7 +7630,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v205';   // se muestra en Proyectos; subir junto con el cache del SW
+const APP_VER = 'v206';   // se muestra en Proyectos; subir junto con el cache del SW
 { const pv=document.getElementById('portadaVer'); if(pv) pv.textContent=APP_VER; }   // la portada muestra la versión
 // ============================ Utilidades ============================
 const $ = s => document.querySelector(s);
@@ -14459,7 +14459,9 @@ function raTerminar(res){
       PUNTOS_APOYO:[...new Set(vs.filter(v=>v.pt).map(v=>v.pt))].join('; '),
       // trazabilidad: desde dónde se miró, con qué ajuste y qué tan confiable es cada vértice
       _ra:{fecha:new Date().toISOString(), estacion:res.estacion, ajuste:res.ajuste,
-        z:vs.map(v=>v.z!=null?Math.round(v.z*10)/10:null), dist:vs.map(v=>v.dist), rasante:vs.map(v=>v.rasante), calidad:vs.map(v=>v.calidad)}};
+        z:vs.map(v=>v.z!=null?Math.round(v.z*10)/10:null), dist:vs.map(v=>v.dist), rasante:vs.map(v=>v.rasante), calidad:vs.map(v=>v.calidad),
+        // v206: con «Trazo»/«Suave» la línea lleva puntos intermedios proyectados desde la vista (interp=1)
+        trazo:res.trazo||'puntos', interp:vs.map(v=>v.interp?1:0)}};
     formLinea(l, async()=>{
       if(bloqueoGabineteActivo()){ resolve(false); return; }
       await put(storeLineaActivo(), l); raCambios=true;
