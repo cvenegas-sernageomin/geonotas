@@ -7630,7 +7630,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v204';   // se muestra en Proyectos; subir junto con el cache del SW
+const APP_VER = 'v205';   // se muestra en Proyectos; subir junto con el cache del SW
 { const pv=document.getElementById('portadaVer'); if(pv) pv.textContent=APP_VER; }   // la portada muestra la versión
 // ============================ Utilidades ============================
 const $ = s => document.querySelector(s);
@@ -14428,7 +14428,7 @@ async function raAbrir(){
   const sim=s.length>=2&&s.every(isFinite)?{lat:s[0],lon:s[1],rumbo:s[2]||0}:null;
   raMod.abrir({ permisoOri, sim, toast,
     declinacion:(lat,lon)=>declinacionMagnetica(lat,lon),
-    datos:raDatos, terminar:raTerminar,
+    datos:raDatos, terminar:raTerminar, satelite:raSatelite,
     alCerrar:()=>{ if(raCambios&&mapaVista){ raCambios=false; initMapaVista(_puntosMapa); } } });
 }
 async function raDatos(){
@@ -14439,6 +14439,15 @@ async function raDatos(){
   const lineas=(await childrenOf(storeLineaActivo(),curProyecto.id))
     .filter(l=>l.geom&&l.geom.length>1).map(l=>({geom:l.geom, color:estiloLinea(l).color}));
   return {puntos, lineas};
+}
+// Tesela satelital para la capa de la RA: zonas offline → teselas ya vistas → red.
+async function raSatelite(z,x,y){
+  const zs=zonasDeBase(BASES[0].nombre,z,x,y);
+  if(zs.length){ const b=await zonasLeerTesela(zs,z,x,y); if(b) return b; }
+  const url=L.Util.template(ESRI_URL,{x,y,z});
+  let b=await teselaGuardada(url);
+  if(!b&&navigator.onLine!==false){ try{ b=await teselaRed(url); }catch(e){} }
+  return b||(zonasSobrezoomDeBase(BASES[0].nombre,z,x,y).length?zonasLeerSobrezoom(zonasSobrezoomDeBase(BASES[0].nombre,z,x,y),z,x,y):null);
 }
 // Resuelve true si la línea quedó guardada; false si la ficha se cerró sin guardar (el dibujo sigue).
 function raTerminar(res){

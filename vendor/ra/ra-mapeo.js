@@ -161,18 +161,21 @@ function construirProfundidad() {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
-  // Sin cámara (escritorio, simulación, permiso negado) la malla se ve, sombreada: es la única imagen
-  // sobre la que alinear y dibujar. Con cámara solo escribe profundidad.
-  let mat;
-  if (R.sinCamara) {
-    g.computeVertexNormals();
-    mat = new THREE.MeshLambertMaterial({ color: 0x9a9283 });
-    if (!R.luces) { R.luces = true; R.scene.add(new THREE.HemisphereLight(0xdfe8f0, 0x3a332a, 1.6)); const d = new THREE.DirectionalLight(0xffffff, 1.4); d.position.set(-1, 1.2, 0.6); R.scene.add(d); }
-  } else mat = new THREE.MeshBasicMaterial({ colorWrite: false });
-  R.prof = new THREE.Mesh(g, mat);
+  // En la escena principal solo escribe profundidad. Sin cámara (escritorio, simulación, permiso
+  // negado) el mismo relieve se pinta además sombreado en un fondo aparte: es la única imagen sobre
+  // la que alinear y dibujar, y la satelital va entre ese fondo y las líneas.
+  R.prof = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false }));
   R.prof.renderOrder = 0; R.prof.position.y = 0;
   R.scene.add(R.prof); R.profPos = c.clone();
-  if (R.sinCamara && !R.lejosMesh) construirLejano();
+  if (R.sinCamara) {
+    g.computeVertexNormals();
+    if (!R.base) {
+      R.base = new THREE.Scene(); R.base.add(new THREE.HemisphereLight(0xdfe8f0, 0x3a332a, 1.6));
+      const d = new THREE.DirectionalLight(0xffffff, 1.4); d.position.set(-1, 1.2, 0.6); R.base.add(d);
+      R.baseCerca = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x9a9283 })); R.base.add(R.baseCerca);
+      construirLejano();
+    } else R.baseCerca.geometry = g;
+  }
 }
 // Sin cámara también se dibuja el relieve lejano (grueso, hasta 40 km): es lo que la línea de
 // crestas recorre en el horizonte. Con hueco donde ya está la malla fina.
@@ -189,8 +192,7 @@ function construirLejano() {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  R.lejosMesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x8f97a0 }));
-  R.scene.add(R.lejosMesh);
+  R.base.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x8f97a0 })));
 }
 
 // Perfil de crestas (como PeakVisor): es la referencia para calzar el dibujo con los cerros reales.
@@ -317,6 +319,110 @@ function pintarDibujo() {
   pintarPie();
 }
 
+// ------------------------------------------------------------------ imagen satelital sobre el relieve (v205)
+// Pedido: «un dial de transparencia de una capa de imagen satelital bajo las cumbres». La imagen se
+// viste sobre el mismo relieve y queda DEBAJO de crestas, líneas, puntos y nombres de cerros. Tres
+// anillos: más detalle cerca. Se baja solo si el dial se sube de 0. Las teselas las entrega la app
+// (ctx.satelite): zonas offline y teselas ya vistas primero, la red al final.
+const SAT_NIVELES = [   // z, medio lado, paso de la malla, medio lado del hueco (m)
+  { z: 14, A: 4800, paso: 40, hueco: 0 },
+  { z: 13, A: ALCANCE, paso: 100, hueco: 4800 },
+  { z: 10, A: LEJOS, paso: 500, hueco: ALCANCE },
+];
+function geometriaSat(nv, M) {
+  const { A, paso, hueco } = nv, N = Math.round(2 * A / paso) + 1, c = R.camera.position;
+  const pos = new Float32Array(N * N * 3), uv = new Float32Array(N * N * 2), idx = [];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const e = -A + i * paso, n = A - j * paso, k = j * N + i, [lon, lat] = aLL(e, n);
+    pos[k * 3] = e; pos[k * 3 + 1] = hLocal(e, n); pos[k * 3 + 2] = -n;
+    uv[k * 2] = (lon2tx(lon, nv.z) - M.x0) / M.nx; uv[k * 2 + 1] = 1 - (lat2ty(lat, nv.z) - M.y0) / M.ny;
+  }
+  for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) {
+    const e = -A + (i + 0.5) * paso, n = A - (j + 0.5) * paso;
+    if (Math.abs(e) < hueco && Math.abs(n) < hueco) continue;
+    // con cámara, nada bajo los pies: una faceta del DEM taparía la pantalla entera
+    if (!R.sinCamara && Math.hypot(e - c.x, n + c.z) < 90) continue;
+    const a = j * N + i; idx.push(a, a + N, a + 1, a + 1, a + N, a + N + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
+  return g;
+}
+async function texturaSat(nv) {
+  const [lonW, latS] = aLL(-nv.A, -nv.A), [lonE, latN] = aLL(nv.A, nv.A);
+  const x0 = Math.floor(lon2tx(lonW, nv.z)), x1 = Math.floor(lon2tx(lonE, nv.z));
+  const y0 = Math.floor(lat2ty(latN, nv.z)), y1 = Math.floor(lat2ty(latS, nv.z));
+  const nx = x1 - x0 + 1, ny = y1 - y0 + 1, cv = h('canvas');
+  cv.width = nx * 256; cv.height = ny * 256;
+  const g = cv.getContext('2d'), cola = [];
+  let ok = 0;
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) cola.push([tx, ty]);
+  const total = cola.length;
+  const obrero = async () => {
+    while (cola.length && R) {
+      const [tx, ty] = cola.shift();
+      try {
+        const b = await R.ctx.satelite(nv.z, tx, ty); if (!b) continue;
+        const im = await createImageBitmap(b);
+        g.drawImage(im, (tx - x0) * 256, (ty - y0) * 256, 256, 256); im.close(); ok++;
+      } catch { }
+    }
+  };
+  await Promise.all(Array.from({ length: 8 }, obrero));
+  return { cv, x0, y0, nx, ny, ok, total };
+}
+async function prepararSatelite() {
+  const r0 = R;
+  if (!R.listo || R.satCargando || R.satScene || !(R.satOp > 0)) return;
+  R.satCargando = true; pintarSatEstado();
+  const escena = new THREE.Scene(), mallas = [];
+  let faltan = 0, hay = 0;
+  for (const nv of SAT_NIVELES) {
+    const M = await texturaSat(nv);
+    if (R !== r0) return;
+    faltan += M.total - M.ok; hay += M.ok;
+    if (!M.ok) continue;
+    const tex = new THREE.CanvasTexture(M.cv); tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = R.renderer.capabilities.getMaxAnisotropy();
+    // primera pasada solo profundidad, segunda el color: así la transparencia no suma los cerros de atrás
+    const geo = geometriaSat(nv, M);
+    const fondo = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ colorWrite: false }));
+    const color = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: R.satOp, depthWrite: false }));
+    escena.add(fondo, color); mallas.push({ nv, M, fondo, color });
+  }
+  R.satCargando = false;
+  if (!hay) { R.ctx.toast('No hay imagen satelital aquí (¿sin señal?). Baja la zona en Offline.'); pintarSatEstado(); return; }
+  if (faltan) R.ctx.toast('Faltaron ' + faltan + ' teselas de imagen satelital');
+  R.satScene = escena; R.satMallas = mallas; R.satPos = R.camera.position.clone();
+  R.ov.append(h('div', { class: 'ra-cred sat' }, 'Imagen: © Esri'));
+  opacidadSat(R.satOp);
+}
+// al caminar: el hueco bajo los pies sigue a la estación
+function reubicarSatelite() {
+  if (!R.satScene || R.camera.position.distanceTo(R.satPos) < 40) return;
+  const m = R.satMallas[0];
+  const geo = geometriaSat(m.nv, m.M);
+  m.fondo.geometry.dispose(); m.fondo.geometry = m.color.geometry = geo;
+  R.satPos = R.camera.position.clone();
+}
+function opacidadSat(v) {
+  R.satOp = Math.max(0, Math.min(1, v));
+  for (const m of R.satMallas || []) m.color.material.opacity = R.satOp;
+  const cred = R.ov.querySelector('.ra-cred.sat'); if (cred) cred.style.display = R.satOp > 0 ? '' : 'none';
+  pintarSatEstado();
+}
+function pintarSatEstado() {
+  if (R?.satTxt) R.satTxt.textContent = R.satCargando ? 'cargando…' : Math.round(R.satOp * 100) + ' %';
+}
+function dialSatelite() {
+  R.satTxt = h('span', {});
+  const dial = h('input', { type: 'range', min: 0, max: 100, step: 5, value: Math.round(R.satOp * 100), 'aria-label': 'Transparencia de la imagen satelital' });
+  dial.addEventListener('input', () => { opacidadSat(dial.value / 100); guardar('sat', R.satOp); prepararSatelite(); });
+  pintarSatEstado();
+  return h('div', { class: 'ra-sat' }, h('b', {}, '🛰 Satélite'), dial, R.satTxt);
+}
+
 // ------------------------------------------------------------------ rayo desde la pantalla hacia el terreno
 function rayoTerreno(x, y) {
   const w = R.ov.clientWidth, hh = R.ov.clientHeight, c = R.camera.position;
@@ -401,6 +507,9 @@ function bucle(t) {
     R.camera.rotation.set(R.ajuste.pitch * D2R, -R.ajuste.yaw * D2R, 0, 'YXZ');
   }
   if (!R.listo) return;
+  R.renderer.clear();
+  if (R.base) { R.renderer.render(R.base, R.camera); R.renderer.clearDepth(); }
+  if (R.satScene && R.satOp > 0) { R.renderer.render(R.satScene, R.camera); R.renderer.clearDepth(); }
   R.renderer.render(R.scene, R.camera);
   posicionarMarcas();
   if (t - (R.tHud || 0) > 200) { R.tHud = t; const r = (rumboDe(R.camera.quaternion) + 360) % 360; R.chipRumbo.textContent = '🧭 ' + Math.round(r) + '° ' + ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(r / 45) % 8]; }
@@ -448,6 +557,11 @@ const CSS = `
 .ra-cum small{display:block;font-size:10.5px;font-weight:500;color:#e6edf3}
 .ra-cum i{position:absolute;left:-5px;top:-1px;width:0;height:0;border:5px solid transparent;border-bottom:9px solid #f5c542;border-top:0;filter:drop-shadow(0 1px 2px #000)}
 .ra-cred{position:absolute;left:8px;top:calc(96px + env(safe-area-inset-top));font-size:9.5px;color:#cfd8df;opacity:.75;text-shadow:0 1px 2px #000;pointer-events:none}
+.ra-cred.sat{top:calc(110px + env(safe-area-inset-top))}
+.ra-sat{display:flex;align-items:center;gap:10px;font-size:12.5px;color:#cfd8df}
+.ra-sat b{white-space:nowrap;color:#fff;font-weight:600}
+.ra-sat input{flex:1;min-width:0;height:32px;margin:0;accent-color:#4cc38a;cursor:pointer}
+.ra-sat span{min-width:62px;text-align:right;white-space:nowrap}
 .ra-chip.btn{cursor:pointer;font:inherit;color:inherit}.ra-chip.btn.off{opacity:.55;text-decoration:line-through}
 .ra-v{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;border:2px solid #111;background:#fff;will-change:transform}
 .ra-v.medio{background:#f59e0b}.ra-v.malo{background:#ef4444}
@@ -506,7 +620,7 @@ function pintarPie() {
   const seg = h('div', { class: 'ra-seg', role: 'tablist' },
     h('button', { class: R.modo === 'alinear' ? 'on' : '', role: 'tab', onclick: () => fijarModo('alinear') }, '1 · Alinear'),
     h('button', { class: R.modo === 'dibujar' ? 'on' : '', role: 'tab', onclick: () => fijarModo('dibujar') }, '2 · Dibujar'));
-  p.append(seg);
+  p.append(seg, dialSatelite());
   if (R.modo === 'alinear') {
     const x = Math.tan(FOV_DEF * D2R / 2) / Math.tan(R.fovLargo * D2R / 2);
     p.append(h('div', { class: 'ra-txt' }, 'Arrastra hasta que la ', h('b', {}, 'línea blanca'), ' calce con las crestas; − + ajusta la altura.'));
@@ -747,7 +861,7 @@ async function iniciarCamara() {
 //        terminar(res) → Promise<boolean> (true = guardada), permisoOri: Promise|null, sim: {lat,lon,rumbo}|null, alCerrar() }
 export async function abrir(ctx) {
   if (R) return;
-  R = { ctx, modo: 'alinear', fija: false, verts: [], puntos: [], listo: false, tokPerfil: 0,
+  R = { ctx, satOp: +(leer('sat') || 0), modo: 'alinear', fija: false, verts: [], puntos: [], listo: false, tokPerfil: 0,
     fovLargo: +(leer('fov') || FOV_DEF), ajuste: { yaw: +(leer('yaw') || 0), pitch: +(leer('pitch') || 0) },
     S: { qDisp: new THREE.Quaternion(), qObj: new THREE.Quaternion(), tiene: false, absoluto: false, iosOff: null, precision: null, decl: 0 } };
   construirUI();
@@ -797,7 +911,7 @@ export async function abrir(ctx) {
   R.sinCamara = sinCamara;
   if (sinCamara) R.ov.classList.add('ra-sincam');
   R.renderer = new THREE.WebGLRenderer({ canvas: R.canvas, antialias: true, alpha: true });
-  R.renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); R.renderer.setClearColor(0x000000, 0);
+  R.renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); R.renderer.setClearColor(0x000000, 0); R.renderer.autoClear = false;
   R.scene = new THREE.Scene();
   R.camera = new THREE.PerspectiveCamera(60, 1, 5, LEJOS * 1.5); R.camera.rotation.order = 'YXZ';
   R.camera.position.set(0, hLocal(0, 0) + OJO, 0);
@@ -811,6 +925,7 @@ export async function abrir(ctx) {
   R.listo = true; msgCarga(null);
   R.raf = requestAnimationFrame(bucle);
   calcularPerfil();
+  prepararSatelite();
   if (sinCamara && !sim) ctx.toast('Sin cámara: se dibuja sobre fondo oscuro. La cámara necesita https y permiso.');
   // 6) GPS en vivo: la estación sigue al geólogo mientras la imagen no esté fija
   if (!sim && navigator.geolocation) R.gpsWatch = navigator.geolocation.watchPosition(p => {
@@ -823,6 +938,7 @@ export async function abrir(ctx) {
     if (Math.hypot(e - R.camera.position.x, n + R.camera.position.z) > 25) {
       R.camera.position.set(e, hLocal(e, n) + OJO, -n);
       if (R.camera.position.distanceTo(R.profPos) > 150) construirProfundidad();
+      reubicarSatelite();
       calcularPerfil();
     }
   }, () => { }, { enableHighAccuracy: true, maximumAge: 5000 });
@@ -839,11 +955,13 @@ export function cerrar() {
   if (r.onOri) removeEventListener('deviceorientation', r.onOri);
   if (r.onResize) removeEventListener('resize', r.onResize);
   r.video.srcObject?.getTracks().forEach(t => t.stop());
+  try { r.satScene?.traverse(x => { x.geometry?.dispose(); x.material?.map?.dispose(); x.material?.dispose(); }); } catch { }
+  try { r.base?.traverse(x => { x.geometry?.dispose(); x.material?.dispose(); }); } catch { }
   try { r.scene?.traverse(x => { x.geometry?.dispose(); x.material?.dispose(); }); r.renderer?.dispose(); } catch { }
   r.ov.remove();
   r.ctx.alCerrar?.();
 }
 export const abierto = () => !!R;
 // solo para pruebas (smoke / consola): estado interno y el rayo, sin tocar la interfaz
-export const _prueba = () => R && { verts: R.verts, modo: R.modo, fija: R.fija, ajuste: R.ajuste, perfil: R.perfil?.children.length || 0,
+export const _prueba = () => R && { satOp: R.satOp, satMallas: R.satMallas?.length || 0, verts: R.verts, modo: R.modo, fija: R.fija, ajuste: R.ajuste, perfil: R.perfil?.children.length || 0,
   rayo: (x, y) => rayoTerreno(x, y), tocar: (x, y) => agregarVertice(x, y) };

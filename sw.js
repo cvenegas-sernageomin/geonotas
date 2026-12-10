@@ -1,5 +1,5 @@
 // Service worker offline-first (cache estatico)
-const CACHE='geonotas-v204';
+const CACHE='geonotas-v205';
 const HTML_PLAZO=3500;   // ms que se espera a la red por el HTML antes de usar la copia guardada
 // Caches que ESTA app puede purgar al activarse. NO se borra "todo lo que no sea CACHE":
 // la Cache API tiene alcance de ORIGEN, no de ruta, y las dos PWAs (completa y light) viven
@@ -44,7 +44,7 @@ const esGdal=u=>/\/vendor\/gdal3[^/]*$/.test(u.pathname);
 // lo baja quien abre 📷 RA) y en su PROPIA caché, para que no se borre con cada versión de la app.
 // Al cambiar cualquier archivo de vendor/ra/ hay que subir el sufijo -vN (si no, el teléfono sigue
 // con el módulo viejo: es cache-first).
-const RA_CACHE='geonotas-ra-v2';
+const RA_CACHE='geonotas-ra-v3';
 const esRaCache=k=>/^geonotas-ra-v\d+$/.test(k);
 const esRa=u=>/\/vendor\/ra\//.test(u.pathname);
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));});
