@@ -3029,6 +3029,80 @@ async function correr(){
       ok(!w.document.querySelector('.ayuda-ov'), 'el modal se cierra');
     });
 
+    // ---- v207: diagramas de clasificación CDC 2016 (clasificacion.js) ----
+    await prueba('v207 diagramas: puntos tomados de las tablas del CDC dan el nombre del CDC', async () => {
+      const C = w.CLASIF;
+      const casos = [
+        // [diagrama, [vértice superior, izquierdo, derecho], nombre esperado]
+        ['qap', [30,20,50], 'Granodiorita'], ['qap', [30,45,25], 'Monzogranito'], ['qap', [2,5,93], 'Diorita'], ['qap', [95,3,2], 'Cuarzolita'],
+        ['fap', [70,10,20], 'Foidolita'], ['fap', [30,45,25], 'Monzosienita feldespatóidica'],
+        ['um-opx', [95,3,2], 'Dunita'], ['um-opx', [60,38,2], 'Harzburgita'], ['um-opx', [60,2,38], 'Wehrlita'], ['um-opx', [60,20,20], 'Lherzolita'], ['um-opx', [2,50,48], 'Websterita'],
+        ['um-hbl', [20,50,30], 'Piroxenita de hornblenda-olivino'], ['gab-ol', [50,2,48], 'Troctolita'], ['gab-ol', [95,3,2], 'Anortosita'],
+        ['gab-px', [50,48,2], 'Norita'], ['gab-px', [50,2,48], 'Gabro'], ['gab-px-hbl', [50,20,30], 'Gabro de hornblenda-ortopiroxeno'],
+        ['piro-roca', [80,10,10], 'Brecha piroclástica'], ['piro-roca', [10,80,10], 'Toba de lapilli'], ['piro-roca', [35,15,50], 'Toba brechosa de ceniza y bloques'],
+        ['vcl', [20,60,20], 'Cristalina'],
+        ['gfa', [90,5,5], 'Grava'], ['gfa', [50,45,5], 'Grava fangosa'], ['gfa', [0,5,95], 'Arena'], ['gfa', [2,3,95], 'Arena ligeramente gravosa'], ['gfa', [15,75,10], 'Fango gravoso'],
+        ['asl', [30,10,60], 'Limo arenoso'], ['qfl', [97,2,1], 'Cuarcífera'], ['qfl', [40,40,20], 'Arcósica y lítica'], ['liticos', [10,80,10], 'Igneolítica'],
+        ['carb1', [30,35,35], 'Calcirudita'], ['carb2', [5,80,15], 'Micrita'],
+        ['meta1', [90,5,5], 'Cuarcita'], ['meta1', [30,20,50], 'Metapelita'], ['meta3', [98,1,1], 'Mármol'], ['meta3', [60,10,30], 'Roca metacarbonatada']];
+      const mal = casos.filter(([id, v, n]) => { const r = C.clasificar(id, v); return !r || !r.campo.n.includes(n); })
+        .map(([id, v, n]) => id + ' ' + v.join('/') + ' esperaba ' + n + ', dio ' + ((C.clasificar(id, v) || {}).campo || {n:[]}).n[0]);
+      eq(mal, [], 'puntos mal clasificados');
+      const tas = (s, na, k) => { const r = C.clasificar('tas', [s, na, k]); return r.campo.n.concat(r.extra); };
+      ok(tas(48, 2, 0.5).includes('Basalto'), 'TAS basalto');
+      ok(tas(61, 3, 1.5).includes('Andesita silícea'), 'TAS andesita silícea (60–63 % SiO2)');
+      ok(tas(49, 4.5, 1.5).includes('Hawaiita'), 'TAS traquibasalto sódico');
+      ok(tas(73, 4, 4).includes('Riolita'), 'TAS riolita');
+      return casos.length + ' puntos';
+    });
+    await prueba('v207 diagramas: cada punto cae en un campo y solo en uno', async () => {
+      const C = w.CLASIF, mal = [];
+      for (const d of C.diagramas) {
+        if (d.clase === 'tabla') continue;
+        let huecos = 0, dobles = 0;
+        if (d.clase === 'xy') {
+          const X = d.ejeX, Y = d.ejeY;
+          for (let i = 0; i < 60; i++) for (let j = 0; j < 60; j++) {
+            const p = [X.min + (i + .437) / 60 * (X.max - X.min), Y.min + (j + .291) / 60 * (Y.max - Y.min)];
+            const r = C.clasificar(d.id, d.id === 'tas' ? [p[0], p[1], 0] : [10 ** p[0], 10 ** p[1]]);
+            if (!r) huecos++; else if (r.limite.length) dobles++;
+          }
+        } else for (let i = 0; i <= 80; i++) for (let j = 0; j <= 80 - i; j++) {
+          let x = [i + .37, j + .29, 80 - i - j + .34]; const s = x[0] + x[1] + x[2]; x = x.map(v => v / s);
+          const n = C.campoEn(d, x).length; if (!n) huecos++; if (n > 1) dobles++;
+        }
+        if (huecos || dobles) mal.push(d.id + ' huecos ' + huecos + ' dobles ' + dobles);
+      }
+      eq(mal, [], 'diagramas con huecos o traslapes');
+      return C.diagramas.length + ' diagramas';
+    });
+    await prueba('v207 «Clasificar» en la ficha llena el nombre y anota los porcentajes', async () => {
+      const f = w.formulario('litologia', {TIPO_ROCA: 'Intrusiva'});
+      w.document.body.append(f.node);
+      try {
+        f.node.querySelector('.cl-abrir').click();
+        const ov = () => w.document.querySelector('.clasif');
+        ov().querySelector('[data-id="qap"]').click();
+        [30, 20, 50].forEach((v, i) => { const inp = ov().querySelectorAll('.cl-entradas input')[i]; inp.value = v; inp.dispatchEvent(new w.Event('input')); });
+        ov().querySelector('.cl-usar').click();
+        ok(!ov(), 'el diagrama se cierra al usar el nombre');
+        eq(f.getData().NOMBRE_ROCA, 'Granodiorita', 'nombre de roca');
+        ok(/Q 30 · A 20 · P 50/.test(f.getData().DESCRIPCION_LITOLOGIA), 'porcentajes en la descripción');
+        f.node.querySelector('.cl-abrir').click();
+        ov().querySelector('[data-id="um-opx"]').click();
+        [95, 3, 2].forEach((v, i) => { const inp = ov().querySelectorAll('.cl-entradas input')[i]; inp.value = v; inp.dispatchEvent(new w.Event('input')); });
+        ov().querySelector('.cl-usar').click();
+        eq(f.getData().NOMBRE_ROCA, 'Granodiorita', 'un nombre fuera de la lista no pisa el elegido');
+        ok(/Dunita/.test(f.getData().DESCRIPCION_LITOLOGIA), 'queda anotado en la descripción');
+      } finally { f.node.remove(); w.document.querySelectorAll('.clasif').forEach(x => x.remove()); }
+      w.abrirAyudaModulo('lito:Intrusiva');
+      const b = w.document.querySelector('.ayuda-ov .cl-diagramas');
+      ok(b, 'la ayuda «?» ofrece los diagramas'); b.click();
+      ok(w.document.querySelector('.clasif [data-id="qap"]'), 'abre la lista');
+      eq(w.document.querySelectorAll('.cl-usar').length, 0, 'desde la ayuda solo se consulta');
+      w.document.querySelector('.clasif .modal-close').click();
+    });
+
     // ---- v171: componentes piroclásticos en LITO_COMPONENTES_CLASTOS e icono «Litología» ----
     await prueba('v171 piroclástica: sus componentes van en LITO_COMPONENTES_CLASTOS; icono Litología', async () => {
       const M = w.eval('MODELO');

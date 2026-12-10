@@ -1,5 +1,5 @@
 // Service worker offline-first (cache estatico)
-const CACHE='geonotas-v206';
+const CACHE='geonotas-v207';
 const HTML_PLAZO=3500;   // ms que se espera a la red por el HTML antes de usar la copia guardada
 // Caches que ESTA app puede purgar al activarse. NO se borra "todo lo que no sea CACHE":
 // la Cache API tiene alcance de ORIGEN, no de ruta, y las dos PWAs (completa y light) viven
@@ -22,7 +22,7 @@ const esMia=k=>MIAS.some(re=>re.test(k));
 // el panel de Vista 3D trae un boton para borrarla.
 const CESIUM_CACHE='geonotas-cesium';
 const esCesium=u=>u.hostname==='cesium.com' && u.pathname.startsWith('/downloads/cesiumjs/');
-const ASSETS=['./','./index.html','./manifest.json','./icons/icon-192.png','./icons/icon-512.png',
+const ASSETS=['./','./index.html','./clasificacion.js','./manifest.json','./icons/icon-192.png','./icons/icon-512.png',
   './vendor/leaflet.css','./vendor/leaflet.js','./vendor/leaflet-rotate.js','./vendor/idb.js','./vendor/leaflet.offline.js',
   './vendor/georaster.browser.bundle.min.js','./vendor/georaster-layer-for-leaflet.min.js',
   './vendor/sql-wasm.js','./vendor/sql-wasm.wasm','./vendor/jszip.js','./vendor/shp.js',

@@ -16,6 +16,7 @@
 <script src="vendor/georaster-layer-for-leaflet.min.js"></script>
 <script src="vendor/jszip.js"></script>
 <script src="vendor/shp.js"></script>
+<script src="clasificacion.js"></script>
 <style>
   /* ---- Paleta: cálida, natural (geología), suave a la vista + modo oscuro auto ---- */
   :root{
@@ -461,6 +462,30 @@
   .ayuda-ov{z-index:2000}
   .ayuda-mod p{font-size:13.5px;color:var(--txt);line-height:1.5}
   .ayuda-mod h4{color:var(--verde)}
+  /* Diagramas de clasificación (clasificacion.js) */
+  .cl-cuerpo{overflow-x:hidden}
+  .cl-item{display:block;width:100%;text-align:left;margin:0 0 8px}
+  .cl-volver{align-self:flex-start;margin:8px 16px 0}
+  .cl-marco{overflow:auto;max-width:480px;margin:0 auto}
+  .cl-svg{display:block;width:100%;height:auto;touch-action:manipulation}
+  .cl-marco.grande{max-width:none} .cl-marco.grande .cl-svg{width:220%}
+  .cl-campo{stroke:var(--txt);stroke-width:.8;fill-opacity:.38;cursor:pointer}
+  .cl-campo.sel{fill-opacity:.95;stroke-width:1.8}
+  .cl-nom,.cl-num,.cl-marca,.cl-eje{fill:var(--txt);text-anchor:middle;pointer-events:none}
+  .cl-nom{font-size:8.5px} .cl-num{font-size:9.5px;font-weight:700} .cl-marca{font-size:8.5px;fill:var(--muted)} .cl-eje{font-size:13px;font-weight:700}
+  .cl-punto{fill:#e0301e;stroke:#fff;stroke-width:1.8;pointer-events:none}
+  .cl-zoom{margin:4px 0}
+  .cl-entradas{display:flex;gap:8px;flex-wrap:wrap}
+  .cl-entradas label{flex:1 1 90px;display:flex;flex-direction:column;justify-content:flex-end;font-size:12px;color:var(--muted)}
+  .cl-entradas input{font-size:16px;width:100%}
+  .cl-detalle{font-size:12.5px;color:var(--muted);margin-top:8px}
+  .cl-fila{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0;font-size:16px}
+  .cl-nota,.cl-fuente{font-size:12px!important;color:var(--muted)!important}
+  .cl-leyenda{padding-left:24px;font-size:13px}
+  .cl-regla{border-bottom:1px solid var(--bd2);padding:4px 0}
+  .cl-leyenda li{padding:4px 0;cursor:pointer}
+  .cl-color{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+  .cl-abrir{margin-top:6px;padding:6px 10px;font-size:13px;align-self:flex-start}
   .hoja-x{width:40px;height:40px;border-radius:50%;border:none;background:var(--surface2);color:var(--txt);font-size:18px;cursor:pointer;flex:0 0 auto}
   .hoja-tabs{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;flex:0 0 auto;scrollbar-width:none}
   .hoja-tabs:empty{display:none}
@@ -7630,7 +7655,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v206';   // se muestra en Proyectos; subir junto con el cache del SW
+const APP_VER = 'v207';   // se muestra en Proyectos; subir junto con el cache del SW
 { const pv=document.getElementById('portadaVer'); if(pv) pv.textContent=APP_VER; }   // la portada muestra la versión
 // ============================ Utilidades ============================
 const $ = s => document.querySelector(s);
@@ -10463,6 +10488,14 @@ function formulario(store, reg, ctx){
       fld.append(omBtn);
       omitirBtn[n]=omBtn;
     }
+    // △ Clasificar: diagramas CDC del tipo de roca elegido, con «Usar este nombre» (clasificacion.js)
+    if(n==='NOMBRE_ROCA' && store==='litologia'){
+      fld.append(el('button',{type:'button',class:'btn sec cl-abrir',onclick:()=>{
+        const tipo=inputs['TIPO_ROCA']&&inputs['TIPO_ROCA'].value;
+        const grupo=tipo==='Volcánica'?inputs['TIPO_VOLCANICA']:tipo==='Sedimentaria'?inputs['SUBTIPO_SEDIMENTARIO']:null;
+        CLASIF.abrir({tipo:tipo||'*', grupo:grupo&&grupo.value, usar:bloqueoGabineteActivo(false)?null:usarClasificacion});
+      }},'△ Clasificar'));
+    }
     fldPorCampo[n]=fld;
     (grupoDe[n]?grupoDe[n].row:rowWrap).append(fld);
   });
@@ -10733,6 +10766,26 @@ function formulario(store, reg, ctx){
   filtrarEstructuraVolcanica(true);
   aplicarCondicionales();
   actualizarRevelado();
+
+  // El nombre del diagrama pasa a su campo (NOMBRE_ROCA o COMPOSICION_CLASTICA) solo si está en la lista
+  // vigente (no se amplían dominios: la exportación a GDB los usa); el nombre y los datos quedan siempre
+  // en la descripción.
+  function usarClasificacion(nombre, nota, campo){
+    const sel=inputs[campo], iD=inputs['DESCRIPCION_LITOLOGIA'];
+    // mismo término escrito distinto en la lista vigente
+    const ALIAS={'Gabro':'Gabro (sensu lato)','Andesita':'Andesita (intermedia/silícea)',
+      'Andesita intermedia':'Andesita (intermedia/silícea)','Andesita silícea':'Andesita (intermedia/silícea)',
+      'Toba aglomerádica de lapilli y bombas':'Toba aglomerática de lapilli y bombas',
+      'Toba aglomerádica de ceniza y bombas':'Toba aglomerática de ceniza y bombas'};
+    const buscado=(ALIAS[nombre]||nombre).toLowerCase();
+    const op=sel&&sel.options&&[...sel.options].find(o=>o.value.toLowerCase()===buscado);
+    if(op){ sel.value=op.value; sel.dispatchEvent(new Event('change',{bubbles:true})); }
+    if(iD){
+      iD.value=(iD.value.trim()?iD.value.trim()+' ':'')+nota;
+      iD.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    toast(op?etiquetaCampo(campo)+': '+op.value:'«'+nombre+'» no está en la lista: quedó anotado en la descripción');
+  }
 
   // cascadas: al cambiar el padre, repoblar hijos (y nietos)
   cont.addEventListener('change',e=>{
@@ -16393,6 +16446,12 @@ function abrirAyudaModulo(clave){
   const ov=el('div',{class:'modal ayuda-ov',style:'display:flex',onclick:e=>{ if(e.target===ov) ov.remove(); }});
   const body=el('div',{class:'modal-body ayuda-mod'});
   for(const [h,p] of a.s) body.append(el('h4',{},h),el('p',{},p));
+  // Diagramas de clasificación del tipo de roca (solo consulta: el nombre se aplica desde la ficha)
+  if(clave.startsWith('lito:')){
+    const tipo=clave.slice(5), ds=CLASIF.deTipo(tipo);
+    if(ds.length) body.prepend(el('button',{type:'button',class:'btn cl-diagramas',onclick:()=>{ ov.remove(); CLASIF.abrir({tipo}); }},
+      '△ Diagramas de clasificación ('+ds.length+')'));
+  }
   ov.append(el('div',{class:'modal-content',role:'dialog','aria-label':'Ayuda: '+a.t},
     el('div',{class:'modal-header'},el('h3',{},'? '+a.t),
       el('button',{type:'button',class:'modal-close','aria-label':'Cerrar',onclick:()=>ov.remove()},'×')),
@@ -21311,7 +21370,8 @@ const READONLY_EXENTOS = [
   // consulta. Sin esta excepción el slider de opacidad quedaba deshabilitado y atenuado al
   // bloquear la colección — mismo patrón que ya obligó a exentar el toggle de colección.
   '.cg-panel input',
-  '.capas-panel input'
+  '.capas-panel input',
+  '.clasif input'
 ].join(',');
 
 // Actualiza el botón "Llevar a terreno"/"Desbloquear" del header (visible solo en
