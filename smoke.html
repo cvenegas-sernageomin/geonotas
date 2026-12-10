@@ -2214,6 +2214,29 @@ async function correr(){
       }
       return 'aparece en Capas, se enciende/apaga desde ahí, opacidad solo con carta encendida';
     });
+    await prueba('Beachball: solo con sentido de movimiento; cuadrantes según la falla', async () => {
+      const f = o => Object.assign({TIPO_ESTRUCTURA:'Estructura falla', AZIMUT:'0', MANTEO_BUZAMIENTO:'60'}, o);
+      ok(w.mecanismoFalla(f({TIPO_FALLA:'Falla normal', RAKE:'-90'})), 'normal con rake -90');
+      ok(w.mecanismoFalla(f({TIPO_FALLA:'Falla inversa', TREND:'90', PLUNGE:'60'})).rake > 80, 'inversa: el rake sale de la estría');
+      ok(!w.mecanismoFalla(f({RAKE:'-90'})), 'sin tipo de falla no se dibuja');
+      ok(!w.mecanismoFalla(f({CATEGORIA_FALLA:'Falla Polifásica', RAKE:'-90'})), 'polifásica no');
+      ok(!w.mecanismoFalla(f({TIPO_FALLA:'Falla inversa', RAKE:'-90'})), 'rake que contradice el tipo no');
+      ok(!w.mecanismoFalla(f({TIPO_FALLA:'Falla normal', RAKE:'0'})), 'normal con estría horizontal: sentido sin determinar');
+      ok(!w.mecanismoFalla({TIPO_ESTRUCTURA:'Estructura fractura', AZIMUT:'0', MANTEO_BUZAMIENTO:'60', RAKE:'-90'}), 'solo fallas');
+      // centro de la figura: compresivo en la inversa, dilatante en la normal (se prueba con el píxel)
+      const centro = async rake => {
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">' + w.svgBeachball({az:0, dip:45, rake}, 20, 20, 18, 0) + '</svg>';
+        const img = new w.Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode();
+        const c = w.document.createElement('canvas'); c.width = c.height = 40; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+        return x.getImageData(14, 20, 1, 1).data[0];
+      };
+      ok(await centro(90) < 150, 'inversa: centro gris');
+      ok(await centro(-90) > 200, 'normal: centro blanco');
+      const falla = f({TIPO_FALLA:'Falla normal', RAKE:'-90'});
+      ok(w.svgPunto({estr:[falla]}, 0).includes('class="bball"'), 'el punto lleva la beachball');
+      ok(!w.svgPunto({estr:[falla], bb:[]}, 0).includes('class="bball"'), 'apagada en «Qué mostrar»');
+      return 'sentido obligatorio; inversa/normal correctas';
+    });
     await prueba('Símbolo del punto según sus datos: muestra encima, litología, solo foto, vacío', async () => {
       const s = d => w.svgPunto(d, 0);
       const tri = '<polygon points="0,-9.5', cam = '<rect x="-8" y="-5.5"', vol = 'var(--ic-vol)', sed = 'var(--ic-sed)';

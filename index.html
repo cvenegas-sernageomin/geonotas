@@ -7715,7 +7715,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v215';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
+const APP_VER = 'v216';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
 // v210: al usuario se le dice «Versión de prueba»; el número es solo para el equipo y se ve con
 // 5 toques seguidos sobre ese texto en Proyectos (también va en el asunto del correo de comentarios).
 const TXT_PRUEBA='VERSIÓN DE PRUEBA';
@@ -16506,6 +16506,7 @@ const AYUDA_MODULOS={
     ['Cómo se llena','Tipo de alteración (propilítica, argílica, fílica, potásica, etc.), intensidad (débil, moderada, fuerte), textura, minerales de alteración y si hay minerales de mena.'],
     ['Relación','En la litología, marca «PRESENCIA ALT» = Sí para que los dos datos coincidan.']]},
   'estructural':{t:'Datos estructurales',s:[
+    ['Beachball en el mapa','Una falla con rumbo, manteo, estría o rake y tipo de falla con sentido (normal, inversa, dextral o sinistral) se dibuja también como beachball. Es un mecanismo geométrico de esa sola falla: en rojo el plano medido; el otro plano es calculado y no representa esfuerzos. Se apaga en Capas → «Qué mostrar».'],
     ['Qué es','Cada medida de orientación tomada en el punto: estratificación, foliación, fallas, pliegues, fracturas, vetas, contactos y otras estructuras.'],
     ['Convención','Los planos se anotan como azimut del rumbo y manteo con la regla de la mano derecha: mirando en la dirección del rumbo, el plano mantea hacia la derecha. Las líneas (estrías, ejes, lineaciones) se anotan como trend y plunge; el rake se calcula.'],
     ['Cómo se mide','Escribe los valores o usa «📐 Medir plano» con el teléfono apoyado sobre la superficie.'],
@@ -18310,6 +18311,9 @@ function legendaSimbologia(){
     ej({litos:[L1('Sedimentaria'),L1('Intrusiva')]},'Dos o más tipos de roca: anillo con el segundo'),
     ej({estr:[{AZIMUT:40,MANTEO_BUZAMIENTO:30}],litos:[L1('Sedimentaria')]},'<b>Plano</b> (estratificación…): rumbo/manteo orientado'),
     ej({estr:[{TREND:120,PLUNGE:25}]},'<b>Lineación</b>: flecha = trend, número = plunge'),
+    el('div',{style:'display:flex;align-items:center;gap:10px;margin:2px 0'},
+      el('span',{style:'flex:0 0 40px;height:40px',html:'<svg width="40" height="40" viewBox="0 0 24 24">'+svgBeachball({az:20,dip:45,rake:90},12,12,11,0)+'</svg>'}),
+      el('span',{html:'<b>Beachball</b>: falla con estría y sentido (en gris, lo compresivo; en rojo, el plano medido)'})),
     ej({nFotos:1},'<b>Solo fotos</b>'),
     ej({},'<b>Sin fichas</b> todavía'),
     ej({litos:[L1('Volcánica')],cal:'malo'},'Punto chico abajo: <b>GPS</b> (verde bueno · amarillo en el umbral · rojo fuera)'),
@@ -18324,7 +18328,7 @@ function legendaSimbologia(){
 // se vuelven a poner, así la vista no salta. Un punto se ve si cae en alguno de los grupos
 // marcados (muestra / litología / estructura / solo fotos o vacío).
 const MAPA_VER_LS='geonotas-mapa-ver';
-const MAPA_VER_DEF={puntos:true,rotulos:true,simbEstr:true,gMus:true,gLito:true,gEstr:true,gOtros:true,
+const MAPA_VER_DEF={puntos:true,rotulos:true,simbEstr:true,gMus:true,gLito:true,gEstr:true,gOtros:true,beach:true,
   lineas:true,poligonos:true,notas:true,planos:true};
 let mapaVer=(()=>{ try{ return Object.assign({},MAPA_VER_DEF,JSON.parse(localStorage.getItem(MAPA_VER_LS)||'{}')); }catch(e){ return Object.assign({},MAPA_VER_DEF); } })();
 let _mapaElems={puntos:[],lineas:[],poligonos:[],notas:[],planos:[]};
@@ -18345,8 +18349,8 @@ function mapaVerAplicar(){
   const b=map.getBearing?map.getBearing():0;
   for(const k of _mapaElems.puntos){
     const on=mapaVer.puntos&&puntoGrupoVisible(k.d)&&fxPasa(k.d.f);
-    const conEstr=mapaVer.simbEstr!==false;
-    if((k.dv===k.d)!==conEstr){ k.dv=conEstr?k.d:Object.assign({},k.d,{estr:[]}); k.m.setIcon(iconoPunto(k.dv,b)); }
+    const conEstr=mapaVer.simbEstr!==false, conBB=mapaVer.beach!==false, ver=conEstr+','+conBB;
+    if((k.ver||'true,true')!==ver){ k.ver=ver; k.dv=conEstr&&conBB?k.d:Object.assign({},k.d,{estr:conEstr?k.d.estr:[],bb:conBB?k.d.estr:[]}); k.m.setIcon(iconoPunto(k.dv,b)); }
     if(k.rotulo){ const t=k.m.getTooltip();
       if(mapaVer.rotulos&&!t) k.m.bindTooltip(esc(k.rotulo),{permanent:true,direction:'bottom',offset:[0,18],className:'ptlabel'});
       else if(!mapaVer.rotulos&&t) k.m.unbindTooltip(); }
@@ -18387,6 +18391,7 @@ function mapaVerSeccion(cuerpo,fila){
       chk('gOtros','📷 Solo fotos o sin fichas <small style="color:var(--muted)">('+cuenta('gOtros')+')</small>'),
       chk('rotulos','🏷️ Rótulos (ID del punto)'),
       chk('simbEstr','↗ Rumbo/manteo sobre el punto'));
+    if(_mapaElems.puntos.some(k=>mecanismosDe({estr:k.d.estr}).length)) sub.append(chk('beach','◐ Beachball de fallas'));
     cuerpo.append(sub);
   }
   if(_mapaElems.lineas.length) cuerpo.append(chk('lineas','〰️ Líneas <small style="color:var(--muted)">('+_mapaElems.lineas.length+')</small>'));
@@ -18976,6 +18981,69 @@ function formPlanoProy(pl,onSave,onDelete){
 // rumbo real con el mapa girado, y los números de manteo/plunge quedan derechos (por eso no se
 // usa rotateWithView, que giraría también el texto y el triángulo de muestras).
 // d = {estr, mus, litos, nFotos, ck (color KMZ), cal (semáforo GPS)}; giro = bearing del mapa
+// ---- Beachball de falla (v216) ----
+// Mecanismo focal GEOMÉTRICO de una sola falla: rumbo/manteo + rake (Aki & Richards). El segundo plano
+// nodal sale del cálculo, no se observa, y no es un tensor de esfuerzos. Solo se dibuja si TIPO_FALLA /
+// CATEGORIA_FALLA dan un sentido que determina el rake: sin él rakeDeLinea() deja el de la inmersión y la
+// figura podría salir al revés. Sin sentido, polifásica o contradictoria: null.
+function mecanismoFalla(e){
+  if(!e||e.TIPO_ESTRUCTURA!=='Estructura falla') return null;
+  const num=v=>parseFloat(String(v??'').replace(',','.'));
+  const az=num(e.AZIMUT), dip=num(e.MANTEO_BUZAMIENTO);
+  if(isNaN(az)||!(dip>0&&dip<=90)) return null;
+  const sen=sentidoFalla(e); if(!sen.dip&&!sen.str) return null;
+  let rake=num(e.RAKE);
+  if(isNaN(rake)){
+    const tr=num(e.TREND), pl=num(e.PLUNGE); if(isNaN(tr)||isNaN(pl)) return null;
+    rake=rakeDeLinea(az,dip,tr,pl,sen).rake;
+  }
+  if(!(rake>=-180&&rake<=180)) return null;
+  const si=Math.sin(rake*D2R), co=Math.cos(rake*D2R);
+  const vDip=sen.dip&&Math.abs(si)>0.1?Math.sign(si)*sen.dip:0, vStr=sen.str&&Math.abs(co)>0.1?Math.sign(co)*sen.str:0;
+  if(vDip<0||vStr<0||(!vDip&&!vStr)) return null;
+  return {az,dip,rake};
+}
+// Proyección equiareal del hemisferio inferior, en vectorial (la usan el mapa, la leyenda y el KMZ).
+// Por cada azimut, los dos planos nodales cortan el radio a lo más una vez cada uno: se pintan los tramos
+// compresivos como sectores de un solo path.
+function svgBeachball(m,cx,cy,R,giro){
+  const az=m.az+(+giro||0), {s,U,n}=ejesPlano(az,m.dip), r=m.rake*D2R;
+  const u=[0,1,2].map(i=>Math.cos(r)*s[i]+Math.sin(r)*U[i]);
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], rho=t=>R*Math.SQRT2*Math.sin(t/2);
+  const pt=(a,d)=>(cx+d*Math.sin(a)).toFixed(2)+' '+(cy-d*Math.cos(a)).toFixed(2);
+  const N=120, paso=2*Math.PI/N; let d='';
+  for(let i=0;i<N;i++){
+    const a=(i+.5)*paso, h=[Math.sin(a),Math.cos(a),0], cortes=[0,Math.PI/2];
+    for(const v of [n,u]){ const t=Math.atan2(v[2],dot(h,v)), t1=t<0?t+Math.PI:t; if(t1>0&&t1<Math.PI/2) cortes.push(t1); }
+    cortes.sort((x,y)=>x-y);
+    for(let k=0;k<cortes.length-1;k++){
+      const t=(cortes[k]+cortes[k+1])/2, v=[Math.sin(t)*h[0],Math.sin(t)*h[1],-Math.cos(t)];
+      if(dot(v,n)*dot(v,u)<=0) continue;
+      const a0=i*paso, a1=(i+1)*paso, r0=rho(cortes[k]), r1=rho(cortes[k+1]);
+      d+='M'+pt(a0,r0)+'L'+pt(a0,r1)+'L'+pt(a1,r1)+'L'+pt(a1,r0)+'Z';
+    }
+  }
+  // el plano medido, en rojo, para distinguirlo del auxiliar (calculado)
+  let plano='';
+  for(let a=0;a<=180;a+=5){
+    let v=[0,1,2].map(i=>Math.cos(a*D2R)*s[i]-Math.sin(a*D2R)*U[i]);
+    const t=Math.acos(Math.max(-1,Math.min(1,-v[2]))), az2=Math.atan2(v[0],v[1]);
+    plano+=(a?'L':'M')+pt(az2,rho(t));
+  }
+  return '<g class="bball"><circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="#fff"/><path d="'+d+'" fill="#4a4a4a"/>'
+    +'<path d="'+plano+'" fill="none" stroke="#e0301e" stroke-width="1.5"/>'
+    +'<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="none" stroke="#141414" stroke-width="1"/></g>';
+}
+// Hasta 4 por punto, alrededor del símbolo (arriba a la derecha primero), unidas por una línea corta.
+const BB_ANG=[45,315,225,135];
+function mecanismosDe(d){ return (d.bb||d.estr||[]).map(mecanismoFalla).filter(Boolean).slice(0,BB_ANG.length); }
+function svgBeachballs(d,giro){
+  return mecanismosDe(d).map((m,i)=>{
+    const x=Math.sin(BB_ANG[i]*D2R), y=-Math.cos(BB_ANG[i]*D2R), p=k=>[+(30+k*x).toFixed(2),+(30+k*y).toFixed(2)];
+    const [ax,ay]=p(8), [bx,by]=p(19), [cx,cy]=p(32);
+    return '<line x1="'+ax+'" y1="'+ay+'" x2="'+bx+'" y2="'+by+'" stroke="#333" stroke-width="1"/>'+svgBeachball(m,cx,cy,13,giro);
+  }).join('');
+}
 function iconoPunto(d,giro){
   return L.divIcon({className:'estsym',html:svgPunto(d,giro),iconSize:[60,60],iconAnchor:[30,30]});
 }
@@ -19011,7 +19079,9 @@ function svgPunto(d,giro){
     s+='<g transform="translate(30 31)"><polygon points="0,-9.5 9,6.5 -9,6.5" fill="#2166a8" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>'
       +(mus.length>1?'<text x="0" y="3.6" font-size="8" fill="#fff" text-anchor="middle" font-weight="700">'+mus.length+'</text>':'')+'</g>';
   if(d.cal!=null) s+='<circle cx="40" cy="40" r="3.4" fill="'+COLOR_CALIDAD[d.cal||'']+'" stroke="#fff" stroke-width="1.3"/>';
-  return '<svg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">'+s+'</svg>';
+  s+=svgBeachballs(d,giro);
+  // las beachballs salen del cuadro de 60 (overflow visible): el área que se toca no crece
+  return '<svg width="60" height="60" viewBox="0 0 60 60" overflow="visible" xmlns="http://www.w3.org/2000/svg">'+s+'</svg>';
 }
 // compone la foto base con pines numerados (para la libreta PDF)
 function compositaFotomapa(node){return new Promise(async res=>{ try{
@@ -19767,11 +19837,13 @@ function svgPngBytes(svg,px){ return new Promise(res=>{
 async function kmzIconoPunto(d,ctx){
   const svg=svgPunto(d,0).replace(/var\(--ic-[a-z]+\)/g,m=>KMZ_COLOR_ROCA[m]||'#8a948c');
   if(ctx.cache.has(svg)) return ctx.cache.get(svg);
-  const bytes=await svgPngBytes(svg.replace('width="60" height="60" viewBox="0 0 60 60"','width="160" height="160" viewBox="6 6 48 48"'),160);
+  // con beachball el cuadro se agranda (y la escala con él) para que no salga cortada en Google Earth
+  const bb=mecanismosDe(d).length, lado=bb?74:48, px=bb?247:160;
+  const bytes=await svgPngBytes(svg.replace('width="60" height="60" viewBox="0 0 60 60"','width="'+px+'" height="'+px+'" viewBox="'+(bb?'-7 -7 74 74':'6 6 48 48')+'"'),px);
   if(!bytes){ ctx.cache.set(svg,null); return null; }
   const id='sym'+ctx.cache.size, fn='iconos/'+id+'.png';
   ctx.files.push({name:fn,data:bytes});
-  ctx.estilos+='<Style id="'+id+'"><IconStyle><scale>0.65</scale><Icon><href>'+fn+'</href></Icon><hotSpot x="0.5" y="0.5" xunits="fraction" yunits="fraction"/></IconStyle><LabelStyle><scale>0.8</scale></LabelStyle></Style>\n';
+  ctx.estilos+='<Style id="'+id+'"><IconStyle><scale>'+(0.65*lado/48).toFixed(2)+'</scale><Icon><href>'+fn+'</href></Icon><hotSpot x="0.5" y="0.5" xunits="fraction" yunits="fraction"/></IconStyle><LabelStyle><scale>0.8</scale></LabelStyle></Style>\n';
   ctx.cache.set(svg,id); return id;
 }
 async function exportKMZ(proyectoId){
