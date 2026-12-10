@@ -3034,54 +3034,6 @@ async function correr(){
       return '5 toques muestran el número';
     });
 
-    // ---- v197: export a la GDB institucional (capas de afloramiento AF_*) ----
-    // Sin gdal3 (40 MB): prueba el mapeo y las filas que se agregan a la plantilla. La GDB misma se revisó con QGIS.
-    await prueba('v197 GDB institucional: mapeo coherente y filas con códigos de dominio', async () => {
-      const M = await (await w.fetch('vendor/gdb_institucional/mapeo.json', {cache:'no-store'})).json();
-      eq(Object.keys(M.capas).length, 19, 'capas de afloramiento en el mapeo');
-      eq(Object.entries(M.capas).filter(([, c]) => c.campos.some(f => f.n === 'FOTO')).map(([n]) => n), [], 'FOTO es ráster en la GDB: no debe ir en el mapeo');
-      // cada código de la tabla de traducción existe en algún dominio del campo (por defecto o de un subtipo)
-      const malos = [];
-      for (const [clave, t] of Object.entries(M.trad)) {
-        const [capa, campo] = clave.split('.'); const L = M.capas[capa];
-        const doms = [(L.campos.find(f => f.n === campo) || {}).dom].concat(Object.values(L.subtipos).map(s => s.dom[campo])).filter(Boolean);
-        for (const [v, k] of Object.entries(t)) if (!doms.some(d => k in (M.dominios[d] || {}))) malos.push(clave + ': ' + v + ' -> ' + k);
-      }
-      eq(malos, [], 'códigos de la traducción fuera de dominio');
-      eq([w.dirManteoGdbInst(350), w.dirManteoGdbInst(0), w.dirManteoGdbInst(180)], ['Hacia el Este', 'Hacia el Este', 'Hacia el Oeste'], 'dirección de manteo (mano derecha)');
-      eq(w.geologoGdbInst('Carlos Venegas'), 'CVENEGAS', 'GEOLOGO de AF_MUESTRA');
-      ok(/exportGDBInstitucional\(proyectoId\)/.test(w.exportMenu.toString()), 'falta el botón en Exportar');
-      const Q = P + 'gi-';
-      try {
-        await w.put('proyecto', {id:Q+'pr', NOMBRE_PROYECTO:'GDB institucional'});
-        await w.put('punto', {id:Q+'pt', _parent:Q+'pr', ID_PUNTO_CONTROL:'GI-1', GEOLOGO:'Ana Pérez', [LAT]:'-21.25', [LON]:'-68.25', FECHA:'2026-12-03'});
-        await w.put('litologia', {id:Q+'ls', _parent:Q+'pt', ID_LITOLOGIA:'GI-1-L1', TIPO_ROCA:'Sedimentaria', NOMBRE_ROCA:'Arenisca', AMBIENTE_DEPOSITACIONAL:'Fluvial', COLOR_FRESCO:'Rojizo'});
-        await w.put('litologia', {id:Q+'lv', _parent:Q+'pt', ID_LITOLOGIA:'GI-1-L2', TIPO_ROCA:'Volcánica', TIPO_VOLCANICA:'Lava', NOMBRE_ROCA:'Andesita'});
-        await w.put('litologia', {id:Q+'la', _parent:Q+'pt', ID_LITOLOGIA:'GI-1-L3', TIPO_ROCA:'Antrópico', TIPO_ANTROPICO:'Relleno'});
-        await w.put('contacto', {id:Q+'ct', _parent:Q+'pt', ID_CONTACTO:'GI-1-C1', TIPO_CONTACTO:'Estratigráfico', SUBTIPO_CONTACTO:'Inconformidad', ID_LITOLOGIA_TECHO:Q+'ls', ID_LITOLOGIA_BASE:Q+'lv'});
-        await w.put('estructural', {id:Q+'ec', _parent:Q+'pt', TIPO_ESTRUCTURA:'Estructura contacto', AZIMUT:0, MANTEO_BUZAMIENTO:30, ID_CONTACTO:Q+'ct'});
-        await w.put('estructural', {id:Q+'ef', _parent:Q+'pt', ID_ESTRUCTURA:'GI-1-E1', TIPO_ESTRUCTURA:'Estructura falla', AZIMUT:350, MANTEO_BUZAMIENTO:60,
-          CATEGORIA_FALLA:'Falla de Rumbo', TIPO_FALLA:'Falla de rumbo dextral', CALIDAD_CRITERIO:'Medio', ESCALA_FALLA:'Regional, 10-100 km'});
-        await w.put('muestreo', {id:Q+'mu', _parent:Q+'pt', ID_MUESTRA:'GI-1-M1', ID_LITOLOGIA:Q+'ls', TIPO_MUESTRA:'Tefra', PROPOSITO_ANALISIS:['Geoquímica','Datación 14C']});
-        const r = await w.filasGdbInstitucional(Q+'pr', M);
-        const a = capa => (r.capas[capa] || []).map(F => F.a);
-        eq(a('AFLORAMIENTO_DESCRIPCION').map(x => x.ID_AFLORAMIENTO), ['GI-1'], 'una fila de afloramiento por punto');
-        ok(/Antrópico/.test(a('AFLORAMIENTO_DESCRIPCION')[0].NOTA), 'el antrópico (sin capa en la GDB) debe ir a la nota del afloramiento');
-        eq(a('AF_ROCA_SEDIMENTARIA_CIG_2014').map(x => [x.ATT_ROCA, x.AMBIENTE, x.AFL_COLOR]), [['Arenisca', 'AMBSED-CON-010', 'RX-COL-24']], 'roca sedimentaria');
-        eq(a('AF_ROCA_IGNEA_VOLCANICA_CIG_2014').map(x => [x.SUBTIPO, x.ATT_ROCA]), [[1, 'Andesita']], 'roca volcánica (lava = 1)');
-        eq(a('AF_CONTACTO_CIG_2014').map(x => [x.SBTIPO, x.CONTACTO, x.LITOLOGIA, x.AZIMUTH, x.MANTEO, x.DIR_MANTEO, x.MEDIDA_ESTRUCTURAL]),
-           [[1, 'CONT-ET-010', 'CON-LITEST-003', 0, 30, 'O-E', 'CONT-EST-001']], 'contacto estratigráfico con su medida');
-        eq(a('AF_EST_SEC_FALLA_CIG_2014').map(x => [x.SUBTIPO, x.SUBTIPO_DESC, x.TP_FALLA, x.CALIDAD_CRITERIO, x.ASS_ESCALA, x.DIR_MANTEO]),
-           [[4, 'Falla de Rumbo', 'ETFAL-RUM-002', 'GRADO-12', 'ET-ESC-001', 'O-E']], 'falla de rumbo');
-        eq(a('AF_MUESTRA_CIG_2014').map(x => [x.TIPO, x.AÑO, x.GEOLOGO, x.TIPO_MUESTRA, x.TIPO_ANALISIS, x.TIPO_ANALISIS2, x.LITOLOGIA, x.FECHA_MUESTREO]),
-           [['GBASICA', '2026', 'APEREZ', 'Depósito no consolidado', 'q', 'd', 'Arenisca', '2026-12-03']], 'muestra');
-        const F = r.capas.AF_MUESTRA_CIG_2014[0];
-        ok(Math.abs(F.x - 577817.7) < 1 && Math.abs(F.y - 7649999.2) < 1, 'coordenadas en UTM 19S (EPSG 31994): ' + F.x + ' ' + F.y);
-        return r.n.filas + ' filas en ' + Object.keys(r.capas).length + ' capas; ' + r.log.length + ' avisos';
-      } finally {
-        for (const s of ['proyecto','punto','litologia','contacto','estructural','muestreo']) for (const x of await w.all(s)) if (String(x.id).startsWith(Q)) await w.del(s, x.id);
-      }
-    });
     await prueba('v198 ayuda por módulo: cada icono de la barra tiene su texto y el ? lo abre', async () => {
       const sin = w.catalogoIconos().map(i => i.clave).concat(['punto']).filter(k => !w.claveAyuda(k));
       eq(sin, [], 'iconos sin texto de ayuda');

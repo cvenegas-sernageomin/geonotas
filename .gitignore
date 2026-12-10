@@ -8,5 +8,3 @@ __pycache__/
 
 # Config local de herramientas, no del proyecto
 .claude/
-# plantilla de la GDB institucional: la usa el export (v197)
-!vendor/gdb_institucional/*.zip
