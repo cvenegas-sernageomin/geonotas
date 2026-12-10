@@ -54,7 +54,7 @@
      de alto, asi que su alto lo mide el JS en --headh y el mapa lo descuenta: la constante
      de 117 px que habia antes solo era correcta con el header de una sola forma. */
   /* v157: el header va en UNA fila en el teléfono (antes eran tres, ~144 px: título; Terreno/
-     Gabinete + 💾; 📂). Terreno/Gabinete es un interruptor compacto y 💾/📂 viven en el menú ⋮.
+     Gabinete + 💾; 📂). Terreno/Gabinete es un interruptor compacto; desde v210 «💾 Respaldo» está en Proyectos y 📂 en el panel de capas.
      Sigue con flex-wrap por si algo no cabe (p.ej. el botón de bloqueo de Gabinete): baja de
      fila en vez de salirse de la pantalla, y --headh lo mide el JS igual que antes. */
   header{background:linear-gradient(135deg,var(--header1),var(--header2));color:#fff;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;top:0;z-index:10;box-shadow:0 4px 14px -6px rgba(0,0,0,.4)}
@@ -74,11 +74,6 @@
   .seg input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
   .seg label:has(input:checked){background:#fff;color:var(--header2)}
   .seg label:has(input:focus-visible){outline:2px solid #fff;outline-offset:1px}
-  .hdr-mas{width:36px;height:34px;padding:0;font-size:20px;line-height:1}
-  .hdr-menu{position:absolute;top:calc(100% + 6px);right:0;z-index:30;min-width:230px;background:var(--surface);color:var(--txt);border:1px solid var(--bd);border-radius:12px;box-shadow:0 12px 30px -10px rgba(0,0,0,.45);padding:6px;display:none}
-  .hdr-menu.on{display:block}
-  .hdr-menu button{display:flex;width:100%;align-items:center;gap:10px;text-align:left;border:none;background:none;color:inherit;font:inherit;font-size:14px;padding:11px 10px;border-radius:8px;cursor:pointer}
-  .hdr-menu button:active,.hdr-menu button:hover{background:var(--surface2)}
   main{max-width:820px;margin:0 auto;padding:14px 12px calc(96px + env(safe-area-inset-bottom))}
   .card{background:var(--surface);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:13px;box-shadow:var(--shadow)}
   .card h2{font-size:14px;margin:0 0 11px;color:var(--verde);display:flex;align-items:center;gap:8px;font-weight:650;letter-spacing:.2px}
@@ -440,6 +435,24 @@
   .hoja.sobre-dock .hoja-cab{padding-top:8px}
   .hoja.sobre-dock .hoja-cuerpo{padding-bottom:16px}
   body:has(.hoja.sobre-dock) :is(.pv-mapa,.pv-foto,.pv-herr,.pv .cam-fab){visibility:hidden}
+  /* v210: dentro de un punto «Mapa · Libreta» va EN el encabezado, en el lugar de Terreno/Gabinete
+     (cambiar de colección saca del punto igual): la ficha gana una fila entera. */
+  #modoBarPunto{position:fixed;top:calc(9px + env(safe-area-inset-top));right:10px;width:168px;margin:0;z-index:11}
+  #modoBarPunto .modo-b{min-height:34px;height:34px;padding:0 4px;gap:4px;font-size:13px}
+  #modoBarPunto .modo-ic{display:none}
+  body:has(#modoBarPunto) header .seg{display:none}
+  body:has(#modoBarPunto) #hdr-acciones{min-height:36px;padding-right:176px}
+  /* v210: en Proyectos caben los tres botones («Nuevo», «Respaldo», «Exportar») en una fila */
+  @media (max-width:420px){ #fab .btn{padding-left:9px;padding-right:9px} }
+  /* en Gabinete, el candado queda solo como icono para caber en la misma fila */
+  body:has(#modoBarPunto) #btn-bloqueo-gabinete{font-size:0;width:34px;height:34px;padding:0}
+  body:has(#modoBarPunto) #btn-bloqueo-gabinete::before{content:attr(data-ic);font-size:16px}
+  .hoja.sobre-dock .hoja-cab{padding-bottom:6px;gap:6px}
+  .hoja.sobre-dock .hoja-cab b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media (max-width:420px){ .hoja.sobre-dock .hoja-cab button{width:38px;height:38px;min-width:38px;min-height:38px;flex:0 0 38px;padding:6px} .hoja.sobre-dock .hoja-cab b{font-size:16px} }
+  /* v210: mientras se aprieta la barra (lupa) la ficha sube su borde inferior; si no, tapa la parte de
+     arriba del icono agrandado. El contenido no se mueve: la ficha está anclada arriba. */
+  body.lupa-activa .hoja.sobre-dock{bottom:calc(92px + env(safe-area-inset-bottom))}
   /* PC y tablet: la barra muestra TODOS los iconos con su nombre, en las filas que hagan falta, y el
      fondo es la propia barra, así que siempre los cubre. Sin carrusel ni lupa. La ficha usa el ancho
      (hasta 1200 px) en varias columnas. */
@@ -541,6 +554,16 @@
   .cam-fab{position:absolute;right:12px;top:112px;z-index:500;width:58px;height:58px;border-radius:50%;border:none;background:var(--surface);color:var(--verde);box-shadow:0 6px 18px -6px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
   .cam-fab svg{width:30px;height:30px}
   .cam-fab:active{transform:scale(.94)}
+  /* v210: componentes dentro de la ficha de la roca */
+  .comp-en-roca:not(:empty){margin-top:14px;padding-top:10px;border-top:2px solid var(--bd)}
+  .comp-en-roca h4{margin:0 0 8px;font-size:15px}
+  .comp-en-roca details{border:1px solid var(--bd);border-radius:10px;margin-bottom:8px;padding:0 8px}
+  .comp-en-roca summary{cursor:pointer;font-weight:600;padding:11px 2px}
+  .comp-en-roca .comp-mas{width:100%}
+  .comp-en-roca .fld:has([name="ID_LITOLOGIA"]){display:none}
+  /* v210: en el mapa del proyecto va abajo a la derecha (arriba están capas y Libreta), al alcance del pulgar */
+  .mapcard .cam-fab{top:auto;bottom:44px;width:66px;height:66px}
+  .mapcard .cam-fab svg{width:34px;height:34px}
   /* panel lateral de capas (2026-11-08) */
   .capas-btn a{display:flex!important;align-items:center;justify-content:center;width:46px!important;height:46px!important;position:relative;color:#333}
   .capas-btn svg{width:27px;height:27px}
@@ -651,6 +674,9 @@
   .notasym{background:none;border:none}
   .ptlabel{background:rgba(20,30,22,.72);color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:600;padding:1px 5px;box-shadow:none;white-space:nowrap}
   .ptlabel:before{display:none!important}
+  .fm-modos{display:flex;gap:6px;margin:8px 0}
+  .fm-modos button{flex:1;min-height:44px;border:1px solid var(--bd);border-radius:10px;background:var(--surface);color:var(--txt);font:inherit;font-weight:600;cursor:pointer}
+  .fm-modos button[aria-pressed="true"]{background:var(--verde);border-color:var(--verde);color:#fff}
   .fpin img{width:44px;height:44px;object-fit:cover;border:2px solid #fff;border-radius:8px;box-shadow:0 1px 5px rgba(0,0,0,.55);cursor:pointer}
   .fmbread{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px;margin-bottom:8px}
   .fmbread a{color:var(--azul);cursor:pointer}
@@ -734,7 +760,6 @@
   header .btn.sec:active{background:rgba(255,255,255,.28)}
   #btnBack{width:38px;height:38px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
   #btnBack svg{width:20px;height:20px;display:block;margin-left:-2px}
-  .hdr-mas{width:36px;height:36px;border-radius:50%}
   /* Mapa | Libreta: control segmentado */
   .modtoggle{gap:0;padding:3px;margin-bottom:10px;border-radius:13px;background:var(--riel)}
   .modo-b{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:6px 10px;
@@ -793,7 +818,7 @@
   .pt-nombre{margin:6px 0 2px;font-size:clamp(40px,13vw,64px);font-weight:800;letter-spacing:-.02em;line-height:1;text-shadow:0 3px 18px rgba(0,0,0,.35)}
   .pt-nombre i{font-style:normal;color:#f3d39a}
   .pt-lema{font-size:15px;font-weight:500;opacity:.92}
-  .pt-ver{display:inline-block;margin-top:10px;padding:3px 11px;border-radius:20px;font-size:11.5px;font-weight:700;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22)}
+  .pt-ver{display:inline-block;margin-top:10px;padding:5px 14px;border-radius:20px;font-size:13px;font-weight:800;letter-spacing:.06em;background:#ffd54a;color:#2b2100;border:1px solid #ffe9a0}
   .pt-dato{position:relative;z-index:2;max-width:420px;margin:18px auto 0;padding:10px 14px;border-radius:14px;font-size:13.5px;line-height:1.4;text-align:left;
     background:rgba(8,26,19,.42);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:ptEntra .7s .5s ease-out backwards}
   .pt-dato b{display:block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#f3d39a;margin-bottom:2px}
@@ -900,7 +925,7 @@
     'Mantén apretado «Punto» en el mapa para crear el punto con tu GPS.',
     'El botón de capas del mapa trae las cartas geológicas, tus mapas y «Qué mostrar».',
     'Antes de salir a terreno, baja la zona en Capas → Mapas offline: el mapa sigue funcionando sin señal.',
-    'En el menú ⋮ → «Archivar o cargar el día» guardas un respaldo de todo lo capturado.',
+    'En Proyectos, con el botón «💾 Respaldo», guardas un respaldo de todo lo capturado.',
     'Desde Exportar sale tu trabajo en CSV, KMZ, GeoPackage, GDB de Esri o PDF.',
     'En la Vista 3D puedes dibujar líneas de control directamente sobre el relieve.',
     'En la libreta, los puntos se agrupan por día y cada día se pliega con un toque.',
@@ -933,11 +958,6 @@
     </label>
   </div>
   <button id="btn-bloqueo-gabinete" class="btn sec mini" style="display:none" onclick="toggleBloqueoGabinete()"></button>
-  <button class="btn sec mini hdr-mas" id="btnHdrMas" type="button" aria-haspopup="menu" aria-expanded="false" title="Más opciones" onclick="menuHeader()">⋮</button>
-  <div class="hdr-menu" id="hdrMenu" role="menu">
-    <button type="button" role="menuitem" onclick="menuHeader(false);openBackupModal()">💾 Archivar o cargar el día</button>
-    <button type="button" role="menuitem" onclick="menuHeader(false);document.getElementById('kmz-file-input').click()">📂 Cargar geometrías (KMZ, KML, shapefile)</button>
-  </div>
   <!-- El id se conserva: lo nombra READONLY_EXENTOS, que exime este control del barrido de
        updateFormReadonly(). Renombrarlo lo dejaria deshabilitado al bloquear Gabinete. -->
   <input type="file" id="kmz-file-input" accept=".kmz,.kml,.zip,.shp,.shx,.dbf,.prj" multiple style="display:none;">
@@ -7688,8 +7708,16 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v209';   // se muestra en Proyectos; subir junto con el cache del SW
-{ const pv=document.getElementById('portadaVer'); if(pv) pv.textContent=APP_VER; }   // la portada muestra la versión
+const APP_VER = 'v210';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
+// v210: al usuario se le dice «Versión de prueba»; el número es solo para el equipo y se ve con
+// 5 toques seguidos sobre ese texto en Proyectos (también va en el asunto del correo de comentarios).
+const TXT_PRUEBA='VERSIÓN DE PRUEBA';
+{ const pv=document.getElementById('portadaVer'); if(pv) pv.textContent=TXT_PRUEBA; }
+{ let n=0, t=0; document.getElementById('ctx')?.addEventListener('click',e=>{
+    if(!e.currentTarget.textContent.startsWith(TXT_PRUEBA)) return;
+    const ahora=Date.now(); n=ahora-t<1500?n+1:1; t=ahora;
+    if(n>=5){ n=0; toast('GeoNotas '+APP_VER); }
+  }); }
 // ============================ Utilidades ============================
 const $ = s => document.querySelector(s);
 const el = (t,a={},...c)=>{const e=document.createElement(t);for(const k in a){if(k==='class')e.className=a[k];else if(k==='html')e.innerHTML=a[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),a[k]);else e.setAttribute(k,a[k]);}c.flat().forEach(x=>e.append(x&&x.nodeType?x:document.createTextNode(x==null?'':x)));return e;};
@@ -7756,7 +7784,7 @@ const HIJAS = [
   // fósil, componente tufítico, subordinado o composición mineralógica, 0..N por litología.
   // v173 (corrección del usuario): cuelga directo de TBL_LITOLOGIA, como la alteración; cualquier litología.
   // v197 (diagrama del usuario): LITO_COMPONENTES_CLASTOS, solo de litologías sedimentarias o piroclásticas.
-  {store:'litocomp', titulo:'Componentes', clase:'', rama:'SED_O_PIRO', siempre:true},   // v169: siempre a la vista
+  {store:'litocomp', titulo:'Componentes', clase:'', rama:'SED_O_PIRO', siempre:true, enRoca:true},   // v210: se describen DENTRO de la ficha de la roca
   // v160: alteración de una litología (CDC TBL_AF_ALTERACION), 0..N por litología. rama
   // TBL_LITOLOGIA = cualquier litología: el panel aparece cuando el punto tiene alguna.
   {store:'alteracion', titulo:'Alteración', clase:'', rama:'TBL_LITOLOGIA', siempre:true},
@@ -8480,17 +8508,6 @@ function storeLineaActivo() {
   }
   return LINE_STORE;
 }
-
-// Menú ⋮ del header (v157): archivar/cargar el día y cargar geometrías, que antes ocupaban su
-// propia fila en el teléfono. Se cierra al elegir, al tocar fuera o con Escape.
-function menuHeader(abrir) {
-  const m = document.getElementById('hdrMenu'), b = document.getElementById('btnHdrMas');
-  if (!m) return;
-  const on = abrir == null ? !m.classList.contains('on') : !!abrir;
-  m.classList.toggle('on', on); if (b) b.setAttribute('aria-expanded', String(on));
-}
-document.addEventListener('click', e => { if (!e.target.closest('#hdrMenu,#btnHdrMas')) menuHeader(false); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') menuHeader(false); });
 
 function toggleColeccion(nuevoValor) {
   const radio = document.querySelector(`input[name="coleccion-toggle"][value="${nuevoValor}"]`);
@@ -11123,6 +11140,7 @@ function capasPintar(){
       el('span',{style:'font-size:20px'},'🗺️'),el('span',{style:'flex:1'},'Cartas Geológicas SERNAGEOMIN',el('small',{},'Catálogo: ver y descargar para terreno')),
       el('span',{style:'color:var(--muted);font-size:18px'},'›')));
     acc('🖼️','Mis mapas','GeoTIFF y KMZ propios',mpAbrir,!!mpActivoId);
+    acc('📂','Cargar geometrías','KMZ, KML o shapefile al proyecto',()=>document.getElementById('kmz-file-input').click());
   }
   acc('📦','Mapas offline','Bajar la imagen de una zona para usar sin señal',zonasPanel);
   acc('ⓘ','Simbología de los puntos','Qué significa cada símbolo',legendaSimbologia);
@@ -15402,12 +15420,6 @@ function medirHeader(){
     document.documentElement.style.setProperty('--headh', Math.max(0,tarjeta.getBoundingClientRect().top+scrollY)+'px');
     return;
   }
-  // Vista de un punto: el mapa fijo (.pv) empieza bajo la barra Mapa · Libreta · Muestras.
-  const barra=document.getElementById('modoBarPunto');
-  if(barra&&document.querySelector('.pv')){
-    document.documentElement.style.setProperty('--headh', Math.max(0,barra.getBoundingClientRect().bottom+scrollY+4)+'px');
-    return;
-  }
   const h=document.querySelector('header');
   if(h) document.documentElement.style.setProperty('--headh', h.offsetHeight+'px');
 }
@@ -15541,7 +15553,7 @@ window.addEventListener('resize', ()=>{ ajustarCortina(); });
 // -------- Home: proyectos --------
 async function renderHome(app){
   $('#btnBack').style.display='none';
-  $('#ttl').textContent='Proyectos'; $('#ctx').textContent='Captura de geología básica · '+APP_VER;
+  $('#ttl').textContent='Proyectos'; $('#ctx').textContent=TXT_PRUEBA+' · Captura de geología básica';
   const ps=await all('proyecto');
   const card=el('div',{class:'card'});
   card.append(el('h2',{},'Proyectos ('+ps.length+')'));
@@ -15555,6 +15567,7 @@ async function renderHome(app){
   app.append(card);
   app.append(creditos());
   $('#fab').append(el('button',{class:'btn',onclick:()=>editorProyecto()},'+ Nuevo proyecto'),
+    el('button',{class:'btn sec',onclick:()=>openBackupModal(),title:'Archivar o cargar el día'},'💾 Respaldo'),
     el('button',{class:'btn sec',onclick:()=>exportMenu()},'⇩ Exportar'));
 }
 
@@ -16191,7 +16204,7 @@ function catalogoIconos(){
   const out=[];
   for(const h of HIJAS){
     if(h.store==='litologia'){ out.push({clave:'lito:*',titulo:'Litología'}); tiposRoca().forEach(t=>out.push({clave:'lito:'+t,titulo:t})); }
-    else out.push({clave:h.store,titulo:h.titulo});
+    else if(!h.enRoca) out.push({clave:h.store,titulo:h.titulo});
   }
   out.push({clave:'fotomapa',titulo:'Foto-mapa'});
   return out;
@@ -16213,6 +16226,8 @@ function itemsDock(ctx){
       continue;
     }
     const n=conteo[h.store]||0;
+    // v210: los componentes van dentro de la ficha de su roca; el icono queda solo para los sueltos
+    if(h.enRoca && !ctx.sueltos) continue;
     // clastos / fragmentos: solo con una litología de su rama en el punto (o fichas ya hechas)
     // v169: componentes y alteración (siempre) se ven aunque el punto aún no tenga litología: la
     // hoja avisa que primero hay que describir una
@@ -16300,7 +16315,9 @@ async function refrescarDock(){
   curPunto._nlito=litos.length;
   const nFracturas=(await fracturasDelPunto(curPunto.id)).length;
   if(tok!==pv.tokDock) return;
-  pv.items=itemsDock({hijas:HIJAS,tiposRoca:tiposRoca(),litos,conteo,nFracturas,ocultos:iconosOcultos()});
+  const sueltos=componentesSueltos(await childrenOf('litocomp',curPunto.id),litos).length;
+  if(tok!==pv.tokDock) return;
+  pv.items=itemsDock({hijas:HIJAS,tiposRoca:tiposRoca(),litos,conteo,nFracturas,ocultos:iconosOcultos(), sueltos});
   const sl=dock.scrollLeft;
   dock.innerHTML='';
   for(const it of pv.items) dock.append(botonIcono(it,()=>abrirHoja(it.clave)));
@@ -16335,6 +16352,7 @@ const LUPA_RADIO=100;
 // maneja armarLupa); el resto del tiempo todos los iconos quedan en su tamaño normal (k=0).
 function lupaDock(dock, x){
   const r=dock.getBoundingClientRect(), cx=x==null?r.left+r.width/2:x, activa=!!dock._lupa&&!matchMedia('(min-width:760px)').matches;
+  document.body.classList.toggle('lupa-activa',activa);
   for(const b of dock.children){
     const q=b.getBoundingClientRect(), t=activa?Math.max(0,1-Math.abs(q.left+q.width/2-cx)/LUPA_RADIO):0, k=t*t*(3-2*t);
     b.style.setProperty('--k',k.toFixed(3));
@@ -16415,12 +16433,12 @@ const AYUDA_MODULOS={
     ['Qué es','Rocas y depósitos formados por acumulación de partículas, precipitación química o actividad orgánica.'],
     ['Cómo se llena','Indica si es roca o depósito y el subtipo (siliciclástico, volcanosedimentario, carbonato, salino, fosfato, silíceo, orgánico, mixto). En las clásticas se describe granulometría de clastos y matriz, selección, fábrica, composición y cemento; en las no clásticas, aloquímicos, textura de Dunham y mineralogía.'],
     ['Depósitos','Si es depósito aparecen contexto, geometría, arreglo de estratos, gradación, límites, ambiente, proceso y facies sedimentaria.'],
-    ['Relaciones','Los clastos y fósiles se describen uno a uno en «Componentes».']]},
+    ['Relaciones','Los clastos y fósiles se describen uno a uno en la sección «Componentes», al final de esta ficha.']]},
   'lito:Volcánica':{t:'Litología volcánica',s:[
     ['Qué es','Lavas y rocas o depósitos piroclásticos.'],
     ['Lavas','Fenocristales (especie y proporción), masa fundamental y cristalinidad.'],
     ['Piroclásticas','Indica si es roca o depósito; soldadura, grado de consolidación y matriz. Para depósitos se agregan tipo de depósito volcánico, posición respecto del centro eruptivo, tipo de erupción y de centro de emisión, geometría, gradación y límites.'],
-    ['Relaciones','Los fragmentos líticos, cristaloclastos y fragmentos vítreos se describen en «Componentes».']]},
+    ['Relaciones','Los fragmentos líticos, cristaloclastos y fragmentos vítreos se describen en la sección «Componentes», al final de esta ficha.']]},
   'lito:Intrusiva':{t:'Litología intrusiva',s:[
     ['Qué es','Rocas ígneas cristalizadas en profundidad: plutones, stocks, filones, diques y mantos.'],
     ['Cómo se llena','Tipo de cuerpo intrusivo, cristalinidad, granulometría, índice de color, porcentaje de fenocristales y de minerales opacos, y la composición mineral (principal y detalle).']]},
@@ -16744,7 +16762,8 @@ async function renderPunto(app){
   const conts=await childrenOf('contacto',curPunto.id);
   bloquesContacto.clear();
   for(const h of HIJAS){
-    const items=await childrenOf(h.store,curPunto.id);
+    let items=await childrenOf(h.store,curPunto.id);
+    if(h.enRoca){ items=componentesSueltos(items,litos); if(!items.length) continue; }
     if(h.store==='litologia')curPunto._nlito=items.length;
     // clastos / fragmentos (v152): solo con una litología de su rama en el punto (o fichas ya hechas)
     const litosRama=h.rama?litos.filter(L=>familiaAplica(h.rama,L)):litos;
@@ -16970,8 +16989,52 @@ function bloqueHijo(h,reg,i,litos,conts,fracs){
     };
     // guardar al vuelo (blur)
     f.node.addEventListener('change',()=>b._save());
+    if(h.store==='litologia'){
+      const comp=seccionComponentes(reg,i,conts); b.append(comp.node);
+      // si cambia el tipo de roca, la sección aparece o desaparece (después de guardar)
+      f.node.addEventListener('change',()=>setTimeout(comp.revisar,200));
+    }
   }
   return b;
+}
+
+// ---- Componentes dentro de la roca (v210) ----
+// Siguen en su tabla (LITO_COMPONENTES_CLASTOS, store 'litocomp'); en la libreta se describen en
+// la ficha de su roca, así que ID_LITOLOGIA no se pregunta. Solo sedimentarias y piroclásticas.
+const compAbiertos=new Set();
+function componentesSueltos(comps,litos){
+  return comps.filter(c=>!litos.some(L=>L.id===c.ID_LITOLOGIA&&familiaAplica('SED_O_PIRO',L)));
+}
+function seccionComponentes(L,nLito,conts){
+  const node=el('div',{class:'comp-en-roca'});
+  const h=Object.assign({},HIJAS.find(x=>x.store==='litocomp'),{titulo:'Componente'});
+  let admite=null, tok=0;
+  const pintar=async()=>{
+    const t=++tok, comps=(await childrenOf('litocomp',L._parent)).filter(c=>c.ID_LITOLOGIA===L.id);
+    if(t!==tok) return;
+    admite=familiaAplica('SED_O_PIRO',L);
+    node.innerHTML='';
+    if(!admite&&!comps.length) return;
+    node.append(el('h4',{},'Componentes'+(comps.length?' ('+comps.length+')':'')));
+    if(!admite) node.append(el('div',{class:'nota'},'Este tipo de roca no admite componentes: revisa o elimina los que quedaron.'));
+    comps.forEach((c,i)=>{
+      const sum=el('summary',{},etiquetaRegistro(h,c,i));
+      const det=el('details',{},sum,bloqueHijo(h,c,i,[Object.assign({},L,{_nLito:nLito+1})],conts));
+      det.open=compAbiertos.has(c.id);
+      det.addEventListener('toggle',()=>{ if(det.open) compAbiertos.add(c.id); else compAbiertos.delete(c.id); });
+      det.addEventListener('change',()=>setTimeout(()=>{ sum.textContent=etiquetaRegistro(h,c,i); },100));
+      node.append(det);
+    });
+    if(admite) node.append(el('button',{type:'button',class:'btn sec mini comp-mas',onclick:async()=>{
+      if(bloqueoGabineteActivo())return;
+      const nuevo=await crearHijo(h,[L],{ID_LITOLOGIA:L.id});
+      compAbiertos.add(nuevo.id); await pintar(); refrescarDock();
+      node.querySelector('details:last-of-type')?.scrollIntoView({behavior:'smooth',block:'start'});
+    }},'+ Agregar componente'));
+    updateFormReadonly();
+  };
+  pintar();
+  return {node, revisar:()=>{ if(familiaAplica('SED_O_PIRO',L)!==admite) pintar(); }};
 }
 
 // -------- Foto --------
@@ -17365,7 +17428,7 @@ async function editorFotomapa(node){
     },'blue'));
     card.append(el('div',{class:'muted'},'Foto amplia para el 1er nivel (afloramiento). Luego tocas sobre ella para agregar detalles.'));
   } else {
-    card.append(el('div',{class:'muted'},'Toca la foto para colocar un detalle · toca un pin para entrar (más escala).'));
+    card.append(barraFotomapa(node));
     card.append(el('div',{id:'fmap',class:'mapbox'}));
     card.append(el('div',{class:'btnbar'},
       el('button',{class:'btn sec mini',onclick:()=>verFotoCompleta(node._base)},'🔍 Ver foto completa'),
@@ -17381,31 +17444,120 @@ async function editorFotomapa(node){
 async function initFotomapaMap(node){
   if(fmap){try{fmap.remove();}catch(e){}fmap=null;}
   const w=node._w||1000, h=node._h||750, bounds=[[0,0],[h,w]];
-  fmap=L.map('fmap',{crs:L.CRS.Simple,minZoom:-5,maxZoom:5,zoomControl:true,attributionControl:false});
+  fmap=L.map('fmap',{crs:L.CRS.Simple,zoomSnap:0.05,minZoom:-5,maxZoom:5,zoomControl:true,attributionControl:false});
   L.imageOverlay(node._base,bounds).addTo(fmap);
   fmap.fitBounds(bounds);
   for(const hijo of await fotomapaHijos(node.id)) addFotoPin(node,hijo);
-  fmap.on('click',async e=>{
+  fmModo='detalle'; fmTrazo=null; fmCapa=L.layerGroup().addTo(fmap); pintarDibujosFoto(node);
+  fmap.on('click',e=>{
     const x=e.latlng.lng, y=e.latlng.lat; if(x<0||y<0||x>w||y>h)return;
-    // Este se dispara al TOCAR un punto del mapa, no desde un boton, asi que no hay donde
-    // poner el par camara/galeria. Se deja capture: el detalle se fotografia en el momento,
-    // parado frente al afloramiento. Para usar una foto ya tomada esta el nivel base.
-    const inp=el('input',{type:'file',accept:'image/*'});
-    inp.setAttribute('capture','environment');
-    inp.onchange=async ev=>{const f=ev.target.files[0];if(!f)return;
-      const im=await cargarImagen(f,1500,.82), th=await cargarImagen(f,110,.7);
-      const hijo={id:uid(),_parent:node.id,_punto:node._punto,_base:im.dataUrl,_w:im.w,_h:im.h,_thumb:th.dataUrl,x,y,TITULO:''};
-      await put('fotomapa',hijo); addFotoPin(node,hijo); toast('Detalle agregado');
-    };
-    inp.click();
+    if(bloqueoGabineteActivo())return;
+    const xy=[Math.round(x),Math.round(y)];
+    if(fmModo==='linea'){ fmTrazo.push(xy); pintarDibujosFoto(node); return; }
+    if(fmModo==='punto'){
+      const d={id:uid(),tipo:'punto',xy:[xy],datos:{}};
+      formPuntoFoto(node,d,true); return; }
+    elegirFotoDetalle(node,x,y);
   });
   setTimeout(()=>fmap.invalidateSize(),140);
+}
+// ---- Detalles y dibujos sobre la foto (v210) ----
+// Como el «image basemap» de StraboField: la foto es un plano cartesiano (píxeles, origen abajo a la
+// izquierda). Puntos y líneas se guardan en el nodo del foto-mapa (node._dibujos), NO en las capas
+// geográficas: no tienen latitud/longitud. La línea lleva la misma ficha que una línea de control.
+let fmModo='detalle', fmTrazo=null, fmCapa=null;
+function barraFotomapa(node){
+  const box=el('div',{class:'fm-barra'});
+  const ayuda=el('div',{class:'muted'}), acc=el('div',{class:'btnbar'});
+  const modos=[['detalle','📷 Detalle','Toca la foto donde está el detalle: podrás tomarle una foto.'],
+    ['punto','● Punto','Toca la foto para marcar un punto.'],
+    ['linea','〰 Línea','Toca la foto vértice por vértice y termina con «✓ Terminar línea».']];
+  const seg=el('div',{class:'fm-modos',role:'group','aria-label':'Qué hacer al tocar la foto'});
+  const fijar=m=>{
+    fmModo=m; fmTrazo=m==='linea'?[]:null;
+    for(const b of seg.children) b.setAttribute('aria-pressed',String(b.dataset.m===m));
+    ayuda.textContent=modos.find(x=>x[0]===m)[2];
+    acc.innerHTML='';
+    if(m==='linea') acc.append(
+      el('button',{type:'button',class:'btn mini fm-fin',onclick:()=>{
+        if(!fmTrazo||fmTrazo.length<2){ toast('Marca al menos 2 vértices'); return; }
+        formLineaFoto(node,{id:uid(),tipo:'linea',xy:fmTrazo.slice(),datos:{}},true,()=>fijar('linea'));
+      }},'✓ Terminar línea'),
+      el('button',{type:'button',class:'btn sec mini',onclick:()=>{ fmTrazo.pop(); pintarDibujosFoto(node); }},'↶ Quitar vértice'));
+    pintarDibujosFoto(node);
+  };
+  for(const [m,txt] of modos) seg.append(el('button',{type:'button','data-m':m,onclick:()=>fijar(m)},txt));
+  box.append(seg,ayuda,acc);
+  setTimeout(()=>fijar('detalle'),0);
+  return box;
+}
+async function agregarDetalleFoto(node,x,y,file){
+  const im=await cargarImagen(file,1500,.82), th=await cargarImagen(file,110,.7);
+  const hijo={id:uid(),_parent:node.id,_punto:node._punto,_base:im.dataUrl,_w:im.w,_h:im.h,_thumb:th.dataUrl,x,y,TITULO:''};
+  await put('fotomapa',hijo); if(fmap&&curFM&&curFM.id===node.id) addFotoPin(node,hijo); toast('Detalle agregado');
+}
+// Cámara o galería: cada botón abre su selector dentro de su propio toque.
+function elegirFotoDetalle(node,x,y){
+  const ov=el('div',{class:'fmov',onclick:e=>{if(e.target===ov)ov.remove();}});
+  const tomar=file=>agregarDetalleFoto(node,x,y,file);
+  const bar=entradasFoto(async f=>{ ov.remove(); await tomar(f); },'blue',['📷 Abrir cámara','🖼️ Elegir foto']);
+  ov.append(el('div',{class:'card',style:'max-width:380px;width:92vw'},el('h2',{},'Foto del detalle'),bar,
+    el('button',{type:'button',class:'btn sec mini modal-close',onclick:()=>ov.remove()},'Cancelar')));
+  document.body.append(ov);
+}
+async function guardarDibujoFoto(node,d){
+  node._dibujos=(node._dibujos||[]).filter(x=>x.id!==d.id).concat([d]);
+  await put('fotomapa',node); pintarDibujosFoto(node);
+}
+async function borrarDibujoFoto(node,d){
+  node._dibujos=(node._dibujos||[]).filter(x=>x.id!==d.id);
+  await put('fotomapa',node); pintarDibujosFoto(node);
+}
+const nombrePuntoFoto=(node,d)=>d.datos.NOMBRE||'P'+((node._dibujos||[]).filter(x=>x.tipo==='punto').findIndex(x=>x.id===d.id)+1);
+function formPuntoFoto(node,d,nuevo){
+  const ov=el('div',{class:'fmov',onclick:e=>{if(e.target===ov)ov.remove();}});
+  const n=(node._dibujos||[]).filter(x=>x.tipo==='punto').length;
+  const nom=el('input',{type:'text',name:'NOMBRE',value:d.datos.NOMBRE||(nuevo?'P'+(n+1):'')});
+  const desc=el('textarea',{name:'DESCRIPCION',rows:'3'}); desc.value=d.datos.DESCRIPCION||'';
+  const bar=el('div',{class:'btnbar'},
+    el('button',{class:'btn',onclick:async()=>{if(bloqueoGabineteActivo())return; d.datos={NOMBRE:nom.value.trim(),DESCRIPCION:desc.value.trim()}; ov.remove(); await guardarDibujoFoto(node,d);}},'Guardar'),
+    nuevo?null:el('button',{class:'btn del',onclick:async()=>{if(bloqueoGabineteActivo())return; if(confirm('¿Eliminar este punto?')){ov.remove(); await borrarDibujoFoto(node,d);}}},'Eliminar'),
+    el('button',{class:'btn sec modal-close',onclick:()=>ov.remove()},'Cancelar'));
+  ov.append(el('div',{class:'card',style:'max-width:420px;width:92vw'},el('h2',{},'● Punto en la foto'),
+    el('div',{class:'fld'},el('label',{},'Nombre'),nom), el('div',{class:'fld'},el('label',{},'Descripción'),desc),
+    el('div',{class:'muted'},'Posición en la foto: x '+d.xy[0][0]+', y '+d.xy[0][1]+' px'),bar));
+  document.body.append(ov);
+}
+function formLineaFoto(node,d,nuevo,alGuardar){
+  const datos=Object.assign({},d.datos);
+  formLinea(datos, async()=>{ if(bloqueoGabineteActivo())return; d.datos=datos; await guardarDibujoFoto(node,d); if(alGuardar) alGuardar(); },
+    nuevo?null:async()=>{ if(bloqueoGabineteActivo())return; await borrarDibujoFoto(node,d); },
+    {sinVertices:true, nota:'Línea sobre la foto · '+d.xy.length+' vértices (coordenadas en píxeles)'});
+}
+function pintarDibujosFoto(node){
+  if(!fmCapa) return;
+  fmCapa.clearLayers();
+  const ll=p=>[p[1],p[0]], dibujando=fmModo!=='detalle';
+  for(const d of node._dibujos||[]){
+    if(d.tipo==='linea'){
+      const linea=L.polyline(d.xy.map(ll),{color:'#ffd400',weight:4,interactive:!dibujando,bubblingMouseEvents:false}).addTo(fmCapa);
+      linea.on('click',()=>formLineaFoto(node,d,false));
+    } else {
+      const p=L.circleMarker(ll(d.xy[0]),{radius:9,color:'#fff',weight:2,fillColor:'#e65028',fillOpacity:1,interactive:!dibujando,bubblingMouseEvents:false}).addTo(fmCapa);
+      p.bindTooltip(esc(nombrePuntoFoto(node,d)),{permanent:true,direction:'right',offset:[8,0]});
+      p.on('click',()=>formPuntoFoto(node,d,false));
+    }
+  }
+  if(fmTrazo&&fmTrazo.length){
+    L.polyline(fmTrazo.map(ll),{color:'#00e5ff',weight:3,dashArray:'6 4',interactive:false}).addTo(fmCapa);
+    for(const v of fmTrazo) L.circleMarker(ll(v),{radius:5,color:'#00e5ff',fillOpacity:1,interactive:false}).addTo(fmCapa);
+  }
 }
 function addFotoPin(node,hijo){
   const icon=L.divIcon({className:'fpin',html:'<img src="'+esc(hijo._thumb||hijo._base)+'">',iconSize:[44,44],iconAnchor:[22,22]});
   const m=L.marker([hijo.y,hijo.x],{icon,draggable:true}).addTo(fmap);
   m.on('dragend',async()=>{const ll=m.getLatLng();hijo.x=ll.lng;hijo.y=ll.lat;await put('fotomapa',hijo);});
-  m.on('click',()=>editorFotomapa(hijo));   // entrar al detalle (cambio de escala)
+  m.on('click',()=>{ if(fmModo==='detalle') editorFotomapa(hijo); });   // entrar al detalle (cambio de escala)
 }
 // ---- Visor de fotos a pantalla completa (v180) ----
 // Pedido: «falta poder ver las fotos en tamaño completo una vez capturada». Antes la foto solo se
@@ -17858,7 +18010,10 @@ async function renderMapa(app){
   // v189: sin la fila de pestañas Mapa | Libreta: la reemplaza el botón «Libreta» que flota sobre el mapa.
   const card=el('div',{class:'card mapcard'});
   card.append(el('div',{id:'projmap',class:'mapbig'}));
-  // v184: sin 📷 de foto rápida sobre el mapa del proyecto (pedido del usuario); la foto se toma desde el punto.
+  // v210: vuelve el 📷 de foto rápida (salió en v184; el usuario la pide para sacar fotos desde la
+  // camioneta): crea un punto nuevo en la posición GPS. Para sumar fotos a un punto, el 📷 de su hoja.
+  card.append(el('button',{type:'button',class:'cam-fab',title:'Foto rápida: punto nuevo con GPS',
+    'aria-label':'Foto rápida: crea un punto nuevo con la foto y el GPS',onclick:fotoRapida,html:iconoDe('foto')}));
   app.append(card);
   const puntos=await childrenOf(storeActivo(),curProyecto.id);
   const conC=puntos.filter(p=>!isNaN(parseFloat(p['LAT_DECIMAL']))&&!isNaN(parseFloat(p['LONG_DECIMAL'])));
@@ -18670,7 +18825,7 @@ function formLinea(linea,onSave,onDelete,opts){
   box.append(el('h2',{},'✏️ Línea de control'));
   const f=formulario('linea', linea, {puntos:_puntosMapa});
   box.append(f.node);
-  box.append(el('div',{class:'muted',style:'font-size:11px'},(linea.geom||[]).length+' vértices'));
+  box.append(el('div',{class:'muted',style:'font-size:11px'},opts.nota||(linea.geom||[]).length+' vértices'));
   const bar=el('div',{class:'btnbar'});
   bar.append(el('button',{class:'btn',onclick:()=>{Object.assign(linea,f.getData());ov.remove();onSave();}},'Guardar'));
   if((linea.geom||[]).length>1)bar.append(el('button',{class:'btn blue',onclick:()=>{cerrarSinGuardar();perfilAbrir(linea.geom,linea.ID_LINEA||linea.CLASE_LINEA||'Línea');}},'📈 Perfil'));
@@ -18793,6 +18948,12 @@ function compositaFotomapa(node){return new Promise(async res=>{ try{
     hijos.forEach((h,i)=>{const x=h.x, y=img.height-h.y;   // CRS.Simple: y invertido respecto al canvas
       c.beginPath();c.arc(x,y,rad,0,7);c.fillStyle='rgba(230,80,40,.9)';c.fill();c.lineWidth=2;c.strokeStyle='#fff';c.stroke();
       c.fillStyle='#fff';c.font='bold '+Math.round(rad*1.3)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(i+1),x,y);});
+    for(const d of node._dibujos||[]){   // v210: líneas y puntos dibujados sobre la foto
+      const q=d.xy.map(p=>[p[0],img.height-p[1]]);
+      if(d.tipo==='linea'){ c.beginPath(); q.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.strokeStyle='#ffd400'; c.lineWidth=rad*.35; c.stroke(); }
+      else { c.beginPath(); c.arc(q[0][0],q[0][1],rad*.55,0,7); c.fillStyle='#e65028'; c.fill(); c.lineWidth=2; c.strokeStyle='#fff'; c.stroke();
+        c.fillStyle='#fff'; c.font='bold '+Math.round(rad)+'px sans-serif'; c.textAlign='left'; c.textBaseline='middle'; c.fillText(nombrePuntoFoto(node,d),q[0][0]+rad*.8,q[0][1]); }
+    }
     res(cv.toDataURL('image/jpeg',.85));};
   img.onerror=()=>res(node._base); img.src=node._base;
   }catch(e){ console.warn('compositaFotomapa',e); res(node._base||null); } });}   // v182: sin el catch, un error dejaba el PDF colgado
@@ -19369,6 +19530,25 @@ function enriquecerFK(r,fks,store){
   return o;
 }
 
+// v210: puntos y líneas dibujados sobre fotos (coordenadas de imagen en píxeles, origen abajo-izquierda).
+// idsPuntos: Set o lista de los puntos que entran; null = todos. Devuelve null si no hay dibujos.
+async function csvDibujosFoto(idsPuntos){
+  const ids=idsPuntos?new Set(idsPuntos):null;
+  const extra=campos('linea').map(c=>c.nombre).filter(n=>n!=='ID_PROYECTO');
+  const cols=['id','ID_FOTOMAPA','FOTO_TITULO','PUNTO_CONTROL','TIPO','WKT_PX','ANCHO_PX','ALTO_PX','NOMBRE','DESCRIPCION'].concat(extra);
+  const codigo=new Map(); for(const st of ['punto','punto_gabinete']) for(const p of await all(st)) codigo.set(p.id,p.ID_PUNTO_CONTROL||p.id);
+  const lines=[cols.join(',')];
+  for(const f of await all('fotomapa')){
+    if(ids&&!ids.has(f._punto)) continue;
+    for(const d of f._dibujos||[]){
+      const wkt=d.tipo==='linea'?'LINESTRING('+d.xy.map(p=>p.join(' ')).join(', ')+')':'POINT('+d.xy[0].join(' ')+')';
+      const r=Object.assign({},d.datos,{id:d.id,ID_FOTOMAPA:f.id,FOTO_TITULO:f.TITULO||'',PUNTO_CONTROL:codigo.get(f._punto)||'',
+        TIPO:d.tipo,WKT_PX:wkt,ANCHO_PX:f._w,ALTO_PX:f._h});
+      lines.push(cols.map(c=>csvCell(r[c])).join(','));
+    }
+  }
+  return lines.length>1?lines.join('\r\n'):null;
+}
 async function exportCSV(proyectoId){
   stat('exportar_csv');
   const files=[];
@@ -19389,6 +19569,8 @@ async function exportCSV(proyectoId){
     }
     files.push({name:tbl+'.csv',data:new TextEncoder().encode('﻿'+lines.join('\r\n'))});
   }
+  const dib=await csvDibujosFoto(proyectoId?idsPuntos:null);
+  if(dib) files.push({name:'FOTO_DIBUJOS.csv',data:new TextEncoder().encode('﻿'+dib)});
   const nombre=proyectoId?'captura_terreno_CSV_'+nombreArchivoProyecto(await get('proyecto',proyectoId))+'.zip':'captura_terreno_CSV.zip';
   descargar(nombre, zipStore(files));
   toast('CSV exportado ('+files.length+' tablas)');
@@ -21422,6 +21604,8 @@ function actualizarUIColeccion() {
   const enGabinete = coleccionActiva() === 'gabinete';
   const btn = document.getElementById('btn-bloqueo-gabinete');
   if (btn) {
+    btn.dataset.ic = gabineteBloqueado() ? '🔓' : '🔒';
+    btn.setAttribute('aria-label', gabineteBloqueado() ? 'Desbloquear Gabinete' : 'Llevar a terreno (bloquear Gabinete)');
     btn.style.display = enGabinete ? '' : 'none';
     if (gabineteBloqueado()) {
       btn.textContent = '🔓 Desbloquear';

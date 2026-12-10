@@ -2680,7 +2680,7 @@ async function correr(){
       tipos.forEach(t => ok(cl.includes('lito:' + t), 'falta el icono de la roca ' + t));
       H.filter(h => h.store !== 'litologia' && !h.rama && !h.deFractura).forEach(h => ok(cl.includes(h.store), 'falta el icono de ' + h.store));
       ok(cl.includes('fotomapa'), 'falta el icono del foto-mapa');
-      H.filter(h => h.rama).forEach(h => ok(!!h.siempre === cl.includes(h.store), h.store + (h.siempre ? ' (siempre, v169) debe verse sin litología' : ' sin litología de su rama no debe aparecer')));
+      H.filter(h => h.rama).forEach(h => ok(!!(h.siempre && !h.enRoca) === cl.includes(h.store), h.store + ': icono equivocado sin litología (v210: componentes van dentro de la roca)'));
       ok(it.filter(i => i.clave.startsWith('lito:')).every(i => i.falta), 'sin litologías, los iconos de roca deben marcar que falta (oblig)');
       // ocultos sin datos: fuera de la barra
       it = w.itemsDock(Object.assign({}, base, {ocultos:['lito:Metamórfica', 'geomorf']}));
@@ -2696,7 +2696,7 @@ async function correr(){
       ok(!it.filter(i => i.clave.startsWith('lito:')).some(i => i.falta), 'con litologías ya no falta nada');
       // una ficha de rama con registros se ve aunque el punto ya no tenga la litología de la rama
       for (const h of H.filter(h => h.rama)) {
-        const c = w.itemsDock(Object.assign({}, base, {conteo:{[h.store]:1}})).find(i => i.clave === h.store);
+        const c = w.itemsDock(Object.assign({}, base, {conteo:{[h.store]:1}, sueltos:1})).find(i => i.clave === h.store);
         ok(c && c.n === 1, h.store + ' con fichas debe verse');
       }
       const genericos = w.catalogoIconos().filter(i => w.iconoDe(i.clave) === w.iconoDe('__sin_dibujo__')).map(i => i.clave);
@@ -2935,6 +2935,16 @@ async function correr(){
       return 'autonumeración FR-07 · ±6.4 m y UTM 19S · foto adjunta · ubicación a mano sin error en metros';
     });
 
+    await prueba('v210 el mapa del proyecto trae el 📷 de foto rápida', async () => {
+      const pr = {id:P+'cam-pr', NOMBRE_PROYECTO:'Cámara'};
+      await w.put('proyecto', pr);
+      try {
+        w.eval("nav({n:'mapa',id:'" + pr.id + "'})"); await new Promise(r => setTimeout(r, 700));
+        ok(w.document.querySelector('.mapcard .cam-fab[aria-label^="Foto rápida"]'), 'falta el 📷 sobre el mapa');
+      } finally { w.eval("nav({n:'home'})"); await new Promise(r => setTimeout(r, 300)); await w.del('proyecto', pr.id); w.eval('curProyecto = null'); }
+      return 'botón de foto rápida sobre el mapa';
+    });
+
     // ---- v172: KMZ con la ficha completa y fotos grandes ----
     await prueba('v172 KMZ: el globo trae la ficha completa del punto y las fotos a 960×720 como máximo', async () => {
       eq([w.tamKmz({w:1280, h:960}), w.tamKmz({w:960, h:1280}), w.tamKmz({w:400, h:300})],
@@ -2971,6 +2981,51 @@ async function correr(){
       ok(M2.tablas.TBL_MUESTREO.campos.find(c => c.nombre === 'ID_LITOLOGIA').obligatorio, 'v197: la muestra cuelga de la litología (ID_LITOLOGIA obligatoria)');
       ok(!M2.tablas.TBL_DATOS_ESTRUCTURALES.campos.find(c => c.nombre === 'ID_LITOLOGIA').obligatorio, 'v197: la medida cuelga del punto (ID_LITOLOGIA opcional)');
       return 'cuelga de LITO_SEDIMENTARIA y VOL_PIROCLASTICA; muestra bajo litología; medida bajo el punto';
+    });
+
+    await prueba('v210 componentes dentro de la ficha de la roca', async () => {
+      const pt = P+'comp-pt', L = {id:P+'comp-L', _parent:pt, TIPO_ROCA:'Sedimentaria'}, creados = [];
+      await w.put('litologia', L);
+      w.__smokePt = {id:pt}; w.eval('curPunto = window.__smokePt');
+      const h = w.eval('HIJAS').find(x => x.store === 'litologia');
+      const b = w.bloqueHijo(h, L, 0, [L], [], []); w.document.body.append(b);
+      const espera = () => new Promise(r => setTimeout(r, 400));
+      try {
+        await espera();
+        const btn = b.querySelector('.comp-en-roca .comp-mas');
+        ok(btn, 'falta «+ Agregar componente» en la roca sedimentaria');
+        btn.click(); await espera();
+        const comps = await w.childrenOf('litocomp', pt); creados.push(...comps.map(c => c.id));
+        eq(comps.map(c => c.ID_LITOLOGIA), [L.id], 'el componente no quedó ligado a su roca');
+        ok(b.querySelector('.comp-en-roca details [name="CLASE_COMPONENTE"]'), 'falta el formulario del componente dentro de la roca');
+        eq(w.componentesSueltos(comps, [L]).length, 0, 'un componente ligado no es suelto');
+        eq(w.componentesSueltos(comps, [{id:L.id, TIPO_ROCA:'Intrusiva'}]).length, 1, 'en una intrusiva queda suelto');
+      } finally { b.remove(); for (const id of creados) await w.del('litocomp', id); await w.del('litologia', L.id); w.eval('curPunto = null'); }
+      return 'se agrega y se describe en la ficha de la roca';
+    });
+
+    await prueba('v210 foto-mapa: puntos y líneas en coordenadas de la foto', async () => {
+      const n = {id:P+'fd-fm', _parent:null, _punto:P+'fd-pt', TITULO:'Dibujos', _w:800, _h:600};
+      await w.put('fotomapa', n);
+      try {
+        await w.guardarDibujoFoto(n, {id:'l1', tipo:'linea', xy:[[10,20],[300,400]], datos:{CLASE_LINEA:'Contacto'}});
+        await w.guardarDibujoFoto(n, {id:'p1', tipo:'punto', xy:[[50,60]], datos:{NOMBRE:'P1', DESCRIPCION:'veta'}});
+        eq((await w.get('fotomapa', n.id))._dibujos.map(d => d.tipo), ['linea','punto'], 'los dibujos no quedaron en el foto-mapa');
+        const csv = await w.csvDibujosFoto([n._punto]);
+        ok(csv.includes('LINESTRING(10 20, 300 400)') && csv.includes('POINT(50 60)'), 'WKT en píxeles: ' + csv);
+        eq((await w.all('linea')).filter(l => l.id === 'l1').length, 0, 'una línea de foto no debe entrar a las líneas del mapa');
+      } finally { await w.del('fotomapa', n.id); }
+      return 'línea y punto en píxeles, fuera de las capas geográficas';
+    });
+
+    await prueba('v210 al usuario se le muestra «Versión de prueba», sin número', async () => {
+      w.eval("nav({n:'home'})"); await new Promise(r => setTimeout(r, 500));
+      const d = w.document, ctx = d.getElementById('ctx');
+      ok(/^VERSIÓN DE PRUEBA/.test(ctx.textContent) && !/v\d/.test(ctx.textContent), 'subtítulo: ' + ctx.textContent);
+      const p = d.getElementById('portadaVer'); if (p) eq(p.textContent, 'VERSIÓN DE PRUEBA', 'portada');
+      for (let i = 0; i < 5; i++) ctx.click();
+      ok(d.getElementById('toast').textContent.includes(w.eval('APP_VER')), 'con 5 toques no aparece el número');
+      return '5 toques muestran el número';
     });
 
     // ---- v197: export a la GDB institucional (capas de afloramiento AF_*) ----
@@ -3183,7 +3238,7 @@ async function correr(){
     // ---- v169: lupa visible sobre el mapa, componentes/alteración siempre en la barra, martillo ----
     await prueba('v169 barra: icono agrandado con baldosa, componentes y alteración siempre, martillo en muestras', async () => {
       const cl = w.itemsDock({hijas:w.eval('HIJAS'), tiposRoca:w.tiposRoca(), litos:[], conteo:{}, ocultos:[]}).map(i => i.clave);
-      ok(cl.includes('litocomp') && cl.includes('alteracion'), 'sin litología faltan componentes o alteración en la barra: ' + cl.join(','));
+      ok(!cl.includes('litocomp') && cl.includes('alteracion'), 'v210: componentes sin icono propio, alteración sí: ' + cl.join(','));
       ok(!cl.includes('juego'), 'los juegos siguen dependiendo de una fractura');
       ok(/rotate\(-35/.test(w.iconoDe('muestreo')) && /<rect/.test(w.iconoDe('muestreo')), 'el icono de muestras no es el martillo');
       // la lupa pone baldosa solo al icono que crece
@@ -3198,6 +3253,16 @@ async function correr(){
         const sv = c => dock.querySelector('[data-clave="' + c + '"] svg').style;
         ok(sv('foto').background && /4px/.test(sv('foto').boxShadow), 'el icono bajo la lupa no lleva baldosa');
         eq(sv('punto').background, '', 'un icono lejos de la lupa no debe llevar baldosa');
+        // v210: con la lupa activa la ficha de la vista del punto deja espacio para el icono agrandado
+        const ficha = doc.createElement('div'); ficha.className = 'hoja sobre-dock'; doc.body.append(ficha);
+        try {
+          if (!w.matchMedia('(min-width:760px)').matches) {
+            const conLupa = parseFloat(w.getComputedStyle(ficha).bottom);
+            dock._lupa = false; w.lupaDock(dock);
+            const sinLupa = parseFloat(w.getComputedStyle(ficha).bottom);
+            ok(conLupa >= sinLupa + 20, 'la ficha tapa el icono agrandado: ' + sinLupa + ' → ' + conLupa);
+          }
+        } finally { ficha.remove(); }
       } finally { dock.remove(); }
       return 'baldosa en el icono que crece · componentes y alteración siempre · martillo';
     });
@@ -3651,14 +3716,14 @@ async function correr(){
       return 'modelo, formulario, lat/long ↔ UTM, rango, migración idempotente y espejo para la light';
     });
 
-    await prueba('v157 header: Terreno/Gabinete compacto y menú ⋮ con respaldo y carga de geometrías', async () => {
+    await prueba('v210 header sin menú ⋮: respaldo en Proyectos, geometrías en capas, Mapa/Libreta arriba en el punto', async () => {
       const doc = w.document;
       eq(doc.querySelectorAll('header .seg input[name="coleccion-toggle"]').length, 2, 'el interruptor perdió los radios de colección');
-      const items = [...doc.querySelectorAll('#hdrMenu button')].map(b => b.textContent);
-      ok(items.some(t => /Archivar/.test(t)) && items.some(t => /geometrías/.test(t)), 'el menú ⋮ no trae respaldo y geometrías: ' + items.join(' | '));
-      w.menuHeader(); ok(doc.getElementById('hdrMenu').classList.contains('on'), '⋮ no abrió el menú');
-      doc.body.click(); ok(!doc.getElementById('hdrMenu').classList.contains('on'), 'tocar fuera no cerró el menú');
-      return items.length + ' opciones en el menú';
+      ok(!doc.getElementById('btnHdrMas') && !doc.getElementById('hdrMenu'), 'sigue el menú ⋮');
+      ok([...doc.scripts].some(x => x.textContent.includes("acc('📂','Cargar geometrías'")), 'falta «Cargar geometrías» en capas');
+      w.eval("nav({n:'home'})"); await new Promise(r => setTimeout(r, 400));
+      ok([...doc.querySelectorAll('#fab button')].some(b => /Respaldo/.test(b.textContent)), 'falta «Respaldo» en Proyectos');
+      return 'respaldo en Proyectos · sin menú ⋮';
     });
 
     await prueba('No quedó basura ni se tocaron datos ajenos', async () => {
