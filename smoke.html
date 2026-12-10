@@ -3130,6 +3130,24 @@ async function correr(){
       return N + ' pasos';
     });
 
+    await prueba('v209 sensor: plano casi vertical con estría casi horizontal se promedia sin anularse', async () => {
+      const evt = ('ondeviceorientationabsolute' in w) ? 'deviceorientationabsolute' : 'deviceorientation';
+      w.eval('orientPermOK = true');   // sin gesto del usuario el navegador niega el permiso del sensor
+      const medida = w.medirEstructura('linea');
+      let i = 0;
+      const iv = setInterval(() => {   // ruido de ±1° a ambos lados de la horizontal y de la vertical
+        const s = (i++ % 2) ? 1 : -1;
+        w.dispatchEvent(new w.DeviceOrientationEvent(evt, {alpha: 90, beta: s, gamma: 90 + s, absolute: true}));
+      }, 40);
+      const r = await medida;
+      clearInterval(iv);
+      ok(r, 'no llegaron lecturas');
+      ok(r.manteo > 87, 'el plano debía salir casi vertical: manteo ' + r.manteo);
+      ok(r.plunge < 3, 'la estría debía salir casi horizontal: plunge ' + r.plunge);
+      ok(r.disp < 3, 'dispersión ' + r.disp);
+      return r.n + ' lecturas · manteo ' + r.manteo.toFixed(1) + ' · plunge ' + r.plunge.toFixed(1);
+    });
+
     // ---- v171: componentes piroclásticos en LITO_COMPONENTES_CLASTOS e icono «Litología» ----
     await prueba('v171 piroclástica: sus componentes van en LITO_COMPONENTES_CLASTOS; icono Litología', async () => {
       const M = w.eval('MODELO');

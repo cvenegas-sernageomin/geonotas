@@ -7688,7 +7688,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v208';   // se muestra en Proyectos; subir junto con el cache del SW
+const APP_VER = 'v209';   // se muestra en Proyectos; subir junto con el cache del SW
 { const pv=document.getElementById('portadaVer'); if(pv) pv.textContent=APP_VER; }   // la portada muestra la versión
 // ============================ Utilidades ============================
 const $ = s => document.querySelector(s);
@@ -15135,8 +15135,10 @@ async function medirEstructura(modo, onTick){   // modo: 'plano' | 'linea'
   const pDecl=declinacionActual().catch(()=>null);   // en paralelo con el muestreo
   return new Promise(res=>{
     const on=e=>{const ang=anglesFromEvent(e);if(!ang)return;const {n,L}=ejesMundo(ang.a,ang.b,ang.g);
-      normals.push(n[2]<0?[-n[0],-n[1],-n[2]]:n);
-      lines.push(L[2]>0?[-L[0],-L[1],-L[2]]:L);};
+      // Se promedian TAL COMO llegan y se orienta solo el promedio (planoDeNormal, lineaDeVector).
+      // Hasta v208 cada lectura se volteaba por separado: con una estría casi horizontal o un plano
+      // casi vertical el ruido cambiaba el signo, los vectores se anulaban y salía cualquier cosa.
+      normals.push(n); lines.push(L);};
     window.addEventListener(evt,on);
     const t0=Date.now(); let iv=null;
     if(onTick){iv=setInterval(()=>onTick(Math.max(0,Math.ceil((CLINO_MS-(Date.now()-t0))/1000))),250);}
