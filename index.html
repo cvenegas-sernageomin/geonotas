@@ -17,6 +17,7 @@
 <script src="vendor/jszip.js"></script>
 <script src="vendor/shp.js"></script>
 <script src="clasificacion.js"></script>
+<script src="tutorial_estructural.js"></script>
 <style>
   /* ---- Paleta: cálida, natural (geología), suave a la vista + modo oscuro auto ---- */
   :root{
@@ -431,14 +432,28 @@
   [data-c="met"]{color:var(--ic-met)} [data-c="tec"]{color:var(--ic-tec)} [data-c="ant"]{color:var(--ic-ant)}
   .hoja{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:820px;height:72vh;height:72dvh;max-height:calc(100dvh - var(--headh,90px) - 8px);z-index:60;background:var(--surface);border-radius:18px 18px 0 0;box-shadow:0 -10px 30px -12px rgba(0,0,0,.45);display:flex;flex-direction:column;animation:hojaSube .2s ease-out;transition:transform .15s}
   .hoja.alta{height:calc(100dvh - var(--headh,90px) - 8px)}
-  /* En la vista del punto la hoja se apoya SOBRE la barra de iconos (pedido del usuario: el flujo
-     estaba fragmentado; para pasar de Punto a Litología o a Fotos había que cerrar la hoja y volver
-     al mapa). La barra queda siempre a la vista y un toque cambia de ficha. */
-  .hoja.sobre-dock{bottom:calc(68px + env(safe-area-inset-bottom));border-radius:18px;
-    height:calc(72dvh - 68px);max-height:calc(100dvh - var(--headh,90px) - 76px - env(safe-area-inset-bottom));
-    box-shadow:0 -10px 30px -12px rgba(0,0,0,.45),0 6px 14px -8px rgba(0,0,0,.35)}
-  .hoja.sobre-dock.alta{height:calc(100dvh - var(--headh,90px) - 76px - env(safe-area-inset-bottom))}
+  /* En la vista del punto la ficha ocupa TODO el espacio entre el encabezado y la barra de iconos
+     (v208, pedido del usuario: sin mapa de fondo). La barra queda a la vista y un toque cambia de
+     ficha; ✕ o «Ver en el mapa» sirven para ir al mapa. */
+  .hoja.sobre-dock{top:var(--headh,90px);bottom:calc(68px + env(safe-area-inset-bottom));height:auto;max-height:none;max-width:none;border-radius:0;box-shadow:none;animation:none}
+  .hoja.sobre-dock .hoja-manija{display:none}
+  .hoja.sobre-dock .hoja-cab{padding-top:8px}
   .hoja.sobre-dock .hoja-cuerpo{padding-bottom:16px}
+  body:has(.hoja.sobre-dock) :is(.pv-mapa,.pv-foto,.pv-herr,.pv .cam-fab){visibility:hidden}
+  /* PC y tablet: la barra muestra TODOS los iconos con su nombre, en las filas que hagan falta, y el
+     fondo es la propia barra, así que siempre los cubre. Sin carrusel ni lupa. La ficha usa el ancho
+     (hasta 1200 px) en varias columnas. */
+  @media (min-width:760px){
+    .dock-fondo{display:none}
+    .dock{left:0;right:0;bottom:0;max-width:none;flex-wrap:wrap;justify-content:center;overflow:visible;padding:4px 8px calc(4px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--bd)}
+    .dock .di{flex:1 0 68px;max-width:84px;min-height:54px;padding:6px 2px 2px;gap:2px}
+    .dock .di:hover{background:var(--surface2)}
+    .dock .di.activo{background:var(--surface2)}
+    .dock .di span{position:static;transform:none;max-width:74px;padding:0;background:none;opacity:1!important}
+    .dock .di.falta::after{top:3px;bottom:auto;width:30px;height:30px;margin-left:-15px;background:none;box-shadow:0 0 0 2px var(--naranja)}
+    .hoja.sobre-dock{bottom:var(--dockh,68px)}
+    .hoja.sobre-dock .hoja-cab,.hoja.sobre-dock .hoja-tabs,.hoja.sobre-dock .hoja-cuerpo{padding-left:max(18px,calc((100% - 1200px)/2));padding-right:max(18px,calc((100% - 1200px)/2))}
+  }
   .hoja-cam{width:40px;height:40px;border-radius:50%;border:none;background:var(--surface2);color:var(--verde);cursor:pointer;flex:0 0 auto;padding:0;display:flex;align-items:center;justify-content:center}
   .hoja-cam svg{width:22px;height:22px}
   /* Invitación a otra foto: arriba de la barra de iconos, se va sola (la barra marca el tiempo) */
@@ -486,6 +501,24 @@
   .cl-leyenda li{padding:4px 0;cursor:pointer}
   .cl-color{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
   .cl-abrir{margin-top:6px;padding:6px 10px;font-size:13px;align-self:flex-start}
+  /* Tutorial de medidas estructurales (tutorial_estructural.js) */
+  .tu-svg{display:block;width:100%;max-width:460px;height:auto;margin:0 auto 6px}
+  .tu-horiz{fill:var(--muted);fill-opacity:.14;stroke:var(--muted);stroke-width:.8;stroke-dasharray:4 3}
+  .tu-plano{fill:#c9a56a;fill-opacity:.5;stroke:var(--txt);stroke-width:1}
+  .tu-rumbo,.tu-manteo,.tu-linea,.tu-rake,.tu-guia,.tu-estria,.tu-norte,.tu-ejefono{fill:none;stroke-linecap:round}
+  .tu-rumbo{stroke:#2f8f5b;stroke-width:2.6} .tu-manteo{stroke:#d1432f;stroke-width:2.2} .tu-linea{stroke:var(--txt);stroke-width:2.8}
+  .tu-rake{stroke:#2a6fd6;stroke-width:2.4} .tu-guia{stroke:var(--muted);stroke-width:1.2;stroke-dasharray:3 3}
+  .tu-estria{stroke:var(--txt);stroke-width:1.1;opacity:.7} .tu-norte{stroke:var(--muted);stroke-width:1.6} .tu-ejefono{stroke:#ffd34d;stroke-width:2.4}
+  .tu-punta.tu-rumbo{fill:#2f8f5b} .tu-punta.tu-manteo{fill:#d1432f} .tu-punta.tu-linea{fill:var(--txt)} .tu-punta.tu-norte{fill:var(--muted)} .tu-punta.tu-ejefono{fill:#ffd34d}
+  .tu-fono{fill:#1d2226;stroke:#000;stroke-width:1} .tu-pantalla{fill:#3d5a73}
+  .tu-t{font-size:11px;fill:var(--txt)} .tu-verde{fill:#2f8f5b;font-weight:700} .tu-rojo{fill:#d1432f;font-weight:700} .tu-azul{fill:#2a6fd6;font-weight:700} .tu-mudo{fill:var(--muted)}
+  .tu-cuerpo{overflow-x:hidden} .tu-cuerpo ul{padding-left:18px;font-size:13.5px;line-height:1.5} .tu-cuerpo li{margin-bottom:5px}
+  .tu-tabla{width:100%;border-collapse:collapse;font-size:13px} .tu-tabla td,.tu-tabla th{border-bottom:1px solid var(--bd2);padding:4px 6px;text-align:left}
+  .tu-control{display:block;font-size:13px;margin:6px 0} .tu-control input{width:100%}
+  .tu-res{font-size:15px;line-height:1.5;margin:6px 0}
+  .tu-pie{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;border-top:1px solid var(--bd2)}
+  .tu-cuenta{font-size:12px;color:var(--muted)}
+  .tu-abrir{margin:0 0 4px}
   .hoja-x{width:40px;height:40px;border-radius:50%;border:none;background:var(--surface2);color:var(--txt);font-size:18px;cursor:pointer;flex:0 0 auto}
   .hoja-tabs{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;flex:0 0 auto;scrollbar-width:none}
   .hoja-tabs:empty{display:none}
@@ -7655,7 +7688,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v207';   // se muestra en Proyectos; subir junto con el cache del SW
+const APP_VER = 'v208';   // se muestra en Proyectos; subir junto con el cache del SW
 { const pv=document.getElementById('portadaVer'); if(pv) pv.textContent=APP_VER; }   // la portada muestra la versión
 // ============================ Utilidades ============================
 const $ = s => document.querySelector(s);
@@ -15141,6 +15174,7 @@ function barraMedicion(store, f){
   };
   bar.append(el('button',{type:'button',class:'btn blue mini',onclick:()=>medir('plano')},'📐 Medir plano'));
   if(map.trend)bar.append(el('button',{type:'button',class:'btn orange mini',onclick:()=>medir('linea')},'📏 Plano + línea'));
+  if(map.trend)bar.append(el('button',{type:'button',class:'btn sec mini tu-ayuda',onclick:()=>TUTORIAL.abrir('medir')},'🎓 Cómo medir'));
   bar.append(status);
   return bar;
 }
@@ -16298,7 +16332,7 @@ const LUPA_RADIO=100;
 // v170 (pedido del usuario): la lupa solo actúa mientras se aprieta el carrusel (dock._lupa, lo
 // maneja armarLupa); el resto del tiempo todos los iconos quedan en su tamaño normal (k=0).
 function lupaDock(dock, x){
-  const r=dock.getBoundingClientRect(), cx=x==null?r.left+r.width/2:x, activa=!!dock._lupa;
+  const r=dock.getBoundingClientRect(), cx=x==null?r.left+r.width/2:x, activa=!!dock._lupa&&!matchMedia('(min-width:760px)').matches;
   for(const b of dock.children){
     const q=b.getBoundingClientRect(), t=activa?Math.max(0,1-Math.abs(q.left+q.width/2-cx)/LUPA_RADIO):0, k=t*t*(3-2*t);
     b.style.setProperty('--k',k.toFixed(3));
@@ -16318,6 +16352,8 @@ function lupaDock(dock, x){
 }
 function armarLupa(dock){
   let raf=0, x=null, apretado=false, tApagar=0;
+  if(window.ResizeObserver) new ResizeObserver(()=>{ if(dock.offsetHeight)
+    document.documentElement.style.setProperty('--dockh',dock.offsetHeight+'px'); }).observe(dock);
   const pedir=()=>{ if(!raf) raf=requestAnimationFrame(()=>{ raf=0; lupaDock(dock,x); }); };
   const encender=()=>{ apretado=true; clearTimeout(tApagar); dock._lupa=true; pedir(); };
   // al soltar no se apaga de golpe: el carrusel sigue por inercia; se apaga 250 ms después del
@@ -16446,6 +16482,8 @@ function abrirAyudaModulo(clave){
   const ov=el('div',{class:'modal ayuda-ov',style:'display:flex',onclick:e=>{ if(e.target===ov) ov.remove(); }});
   const body=el('div',{class:'modal-body ayuda-mod'});
   for(const [h,p] of a.s) body.append(el('h4',{},h),el('p',{},p));
+  if(k==='estructural') body.prepend(el('button',{type:'button',class:'btn tu-abrir',onclick:()=>{ ov.remove(); TUTORIAL.abrir(); }},
+    '🎓 Tutorial: cómo medir planos y fallas'));
   // Diagramas de clasificación del tipo de roca (solo consulta: el nombre se aplica desde la ficha)
   if(clave.startsWith('lito:')){
     const tipo=clave.slice(5), ds=CLASIF.deTipo(tipo);
@@ -16482,7 +16520,7 @@ function crearHoja(titulo, clave){
     el('button',{type:'button',class:'hoja-x','aria-label':'Cerrar',onclick:()=>cerrarHojas()},'✕'));
   const hoja=el('div',{class:'hoja'+(enPunto?' sobre-dock':''),'data-clave':clave,role:'dialog','aria-label':titulo},manija,cab,tabs,cuerpo);
   document.body.append(hoja);
-  arrastreHoja(hoja,[manija,cab]);
+  if(!enPunto) arrastreHoja(hoja,[manija,cab]);
   return {hoja,tabs,cuerpo};
 }
 // Arrastrar hacia abajo cierra; hacia arriba (o un toque en la manija) la lleva a pantalla completa.
@@ -21371,7 +21409,8 @@ const READONLY_EXENTOS = [
   // bloquear la colección — mismo patrón que ya obligó a exentar el toggle de colección.
   '.cg-panel input',
   '.capas-panel input',
-  '.clasif input'
+  '.clasif input',
+  '.tutor input'
 ].join(',');
 
 // Actualiza el botón "Llevar a terreno"/"Desbloquear" del header (visible solo en

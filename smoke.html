@@ -2814,7 +2814,11 @@ async function correr(){
           await new Promise(res => setTimeout(res, 300));   // fin de la animación de entrada
           const hb = doc.querySelector('header').getBoundingClientRect().bottom, ht = doc.querySelector('.hoja').getBoundingClientRect().top;
           ok(ht >= hb - 0.5, 'la hoja tapa el header: arriba en ' + ht + ' y el header termina en ' + hb);
-          // atrás (Android): la hoja no cubre la pantalla, pero overlayAbierto debe verla y cerrarla
+          // v208: la ficha ocupa todo entre el encabezado y la barra, sin mapa a la vista
+          const caja = doc.querySelector('.hoja').getBoundingClientRect(), barra = doc.querySelector('.pv .dock-fondo').getBoundingClientRect();
+          ok(Math.abs(caja.top - doc.querySelector('.pv').getBoundingClientRect().top) <= 2 && caja.width >= ifr.clientWidth - 1, 'la ficha no ocupa la pantalla: ' + caja.top + ' · ' + caja.width);
+          ok(caja.bottom >= barra.top - 12 && caja.bottom <= barra.top + 1, 'queda mapa entre la ficha y la barra: ' + caja.bottom + ' / ' + barra.top);
+          // atrás (Android): overlayAbierto debe ver la ficha y cerrarla
           const hoja = doc.querySelector('.hoja');
           ok(w2.overlayAbierto() === hoja, 'el botón atrás no ve la hoja abierta');
           w2.cerrarOverlay(hoja);
@@ -3101,6 +3105,29 @@ async function correr(){
       ok(w.document.querySelector('.clasif [data-id="qap"]'), 'abre la lista');
       eq(w.document.querySelectorAll('.cl-usar').length, 0, 'desde la ayuda solo se consulta');
       w.document.querySelector('.clasif .modal-close').click();
+    });
+
+    await prueba('v208 tutorial estructural: se abre desde la ayuda, recorre los pasos y el rake calza con la app', async () => {
+      w.abrirAyudaModulo('estructural');
+      w.document.querySelector('.ayuda-ov .tu-abrir').click();
+      const ov = () => w.document.querySelector('.tutor');
+      ok(ov(), 'el tutorial abre');
+      const N = w.TUTORIAL.pasos.length;
+      for (let i = 1; i < N; i++) {
+        ov().querySelector('.tu-sig').click();
+        ok(!/NaN|undefined/.test(ov().querySelector('.tu-cuerpo').innerHTML), 'paso ' + (i + 1) + ' sin NaN ni undefined');
+      }
+      const mover = (k, v) => { const r = ov().querySelector('[data-k="' + k + '"]'); r.value = v; r.dispatchEvent(new w.Event('input')); };
+      const res = () => ov().querySelector('.tu-res').textContent;
+      // casos de la convención de Aki & Richards, plano 000/60 (mantea al E)
+      mover('az', 0); mover('dip', 60);
+      mover('rake', 90); ok(/falla inversa/.test(res()) && /trend 090, plunge 60/.test(res()), 'inversa (el trend va hacia donde la línea baja): ' + res());
+      mover('rake', -90); ok(/falla normal/.test(res()) && /trend 090, plunge 60/.test(res()), 'normal: ' + res());
+      mover('rake', 0); ok(/sinistral/.test(res()) && /trend 000, plunge 0/.test(res()), 'sinistral: ' + res());
+      mover('rake', 180); ok(/dextral/.test(res()), 'dextral: ' + res());
+      ov().querySelector('.tu-sig').click();
+      ok(!ov(), '«Listo» cierra');
+      return N + ' pasos';
     });
 
     // ---- v171: componentes piroclásticos en LITO_COMPONENTES_CLASTOS e icono «Litología» ----
