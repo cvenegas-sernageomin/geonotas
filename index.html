@@ -679,7 +679,8 @@
   .ptlabel:before{display:none!important}
   .aviso-foto{display:flex;flex-direction:column;gap:6px;align-items:flex-start;border:2px dashed var(--naranja);border-radius:12px;padding:10px 12px;margin-bottom:10px}
   .pt-foto{border:1px dashed var(--naranja)}
-  .sin-geo .fld:has([name="LAT_DECIMAL"],[name="LONG_DECIMAL"],[name="ESTE_UTM"],[name="NORTE_UTM"],[name="HUSO_UTM"],[name="COTA"],[name="ERROR_GPS_M"],[name="PROYECCION"],[name="FUENTE_COORDENADAS"]){display:none!important}
+  /* punto marcado en una foto: de la ficha del punto solo sirve la nota */
+  .sin-geo :is(h2,h3,h4,legend,summary,.sec-t),.sin-geo>:not(:has([name="NOTA"])):not([name="NOTA"]),.sin-geo .fld:not(:has([name="NOTA"])){display:none!important}
   .fm-modos{display:flex;gap:6px;margin:8px 0}
   .fm-modos button{flex:1;min-height:44px;border:1px solid var(--bd);border-radius:10px;background:var(--surface);color:var(--txt);font:inherit;font-weight:600;cursor:pointer}
   .fm-modos button[aria-pressed="true"]{background:var(--verde);border-color:var(--verde);color:#fff}
@@ -7714,7 +7715,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v211';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
+const APP_VER = 'v212';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
 // v210: al usuario se le dice «Versión de prueba»; el número es solo para el equipo y se ve con
 // 5 toques seguidos sobre ese texto en Proyectos (también va en el asunto del correo de comentarios).
 const TXT_PRUEBA='VERSIÓN DE PRUEBA';
@@ -17545,11 +17546,11 @@ async function crearPuntoFoto(node,xy,nota){
   const origen=await get(storeActivo(),node._punto), base=(origen&&origen.ID_PUNTO_CONTROL)||'FOTO';
   const usados=new Set((await childrenOf(storeActivo(),curProyecto.id)).map(p=>String(p.ID_PUNTO_CONTROL||'')));
   let n=1; while(usados.has(base+'-F'+n)) n++;
-  const p=Object.assign({id:uid(),_parent:curProyecto.id}, await stickyPunto(), ahora(),
+  const rec=await stickyPunto();
+  const p=Object.assign({id:uid(),_parent:curProyecto.id}, rec.GEOLOGO?{GEOLOGO:rec.GEOLOGO}:{}, ahora(),
     {ID_PROYECTO:curProyecto.ID_PROYECTO||curProyecto.id, ID_PUNTO_CONTROL:base+'-F'+n, _idDone:true,
      _foto:node.id, _fotoXY:xy, _puntoOrigen:node._punto, NOTA:nota||'',
      METODO_UBICACION:'Foto sin georreferencia: x '+xy[0]+', y '+xy[1]+' px en «'+(node.TITULO||'foto-mapa')+'» de '+base});
-  delete p.FUENTE_COORDENADAS;
   if(origen&&origen.GEOLOGO) p.GEOLOGO=origen.GEOLOGO;
   await put(storeActivo(),p); stat('nuevo_punto');
   return p;
