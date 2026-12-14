@@ -8370,7 +8370,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v225';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
+const APP_VER = 'v226';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
 // v210: al usuario se le dice «Versión de prueba»; el número es solo para el equipo y se ve con
 // 5 toques seguidos sobre ese texto en Proyectos (también va en el asunto del correo de comentarios).
 const TXT_PRUEBA='VERSIÓN DE PRUEBA';
@@ -16350,22 +16350,23 @@ async function abrirTutorial(cual){
 }
 
 // Inscripción de testers (formulario externo). Con TESTER_URL vacío no se muestra nada.
-// El aviso se cierra para siempre con cualquiera de sus dos botones; el acceso del pie queda.
+// v226: «Ahora no» lo esconde hasta la próxima vez que se abra la app; solo quien va al formulario deja
+// de verlo (antes cualquiera de los dos lo escondía para siempre). El acceso del pie queda.
 let TESTER_URL='https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=H1QgWP9zXEKPU4q4Z0tbQxEcZ0P9PyFHtQmsIMDPNSdUNzJESkdRSURZS1RMR1VJVjk1VFpEQlczMS4u';
-const TESTER_KEY='gt-tester-aviso';
+const TESTER_KEY='gt-tester-inscrito', TESTER_LUEGO='gt-tester-luego';
 function enlaceTester(clase,texto,alTocar){
   return el('button',{type:'button',class:clase,onclick:()=>{ window.open(TESTER_URL,'_blank','noopener'); if(alTocar) alTocar(); }},texto);
 }
 function avisoTester(){
   if(!TESTER_URL) return null;
-  try{ if(localStorage.getItem(TESTER_KEY)) return null; }catch(e){}
+  try{ if(localStorage.getItem(TESTER_KEY)||sessionStorage.getItem(TESTER_LUEGO)) return null; }catch(e){}
   const c=el('div',{class:'card tester-aviso'});
-  const cerrar=()=>{ try{ localStorage.setItem(TESTER_KEY,'1'); }catch(e){} c.remove(); };
+  const cerrar=(almacen,clave)=>{ try{ almacen.setItem(clave,'1'); }catch(e){} c.remove(); };
   c.append(el('div',{class:'tester-ic','aria-hidden':'true'},'🧪'),
     el('h2',{},'¿Nos ayudas a probar GeoNotas?'),
     el('p',{},'Inscríbete como tester y cuéntanos cómo te fue. Toma un minuto y se necesita conexión.'),
-    enlaceTester('btn','Quiero inscribirme',cerrar),
-    el('button',{type:'button',class:'btn tester-no',onclick:cerrar},'Ahora no'));
+    enlaceTester('btn','Quiero inscribirme',()=>cerrar(localStorage,TESTER_KEY)),
+    el('button',{type:'button',class:'btn tester-no',onclick:()=>cerrar(sessionStorage,TESTER_LUEGO)},'Ahora no'));
   return c;
 }
 
