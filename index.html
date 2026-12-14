@@ -18,6 +18,7 @@
 <script src="vendor/shp.js"></script>
 <script src="clasificacion.js"></script>
 <script src="unidades.js"></script>
+<script src="yacimientos.js"></script>
 <script src="tutorial_estructural.js"></script>
 <style>
   /* ---- Paleta: cálida, natural (geología), suave a la vista + modo oscuro auto ---- */
@@ -498,6 +499,10 @@
   .ayuda-ov{z-index:2000}
   .ayuda-mod p{font-size:13.5px;color:var(--txt);line-height:1.5}
   .ayuda-mod h4{color:var(--verde)}
+  /* Yacimientos (yacimientos.js) */
+  .yac-rombo{display:inline-block;width:9px;height:9px;transform:rotate(45deg);border:1px solid #2b2420;margin:0 6px 0 2px}
+  .yac-pop{font-size:13px;max-height:45vh;overflow:auto}
+  .yac-pop b{display:block;font-size:14px}
   /* Unidades de la zona (unidades.js) */
   .un-abrir{margin-top:6px}
   .un-card h4{margin:12px 0 2px}
@@ -8365,7 +8370,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v224';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
+const APP_VER = 'v225';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
 // v210: al usuario se le dice «Versión de prueba»; el número es solo para el equipo y se ve con
 // 5 toques seguidos sobre ese texto en Proyectos (también va en el asunto del correo de comentarios).
 const TXT_PRUEBA='VERSIÓN DE PRUEBA';
@@ -11740,7 +11745,7 @@ function capasBotonMontar(map){
 function capasEncendidas(map){
   const ctl=map._ctrlCapas; if(!ctl) return 0;
   let n=ctl._layers.filter(o=>o.overlay&&map.hasLayer(o.layer)).length;
-  if(map===mapaVista){ if(mpActivoId) n++; if(agOn) n++; }
+  if(map===mapaVista){ if(mpActivoId) n++; if(agOn) n++; if(YACIMIENTOS.on) n++; }
   return n;
 }
 let capasAbierto=null;   // {map, ov, panel, cuerpo}
@@ -11770,6 +11775,7 @@ function capasApagarTodo(map){
     if(cgActivoId) cgApagar();
     if(mpActivoId){ mpQuitarOverlay(); mpActivoId=null; }
     if(agOn) agToggle();
+    if(YACIMIENTOS.on) YACIMIENTOS.activar(map,false);
   }
   capasRefrescar(map); capasPintar();
 }
@@ -11838,6 +11844,7 @@ function capasPintar(){
   const enProyecto=map===mapaVista;
   if(enProyecto){
     cuerpo.append(fila('checkbox',!!agOn,'📚 Artículos de Andean Geology',async()=>{ await agToggle(); capasRefrescar(map); }));
+    YACIMIENTOS.seccion(map,cuerpo,fila);
     if(mpActivoId&&mpOverlay){
       cuerpo.append(fila('checkbox',true,'🖼️ Mi mapa en pantalla',v=>{ if(!v){ mpQuitarOverlay(); mpActivoId=null; capasRefrescar(map); } }));
       cuerpo.append(el('div',{class:'capas-extra'},'Opacidad',
@@ -12571,7 +12578,7 @@ async function zonasPanel(){
   ov.append(box); document.body.append(ov);
   let ctl=null;
   box.append(el('h2',{},'📦 Mapas offline'));
-  box.append(el('div',{class:'muted',html:'Cada zona queda como <b>un archivo .pmtiles</b> en el teléfono y se usa sola cuando no hay señal. La descarga incluye además el relieve para usar <b>📷 RA</b> y las <b>unidades geológicas</b> sin señal. Se puede exportar (para otro teléfono o QGIS) e importar <b>.pmtiles</b> o <b>.mbtiles</b>.'}));
+  box.append(el('div',{class:'muted',html:'Cada zona queda como <b>un archivo .pmtiles</b> en el teléfono y se usa sola cuando no hay señal. La descarga incluye además el relieve para usar <b>📷 RA</b> y las <b>unidades geológicas</b> y los <b>yacimientos</b> sin señal. Se puede exportar (para otro teléfono o QGIS) e importar <b>.pmtiles</b> o <b>.mbtiles</b>.'}));
   const sec=el('div'); box.append(sec);
   if(map){
     const base=map._baseActual||BASES[0].nombre, bm=BASES.find(b=>b.nombre===base)||BASES[0];
@@ -19291,6 +19298,7 @@ async function initMapaVista(puntos){
   // la carta encendida (aunque el catálogo esté cerrado) y las descargadas vuelven al control de capas
   if(cgActivoId) cgMostrar(cgActivoId,false); else cgCapasSync();
   mpReponer();   // el mapa raster propio se vuelve a colgar del mapa recién creado
+  YACIMIENTOS.reponer(mapaVista);
   agReponer();   // ídem la capa de artículos de Andean Geology
   setTimeout(()=>mapaVista.invalidateSize(),160);
 }

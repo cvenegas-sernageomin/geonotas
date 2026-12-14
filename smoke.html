@@ -3735,6 +3735,15 @@ async function correr(){
       return d.u.length + ' unidades · ' + r.aqui.length + ' en Algorta';
     });
 
+    await prueba('v225 yacimientos: la capa se enciende, filtra no metálicos y se apaga', async () => {
+      const Y = w.YACIMIENTOS, d = await Y.cargar();
+      ok(d.r.length > 10000, 'datos de yacimientos incompletos');
+      const metal = Y.filtrar(d, {off:[], nm:false}), todos = Y.filtrar(d, {off:[], nm:true});
+      ok(metal.length < todos.length && !metal.some(r => r.nm), 'el filtro de no metálicos no acota');
+      ok(!Y.filtrar(d, {off:['porfido'], nm:false}).some(r => r.t === 'porfido'), 'no se puede apagar un tipo');
+      return todos.length + ' yacimientos · ' + metal.length + ' metálicos';
+    });
+
     await prueba('No quedó basura ni se tocaron datos ajenos', async () => {
       for (const s of STORES_LIMPIAR) eq((await w.all(s)).filter(mio).length, 0, 'quedaron registros smoke- en ' + s);
       const despues = await censo(w);

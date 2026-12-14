@@ -14,7 +14,7 @@
   // para «Mapas offline»: asegura la copia aunque ya estuvieran en memoria o el SW no controlara la primera carga
   async function guardar(){
     const c=await caches.open('geonotas-unidades-v1');
-    for(const u of ['unidades/indice.json','unidades/celdas.json']) if(!await c.match(u)) await c.add(u);
+    for(const u of ['unidades/indice.json','unidades/celdas.json','unidades/yacimientos.json']) if(!await c.match(u)) await c.add(u);
   }
   const merc=(lat,lon)=>[R*lon*Math.PI/180, R*Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))];
 
