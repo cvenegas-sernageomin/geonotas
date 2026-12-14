@@ -8346,7 +8346,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v217';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
+const APP_VER = 'v218';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
 // v210: al usuario se le dice «Versión de prueba»; el número es solo para el equipo y se ve con
 // 5 toques seguidos sobre ese texto en Proyectos (también va en el asunto del correo de comentarios).
 const TXT_PRUEBA='VERSIÓN DE PRUEBA';
@@ -16257,13 +16257,18 @@ async function renderHome(app){
 // Tutorial en PDF. Un solo <a download> no basta: en la app instalada (sobre todo iPhone) no hace
 // nada. Se baja primero y se ofrece abrir, compartir/guardar (hoja del sistema) o descargar. El
 // archivo tiene que estar listo ANTES del toque: share() exige un gesto reciente.
-async function abrirTutorial(){
-  const url='tutorial_geonotas.pdf', nombre='Tutorial_GeoNotas.pdf';
+// v218: el mismo cuadro sirve al tríptico y al manual.
+const DOCS_PDF={
+  tutorial:{url:'tutorial_geonotas.pdf', nombre:'Tutorial_GeoNotas.pdf', titulo:'📄 Tutorial de GeoNotas', etiqueta:'Tutorial en PDF', que:'Tríptico A4, 2 páginas'},
+  manual:{url:'manual_geonotas.pdf', nombre:'Manual_GeoNotas.pdf', titulo:'📘 Manual de GeoNotas', etiqueta:'Manual en PDF', que:'Manual completo A4'}
+};
+async function abrirTutorial(cual){
+  const d=DOCS_PDF[cual]||DOCS_PDF.tutorial, url=d.url, nombre=d.nombre;
   const estado=el('p',{class:'muted'},'Preparando el archivo…'), botones=el('div',{style:'display:flex;flex-direction:column;gap:8px'});
   const ov=el('div',{class:'modal',style:'display:flex',onclick:e=>{ if(e.target===ov) ov.remove(); }});
   botones.append(el('a',{class:'btn sec',href:url,target:'_blank',rel:'noopener',style:'text-align:center;text-decoration:none'},'👁 Abrir el PDF'));
-  ov.append(el('div',{class:'modal-content',role:'dialog','aria-label':'Tutorial en PDF'},
-    el('div',{class:'modal-header'},el('h3',{},'📄 Tutorial de GeoNotas'),
+  ov.append(el('div',{class:'modal-content',role:'dialog','aria-label':d.etiqueta},
+    el('div',{class:'modal-header'},el('h3',{},d.titulo),
       el('button',{type:'button',class:'modal-close','aria-label':'Cerrar',onclick:()=>ov.remove()},'×')),
     el('div',{class:'modal-body'},estado,botones)));
   document.body.append(ov);
@@ -16278,7 +16283,7 @@ async function abrirTutorial(){
       const u=URL.createObjectURL(blob), a=el('a',{href:u,download:nombre});
       document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000);
       estado.textContent='Descargado: búscalo en la carpeta Descargas.'; }},'⬇ Descargar'));
-    estado.textContent='Tríptico A4, 2 páginas ('+tamLegible(blob.size)+').';
+    estado.textContent=d.que+' ('+tamLegible(blob.size)+').';
   }catch(e){ estado.textContent='No se pudo bajar el PDF: se necesita conexión a internet.'; }
 }
 
@@ -16288,7 +16293,8 @@ async function abrirTutorial(){
 function creditos(){
   const c=el('div',{class:'creditos'});
   c.append(el('div',{},'Desarrollador: ',el('b',{},'Carlos Venegas'),' · SERNAGEOMIN'));
-  c.append(el('div',{},el('button',{type:'button',class:'btn sec mini tutorial-pdf',onclick:abrirTutorial},'📄 Tutorial (tríptico PDF)')));
+  c.append(el('div',{},el('button',{type:'button',class:'btn sec mini tutorial-pdf',onclick:()=>abrirTutorial('tutorial')},'📄 Tutorial (tríptico PDF)')));
+  c.append(el('div',{},el('button',{type:'button',class:'btn sec mini manual-pdf',onclick:()=>abrirTutorial('manual')},'📘 Manual de uso (PDF)')));
   const asunto=encodeURIComponent('GeoNotas '+APP_VER+' — comentarios');
   c.append(el('div',{},'Comentarios y/o consultas a: ',
     el('a',{href:'mailto:carlos.venegas@sernageomin.cl?subject='+asunto},
