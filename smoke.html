@@ -3725,6 +3725,16 @@ async function correr(){
       return 'respaldo en Proyectos · sin menú ⋮';
     });
 
+    await prueba('v224 unidades de la zona: busca por posición y la elección queda en la litología', async () => {
+      const d = await w.UNIDADES.cargar();
+      ok(d.u.length > 1300 && Object.keys(d.c).length > 600, 'datos de unidades incompletos');
+      const r = w.UNIDADES.buscar(d, -22.7721, -69.8139);
+      ok([...r.aqui, ...r.cerca].some(x => x.u.n === 'Estratos Algorta') || r.localidad.some(x => x.u.n === 'Estratos Algorta'), 'no aparece Estratos Algorta en Algorta');
+      const mar = w.UNIDADES.buscar(d, -30, -85);
+      eq(mar.aqui.length + mar.cerca.length + mar.localidad.length + mar.carta.length, 0, 'en alta mar no debe sugerir nada');
+      return d.u.length + ' unidades · ' + r.aqui.length + ' en Algorta';
+    });
+
     await prueba('No quedó basura ni se tocaron datos ajenos', async () => {
       for (const s of STORES_LIMPIAR) eq((await w.all(s)).filter(mio).length, 0, 'quedaron registros smoke- en ' + s);
       const despues = await censo(w);

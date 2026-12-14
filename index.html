@@ -17,6 +17,7 @@
 <script src="vendor/jszip.js"></script>
 <script src="vendor/shp.js"></script>
 <script src="clasificacion.js"></script>
+<script src="unidades.js"></script>
 <script src="tutorial_estructural.js"></script>
 <style>
   /* ---- Paleta: cálida, natural (geología), suave a la vista + modo oscuro auto ---- */
@@ -497,6 +498,16 @@
   .ayuda-ov{z-index:2000}
   .ayuda-mod p{font-size:13.5px;color:var(--txt);line-height:1.5}
   .ayuda-mod h4{color:var(--verde)}
+  /* Unidades de la zona (unidades.js) */
+  .un-abrir{margin-top:6px}
+  .un-card h4{margin:12px 0 2px}
+  .un-card .un-cerrar{position:static;display:block;width:100%;margin-top:12px;font-size:15px;height:auto}
+  .un-card{max-width:480px;width:94vw;max-height:88vh;overflow:auto;background:var(--card,#fff)}
+  .un-item{border-bottom:1px solid var(--bd,#ccc);padding:6px 0}
+  .un-cab{display:flex;gap:8px;align-items:center}
+  .un-nom{flex:1;text-align:left;background:none;border:0;padding:0;color:var(--txt);font:inherit;cursor:pointer}
+  .un-nom b,.un-nom span{display:block}
+  .un-mas{font-size:13px;margin-top:4px}
   /* Diagramas de clasificación (clasificacion.js) */
   .cl-cuerpo{overflow-x:hidden}
   .cl-item{display:block;width:100%;text-align:left;margin:0 0 8px}
@@ -8354,7 +8365,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v223';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
+const APP_VER = 'v224';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
 // v210: al usuario se le dice «Versión de prueba»; el número es solo para el equipo y se ve con
 // 5 toques seguidos sobre ese texto en Proyectos (también va en el asunto del correo de comentarios).
 const TXT_PRUEBA='VERSIÓN DE PRUEBA';
@@ -11229,6 +11240,19 @@ function formulario(store, reg, ctx){
         CLASIF.abrir({tipo:tipo||'*', grupo:grupo&&grupo.value, usar:bloqueoGabineteActivo(false)?null:usarClasificacion});
       }},'△ Clasificar'));
     }
+    // v224: unidades cartografiadas donde está el punto (unidades.js); elegir es siempre un toque
+    if(n==='UNIDAD_GEOLOGICA' && store==='litologia'){
+      const sel=inp;
+      fld.append(el('button',{type:'button',class:'btn sec un-abrir',onclick:()=>{
+        const usar=bloqueoGabineteActivo(false)||sel.disabled?null:v=>{
+          const d=dominio(campo.dominio);
+          if(!d.valores.includes(v)){ d.valores.push(v); abiertosAdd(campo.dominio,v); }
+          if(![...sel.options].some(o=>o.value===v)) sel.insertBefore(el('option',{value:v},v),sel.querySelector('option[value="__add__"]'));
+          sel.value=v; sel.dispatchEvent(new Event('change',{bubbles:true}));
+        };
+        UNIDADES.abrir({lat:curPunto&&curPunto.LAT_DECIMAL, lon:curPunto&&curPunto.LONG_DECIMAL, usar});
+      }},'🗺 Unidades de esta zona'));
+    }
     fldPorCampo[n]=fld;
     (grupoDe[n]?grupoDe[n].row:rowWrap).append(fld);
   });
@@ -12547,7 +12571,7 @@ async function zonasPanel(){
   ov.append(box); document.body.append(ov);
   let ctl=null;
   box.append(el('h2',{},'📦 Mapas offline'));
-  box.append(el('div',{class:'muted',html:'Cada zona queda como <b>un archivo .pmtiles</b> en el teléfono y se usa sola cuando no hay señal. La descarga incluye además el relieve para usar <b>📷 RA</b> sin señal. Se puede exportar (para otro teléfono o QGIS) e importar <b>.pmtiles</b> o <b>.mbtiles</b>.'}));
+  box.append(el('div',{class:'muted',html:'Cada zona queda como <b>un archivo .pmtiles</b> en el teléfono y se usa sola cuando no hay señal. La descarga incluye además el relieve para usar <b>📷 RA</b> y las <b>unidades geológicas</b> sin señal. Se puede exportar (para otro teléfono o QGIS) e importar <b>.pmtiles</b> o <b>.mbtiles</b>.'}));
   const sec=el('div'); box.append(sec);
   if(map){
     const base=map._baseActual||BASES[0].nombre, bm=BASES.find(b=>b.nombre===base)||BASES[0];
@@ -12581,6 +12605,8 @@ async function zonasPanel(){
                 avance:(h,t)=>{ pb.max=t; pb.value=h; tx.textContent='Relieve para la RA: '+h+' / '+t; }});
               ra=res.fallidas?' · ⚠️ faltó relieve para la RA: repite la descarga':' · lista para 📷 RA sin señal';
             }catch(e){ console.warn('RA offline:',e); ra=' · ⚠️ sin relieve para la RA: repite la descarga'; }
+            try{ tx.textContent='Unidades geológicas…'; await UNIDADES.cargar(); await UNIDADES.guardar(); }
+            catch(e){ console.warn('Unidades offline:',e); ra+=' · ⚠️ sin las unidades: repite la descarga'; }
             toast(msg+ra);
             zonasRefrescarMapas(zn.id); ov.remove(); zonasPanel();
           }catch(e){
