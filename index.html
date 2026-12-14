@@ -8346,7 +8346,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v218';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
+const APP_VER = 'v219';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
 // v210: al usuario se le dice «Versión de prueba»; el número es solo para el equipo y se ve con
 // 5 toques seguidos sobre ese texto en Proyectos (también va en el asunto del correo de comentarios).
 const TXT_PRUEBA='VERSIÓN DE PRUEBA';
@@ -16247,6 +16247,7 @@ async function renderHome(app){
         el('small',{},'ID: '+(p.ID_PROYECTO||'—')+' · Jefe: '+(p.JEFE_PROYECTO||'—'))),
       el('span',{class:'pill'},(p._npuntos||0)+' pts')));
   });
+  const aviso=avisoTester(); if(aviso) app.append(aviso);
   app.append(card);
   app.append(creditos());
   $('#fab').append(el('button',{class:'btn',onclick:()=>editorProyecto()},'+ Nuevo proyecto'),
@@ -16287,6 +16288,26 @@ async function abrirTutorial(cual){
   }catch(e){ estado.textContent='No se pudo bajar el PDF: se necesita conexión a internet.'; }
 }
 
+// Inscripción de testers (formulario externo). Con TESTER_URL vacío no se muestra nada.
+// El aviso se cierra para siempre con cualquiera de sus dos botones; el acceso del pie queda.
+let TESTER_URL='https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=H1QgWP9zXEKPU4q4Z0tbQxEcZ0P9PyFHtQmsIMDPNSdUNzJESkdRSURZS1RMR1VJVjk1VFpEQlczMS4u';
+const TESTER_KEY='gt-tester-aviso';
+function enlaceTester(clase,texto,alTocar){
+  return el('button',{type:'button',class:clase,onclick:()=>{ window.open(TESTER_URL,'_blank','noopener'); if(alTocar) alTocar(); }},texto);
+}
+function avisoTester(){
+  if(!TESTER_URL) return null;
+  try{ if(localStorage.getItem(TESTER_KEY)) return null; }catch(e){}
+  const c=el('div',{class:'card tester-aviso'});
+  const cerrar=()=>{ try{ localStorage.setItem(TESTER_KEY,'1'); }catch(e){} c.remove(); };
+  c.append(el('h2',{},'¿Nos ayudas a probar GeoNotas?'),
+    el('p',{class:'muted'},'Inscríbete como tester y cuéntanos cómo te fue. Toma un minuto y se necesita conexión.'),
+    el('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},
+      enlaceTester('btn','Inscribirme',cerrar),
+      el('button',{type:'button',class:'btn sec',onclick:cerrar},'Ahora no')));
+  return c;
+}
+
 // Pie de contacto en Proyectos (la pantalla de entrada). Va aqui y no en el header, que en
 // telefono ya esta lleno, ni en las fichas, que son el flujo de captura en terreno.
 // El mailto lleva asunto con APP_VER para saber desde que app y version escribe el colega.
@@ -16295,6 +16316,7 @@ function creditos(){
   c.append(el('div',{},'Desarrollador: ',el('b',{},'Carlos Venegas'),' · SERNAGEOMIN'));
   c.append(el('div',{},el('button',{type:'button',class:'btn sec mini tutorial-pdf',onclick:()=>abrirTutorial('tutorial')},'📄 Tutorial (tríptico PDF)')));
   c.append(el('div',{},el('button',{type:'button',class:'btn sec mini manual-pdf',onclick:()=>abrirTutorial('manual')},'📘 Manual de uso (PDF)')));
+  if(TESTER_URL) c.append(el('div',{},enlaceTester('btn sec mini tester-link','🧪 Quiero ser tester')));
   const asunto=encodeURIComponent('GeoNotas '+APP_VER+' — comentarios');
   c.append(el('div',{},'Comentarios y/o consultas a: ',
     el('a',{href:'mailto:carlos.venegas@sernageomin.cl?subject='+asunto},
@@ -22014,7 +22036,9 @@ const READONLY_EXENTOS = [
   '.cg-panel input',
   '.capas-panel input',
   '.clasif input',
-  '.tutor input'
+  '.tutor input',
+  '.tester-aviso button',
+  '.tester-link'
 ].join(',');
 
 // Actualiza el botón "Llevar a terreno"/"Desbloquear" del header (visible solo en
