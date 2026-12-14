@@ -637,8 +637,8 @@
 .leaflet-control-norte a.rumbo{background:#2b8cff}
 .leaflet-control-norte a.rumbo small{color:#fff}
 /* v175: GPS en vivo como icono (apagado / siguiendo / en pausa) */
-.leaflet-control-gps a{display:grid!important;place-items:center;padding:0;color:#333}
-.leaflet-control-gps svg{width:20px;height:20px}
+.leaflet-control-gps a,.leaflet-control-bajar a{display:grid!important;place-items:center;padding:0;color:#333}
+.leaflet-control-gps svg,.leaflet-control-bajar svg{width:20px;height:20px}
 .leaflet-control-gps a.on{background:#2b8cff;color:#fff}
 .leaflet-control-gps a.pausa{color:#2b8cff}
   input[type=color]{width:72px;height:38px;padding:3px;cursor:pointer}
@@ -935,6 +935,8 @@
 (function(){
   var p=document.getElementById('portada'); if(!p) return;
   if(window.self!==window.top||/[?&](rasim|sinportada)\b/.test(location.search)){ p.remove(); return; }
+  // La recarga para tomar una versión nueva no es «abrir la app»: ahí la portada no se repite.
+  try{ if(sessionStorage.getItem('gt-recarga')){ sessionStorage.removeItem('gt-recarga'); p.remove(); return; } }catch(e){}
   var datos=[
     'Mantén apretado «Punto» en el mapa para crear el punto con tu GPS.',
     'El botón de capas del mapa trae las cartas geológicas, tus mapas y «Qué mostrar».',
@@ -8352,7 +8354,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v220';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
+const APP_VER = 'v221';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
 // v210: al usuario se le dice «Versión de prueba»; el número es solo para el equipo y se ve con
 // 5 toques seguidos sobre ese texto en Proyectos (también va en el asunto del correo de comentarios).
 const TXT_PRUEBA='VERSIÓN DE PRUEBA';
@@ -12527,6 +12529,15 @@ async function zonasExportar(zn){
 }
 function zonasMapaActivo(){ const ms=zonasMapas(); return ms.find(m=>m===mapaVista)||ms[0]||null; }
 function zonasMB(b){ return b>=1048576?(b/1048576).toFixed(b>=104857600?0:1)+' MB':Math.max(1,Math.round(b/1024))+' KB'; }
+// La ventana de descarga baja la capa base activa: antes de abrirla se pone la satelital.
+function bajarSatelital(map){
+  const sat=BASES[0].nombre;
+  if(map._capasBase && map._baseActual!==sat){
+    Object.values(map._capasBase).forEach(c=>{ if(map.hasLayer(c)) map.removeLayer(c); });
+    map._capasBase[sat].addTo(map); map._baseActual=sat;
+  }
+  zonasPanel();
+}
 // Panel "📦 Mapas offline": descargar el área visible, lista de zonas, importar, y limpiar las
 // teselas del sistema anterior (leaflet.offline).
 async function zonasPanel(){
@@ -15963,15 +15974,16 @@ function sensorInput(inp,modo){
 // ============================ Estado / navegación ============================
 let vista={n:'home'}; // {n:'home'} | {n:'proyecto',id} | {n:'punto',id}
 function nav(v){
-  if(actualizacionPendiente&&v&&v.n==='home'){ location.reload(); return; }   // versión nueva esperando: se toma al volver al inicio
+  if(actualizacionPendiente&&v&&v.n==='home'){ recargarVersionNueva(); return; }   // versión nueva esperando: se toma al volver al inicio
   vista=v;render();
 }
 let actualizacionPendiente=false;
+function recargarVersionNueva(){ try{ sessionStorage.setItem('gt-recarga','1'); }catch(e){} location.reload(); }
 function avisoActualizacion(){
   if(document.getElementById('aviso-version'))return;
   const b=el('div',{id:'aviso-version',style:'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom));z-index:3000;background:#12324a;color:#fff;padding:8px 10px 8px 14px;border-radius:22px;font-size:13px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px -6px rgba(0,0,0,.5);max-width:calc(100vw - 32px)'},
     el('span',{},'🔄 Hay una versión nueva'),
-    el('button',{class:'btn mini',onclick:()=>location.reload()},'Actualizar'),
+    el('button',{class:'btn mini',onclick:recargarVersionNueva},'Actualizar'),
     el('button',{class:'btn sec mini','aria-label':'Más tarde',onclick:()=>b.remove()},'✕'));
   document.body.append(b);
 }
@@ -19414,6 +19426,14 @@ function gpsMontar(map){
     L.DomEvent.on(a,'click',e=>{ L.DomEvent.stop(e); toggleGPSLive(a); });
     L.DomEvent.disableClickPropagation(d); gpsBtn=a; return d; }});
   new Gps().addTo(map); gpsPintarBtn();
+  // v221 (pedido del usuario): bajo el GPS, acceso directo a bajar la imagen satelital de lo que se ve.
+  const Bajar=L.Control.extend({options:{position:'topleft'},onAdd(){
+    const d=L.DomUtil.create('div','leaflet-bar leaflet-control-bajar');
+    const a=L.DomUtil.create('a','',d); a.href='#'; a.title='Bajar imagen satelital para usar sin señal'; a.setAttribute('aria-label','Bajar imagen satelital');
+    a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>';
+    L.DomEvent.on(a,'click',e=>{ L.DomEvent.stop(e); bajarSatelital(map); });
+    L.DomEvent.disableClickPropagation(d); return d; }});
+  new Bajar().addTo(map);
   // volvió de la Libreta / Muestras / el punto, o se rehízo el mapa. Recién cuando el mapa tiene
   // vista: antes, panTo lanza y las capas no se dibujan (memoria «Leaflet: capas antes de vista»).
   if(gpsMapaOn) map.whenReady(()=>{ if(map===mapaVista&&gpsMapaOn) gpsMapaEnganchar(); });
@@ -22181,7 +22201,10 @@ window.addEventListener('unhandledrejection',e=>{
     navigator.serviceWorker.addEventListener('controllerchange',()=>{
       if(!habiaSW||actualizacionPendiente)return;
       actualizacionPendiente=true;
-      if(vista&&vista.n==='home'&&!document.querySelector('.fmov, .sk-ov')){ location.reload(); return; }
+      // Con la portada a la vista (app recién abierta) no se recarga, o se vería cargar dos veces:
+      // el HTML se pide primero a la red, y si vino de la copia se toma al volver al inicio.
+      if(document.getElementById('portada')) return;
+      if(vista&&vista.n==='home'&&!document.querySelector('.fmov, .sk-ov')){ recargarVersionNueva(); return; }
       avisoActualizacion();
     });
     try{await navigator.serviceWorker.register('sw.js');}catch(e){}
