@@ -33,10 +33,8 @@ const h = (t, a = {}, ...c) => {
 let R = null;
 
 // ------------------------------------------------------------------ proyección local
-function setOrigen(lat, lon) {
-  const f = lat * D2R;
-  R.O = { lat, lon, mLat: 111132.92 - 559.82 * Math.cos(2 * f) + 1.175 * Math.cos(4 * f), mLon: 111412.84 * Math.cos(f) - 93.5 * Math.cos(3 * f) };
-}
+const escalas = lat => { const f = lat * D2R; return { mLat: 111132.92 - 559.82 * Math.cos(2 * f) + 1.175 * Math.cos(4 * f), mLon: 111412.84 * Math.cos(f) - 93.5 * Math.cos(3 * f) }; };
+function setOrigen(lat, lon) { R.O = { lat, lon, ...escalas(lat) }; }
 const aEN = (lon, lat) => [(lon - R.O.lon) * R.O.mLon, (lat - R.O.lat) * R.O.mLat];
 const aLL = (e, n) => [R.O.lon + e / R.O.mLon, R.O.lat + n / R.O.mLat];
 
@@ -78,6 +76,36 @@ async function teselaPNG(z, x, y) {
   if (!r.ok) throw new Error('HTTP ' + r.status);
   if (cache) { try { await cache.put(url, r.clone()); } catch { } }
   return decodificarPNG(await r.arrayBuffer());
+}
+// Desde «Mapas offline»: deja guardado todo lo que la RA va a pedir parado en cualquier punto del área
+// (relieve z12 hasta ALCANCE, z10 hasta LEJOS, y los nombres de cumbres). Importar este módulo ya deja
+// three.js en la caché del SW. Lo que ya estaba no se baja de nuevo.
+export async function precargar([oeste, sur, este, norte], { signal, avance } = {}) {
+  const { mLat, mLon } = escalas((sur + norte) / 2), lista = [];
+  for (const [z, Rad] of [[12, ALCANCE * 1.05], [10, LEJOS * 1.02]]) {
+    const x0 = Math.floor(lon2tx(oeste - Rad / mLon, z)), x1 = Math.floor(lon2tx(este + Rad / mLon, z));
+    const y0 = Math.floor(lat2ty(norte + Rad / mLat, z)), y1 = Math.floor(lat2ty(sur - Rad / mLat, z));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) lista.push(TERRARIUM.replace('{z}', z).replace('{x}', x).replace('{y}', y));
+  }
+  const cache = await caches.open(DEM_CACHE), total = lista.length;
+  let hechas = 0, fallidas = 0;
+  const obrero = async () => {
+    while (lista.length) {
+      if (signal && signal.aborted) throw new DOMException('Cancelado', 'AbortError');
+      const url = lista.pop();
+      try {
+        if (!(await cache.match(url))) {
+          const r = await fetch(url, { mode: 'cors', signal });
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          await cache.put(url, r);
+        }
+      } catch (e) { if (signal && signal.aborted) throw e; fallidas++; }
+      hechas++; if (avance) avance(hechas, total);
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, obrero));
+  try { await fetch(CUMBRES_URL); } catch { }
+  return { total, fallidas };
 }
 async function mosaico(z, Rad, avance) {
   const [lonW, latS] = aLL(-Rad, -Rad), [lonE, latN] = aLL(Rad, Rad);
