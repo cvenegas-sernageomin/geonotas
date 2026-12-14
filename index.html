@@ -379,6 +379,12 @@
   .muted{color:var(--muted);font-size:12px}
   .creditos{font-size:12px;color:var(--muted);text-align:center;line-height:1.75}
   .creditos b{color:var(--txt);font-weight:650}
+  .tester-aviso{background:linear-gradient(135deg,#f59e0b,#ea580c 55%,#c2410c);border:0;color:#fff;text-align:center;padding:18px 16px;box-shadow:0 8px 22px rgba(194,65,12,.35)}
+  .tester-aviso .tester-ic{font-size:40px;line-height:1.1}
+  .tester-aviso h2{color:#fff;font-size:21px;margin:6px 0;text-wrap:balance}
+  .tester-aviso p{margin:0 0 14px;font-size:14px;line-height:1.45;text-wrap:balance}
+  .tester-aviso .btn{display:block;width:100%;background:#fff;color:#9a3412;border:0;font-size:17px;font-weight:700;padding:13px}
+  .tester-aviso .tester-no{background:none;color:#fff;font-size:13px;font-weight:600;padding:10px;margin-top:4px;text-decoration:underline;box-shadow:none}
   .creditos a{color:var(--verde);text-decoration:none;font-weight:600}
   .creditos a:active{opacity:.6}
   .warn{background:var(--surface2);border:1px solid var(--naranja);border-radius:10px;padding:8px 11px;font-size:12px;color:var(--txt);margin-bottom:10px}
@@ -8346,7 +8352,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v219';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
+const APP_VER = 'v220';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
 // v210: al usuario se le dice «Versión de prueba»; el número es solo para el equipo y se ve con
 // 5 toques seguidos sobre ese texto en Proyectos (también va en el asunto del correo de comentarios).
 const TXT_PRUEBA='VERSIÓN DE PRUEBA';
@@ -16300,11 +16306,11 @@ function avisoTester(){
   try{ if(localStorage.getItem(TESTER_KEY)) return null; }catch(e){}
   const c=el('div',{class:'card tester-aviso'});
   const cerrar=()=>{ try{ localStorage.setItem(TESTER_KEY,'1'); }catch(e){} c.remove(); };
-  c.append(el('h2',{},'¿Nos ayudas a probar GeoNotas?'),
-    el('p',{class:'muted'},'Inscríbete como tester y cuéntanos cómo te fue. Toma un minuto y se necesita conexión.'),
-    el('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},
-      enlaceTester('btn','Inscribirme',cerrar),
-      el('button',{type:'button',class:'btn sec',onclick:cerrar},'Ahora no')));
+  c.append(el('div',{class:'tester-ic','aria-hidden':'true'},'🧪'),
+    el('h2',{},'¿Nos ayudas a probar GeoNotas?'),
+    el('p',{},'Inscríbete como tester y cuéntanos cómo te fue. Toma un minuto y se necesita conexión.'),
+    enlaceTester('btn','Quiero inscribirme',cerrar),
+    el('button',{type:'button',class:'btn tester-no',onclick:cerrar},'Ahora no'));
   return c;
 }
 
