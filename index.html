@@ -8370,7 +8370,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v226';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
+const APP_VER = 'v227';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
 // v210: al usuario se le dice «Versión de prueba»; el número es solo para el equipo y se ve con
 // 5 toques seguidos sobre ese texto en Proyectos (también va en el asunto del correo de comentarios).
 const TXT_PRUEBA='VERSIÓN DE PRUEBA';
@@ -18965,6 +18965,8 @@ function avisosMuestra(f,repetidas){
   if(isNaN(parseFloat(f.pt[inLat]))||isNaN(parseFloat(f.pt[inLon])))a.push('punto sin coordenadas');
   return a;
 }
+// Exportacion para el Generador de Memos: oculta por ahora (v227). Poner true para reponerla.
+const EXPORTAR_MEMOS=false;
 let _muFiltro={q:'',prop:''};
 async function renderMuestras(app){
   curProyecto=await get('proyecto',vista.id); if(!curProyecto)return nav({n:'home'});
@@ -18994,7 +18996,7 @@ async function renderMuestras(app){
     res.append(el('div',{class:'nota',style:'margin-top:8px'},'Sin autonumeración de muestras activa: no hay correlativo con el cual detectar saltos. Se activa en «Convención de nombres».'));
   }
   if(conAviso)res.append(el('div',{style:'margin-top:6px;color:var(--naranja);font-weight:700'},'⚠️ '+conAviso+' muestra'+(conAviso===1?'':'s')+' con datos incompletos (ver abajo).'));
-  if(filas.length)res.append(el('div',{style:'margin-top:10px'},
+  if(filas.length&&EXPORTAR_MEMOS)res.append(el('div',{style:'margin-top:10px'},
     el('button',{class:'btn sec',onclick:()=>exportarMuestrasParaMemos(filas,curProyecto)},'⬇ Exportar para Generador de Memos')));
   app.append(res);
   if(!filas.length){
