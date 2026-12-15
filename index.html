@@ -8,8 +8,11 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="vendor/MarkerCluster.css">
+<link rel="stylesheet" href="vendor/MarkerCluster.Default.css">
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/leaflet-rotate.js"></script>
+<script src="vendor/leaflet.markercluster.js"></script>
 <script src="vendor/idb.js"></script>
 <script src="vendor/leaflet.offline.js"></script>
 <script src="vendor/georaster.browser.bundle.min.js"></script>
@@ -698,6 +701,8 @@
   .fab.compact .btn{padding:7px 10px;font-size:12.5px}
   .estsym{background:none;border:none}
   .notasym{background:none;border:none}
+  /* v228: grupos de la capa de artículos; el número se contragira con el mapa (--giro-inv) para leerse derecho */
+  .marker-cluster div{transform:rotate(var(--giro-inv,0deg))}
   .ptlabel{background:rgba(20,30,22,.72);color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:600;padding:1px 5px;box-shadow:none;white-space:nowrap}
   .ptlabel:before{display:none!important}
   .aviso-foto{display:flex;flex-direction:column;gap:6px;align-items:flex-start;border:2px dashed var(--naranja);border-radius:12px;padding:10px 12px;margin-bottom:10px}
@@ -1445,6 +1450,19 @@ const MODELO = {
           "obligatorio": false,
           "dominio": "FACIES_SEDIMENTARIA",
           "nota": "Solo sedimentaria con LITIFICACION = Depósito (LITO_SEDIMENTARIA). "
+        },
+        {
+          "nombre": "ESTRUCTURA_SEDIMENTARIA",
+          "obligatorio": false,
+          "dominio": "ESTRUCTURA_SEDIMENTARIA",
+          "multiple": true,
+          "nota": "Estructuras sedimentarias del depósito en afloramiento (norma CDC 2016 Vol III, Tabla 2, 124 términos en 7 clases). Selección múltiple: una misma capa puede tener varias. Las que se miden con brújula (planos de estratificación, lineaciones, paleocorrientes) además se registran como medida en «Estructuras». Reemplaza a ESTRUCTURA_TIPO_ROCA en las rocas sedimentarias."
+        },
+        {
+          "nombre": "OBSERVACION_ESTRUCTURAS",
+          "obligatorio": false,
+          "dominio": null,
+          "nota": "Texto libre para las estructuras que la lista no trae o que quieres precisar (orientación, espesor, dónde se ven). Aplica a cualquier tipo de roca. En las sedimentarias va justo debajo de «Estructura sedimentaria»."
         },
         {
           "nombre": "TIPO_DEPOSITO_VOLCANICO",
@@ -5861,7 +5879,399 @@ const MODELO = {
         "con minerales pesados",
         "litífero"
       ],
-      "fuente": "Norma CDC 2016 Vol III, campo COMPONENTE SUBORDINADO (adjetivos; la norma los agrupa por tipo y los liga al nombre raíz)"
+      "fuente": "Norma CDC 2016 Vol III, campo COMPONENTE SUBORDINADO (adjetivos; la norma los agrupa por tipo y los liga al nombre raíz)",
+      "por_subtipo": {
+        "Siliciclástico": [
+          "calciclástico",
+          "calcibioclastico",
+          "fosfoclástico",
+          "fosfobioclástico",
+          "glaucoclástico",
+          "ferruginoclástico",
+          "carbonoso",
+          "con material orgánico",
+          "silíceo",
+          "titanífero",
+          "con minerales pesados",
+          "litífero"
+        ],
+        "Volcanosedimentario": [
+          "calciclástico",
+          "calcibioclastico",
+          "calcioolítico",
+          "calcipisolítico",
+          "calcipeloidal",
+          "calcioncolítico",
+          "micritico",
+          "con clastos de sulfato",
+          "con clastos de yeso",
+          "con clastos de anhidrita",
+          "con clastos de tenardita",
+          "con clastos de mirabilita",
+          "con clastos de halita",
+          "con clastos de borato",
+          "fosfoclástico",
+          "fosfobioclástico",
+          "fosfooolítico",
+          "fosfopisolítico",
+          "fosfopeloidal",
+          "fosfooncolítico",
+          "microsforitico",
+          "glaucoclástico",
+          "glaucooolítico",
+          "glaucopeloidal",
+          "ferruginoclástico",
+          "ferruginooolítico",
+          "ferruginopeloidal",
+          "ferruginopisolítico",
+          "carbonoso",
+          "kerógenoso",
+          "sapropelico",
+          "con material orgánico",
+          "diatomáceo",
+          "radiolariano",
+          "espiculítico",
+          "con porcelana",
+          "con pedernal",
+          "con jaspe",
+          "silíceo",
+          "titanífero",
+          "con minerales pesados",
+          "litífero"
+        ],
+        "Carbonato": [
+          "gravoso",
+          "bolonoso",
+          "guijonoso",
+          "guijarroso",
+          "arenoso",
+          "fangoso",
+          "limoso",
+          "arcilloso",
+          "con clastos de sulfato",
+          "con clastos de yeso",
+          "con clastos de anhidrita",
+          "con clastos de tenardita",
+          "con clastos de mirabilita",
+          "con clastos de halita",
+          "con clastos de borato",
+          "fosfoclástico",
+          "fosfobioclástico",
+          "fosfooolítico",
+          "fosfopisolítico",
+          "fosfopeloidal",
+          "fosfooncolítico",
+          "microsforitico",
+          "glaucoclástico",
+          "glaucooolítico",
+          "glaucopeloidal",
+          "ferruginoclástico",
+          "ferruginooolítico",
+          "ferruginopeloidal",
+          "ferruginopisolítico",
+          "carbonoso",
+          "kerógenoso",
+          "sapropelico",
+          "con material orgánico",
+          "diatomáceo",
+          "radiolariano",
+          "espiculítico",
+          "con porcelana",
+          "con pedernal",
+          "con jaspe",
+          "silíceo",
+          "titanífero",
+          "con minerales pesados",
+          "litífero"
+        ],
+        "Salino no carbonatado": [
+          "gravoso",
+          "bolonoso",
+          "guijonoso",
+          "guijarroso",
+          "arenoso",
+          "fangoso",
+          "limoso",
+          "arcilloso",
+          "calciclástico",
+          "calcibioclastico",
+          "calcioolítico",
+          "calcipisolítico",
+          "calcipeloidal",
+          "calcioncolítico",
+          "micritico",
+          "fosfoclástico",
+          "fosfobioclástico",
+          "fosfooolítico",
+          "fosfopisolítico",
+          "fosfopeloidal",
+          "fosfooncolítico",
+          "microsforitico",
+          "glaucoclástico",
+          "glaucooolítico",
+          "glaucopeloidal",
+          "ferruginoclástico",
+          "ferruginooolítico",
+          "ferruginopeloidal",
+          "ferruginopisolítico",
+          "carbonoso",
+          "kerógenoso",
+          "sapropelico",
+          "con material orgánico",
+          "diatomáceo",
+          "radiolariano",
+          "espiculítico",
+          "con porcelana",
+          "con pedernal",
+          "con jaspe",
+          "silíceo",
+          "titanífero",
+          "con minerales pesados",
+          "litífero"
+        ],
+        "Fosfato": [
+          "gravoso",
+          "bolonoso",
+          "guijonoso",
+          "guijarroso",
+          "arenoso",
+          "fangoso",
+          "limoso",
+          "arcilloso",
+          "calciclástico",
+          "calcibioclastico",
+          "calcioolítico",
+          "calcipisolítico",
+          "calcipeloidal",
+          "calcioncolítico",
+          "micritico",
+          "con clastos de sulfato",
+          "con clastos de yeso",
+          "con clastos de anhidrita",
+          "con clastos de tenardita",
+          "con clastos de mirabilita",
+          "con clastos de halita",
+          "con clastos de borato",
+          "glaucoclástico",
+          "glaucooolítico",
+          "glaucopeloidal",
+          "ferruginoclástico",
+          "ferruginooolítico",
+          "ferruginopeloidal",
+          "ferruginopisolítico",
+          "carbonoso",
+          "kerógenoso",
+          "sapropelico",
+          "con material orgánico",
+          "diatomáceo",
+          "radiolariano",
+          "espiculítico",
+          "con porcelana",
+          "con pedernal",
+          "con jaspe",
+          "silíceo",
+          "titanífero",
+          "con minerales pesados",
+          "litífero"
+        ],
+        "Rico en material orgánico": [
+          "gravoso",
+          "bolonoso",
+          "guijonoso",
+          "guijarroso",
+          "arenoso",
+          "fangoso",
+          "limoso",
+          "arcilloso",
+          "calciclástico",
+          "calcibioclastico",
+          "calcioolítico",
+          "calcipisolítico",
+          "calcipeloidal",
+          "calcioncolítico",
+          "micritico",
+          "con clastos de sulfato",
+          "con clastos de yeso",
+          "con clastos de anhidrita",
+          "con clastos de tenardita",
+          "con clastos de mirabilita",
+          "con clastos de halita",
+          "con clastos de borato",
+          "fosfoclástico",
+          "fosfobioclástico",
+          "fosfooolítico",
+          "fosfopisolítico",
+          "fosfopeloidal",
+          "fosfooncolítico",
+          "microsforitico",
+          "glaucoclástico",
+          "glaucooolítico",
+          "glaucopeloidal",
+          "ferruginoclástico",
+          "ferruginooolítico",
+          "ferruginopeloidal",
+          "ferruginopisolítico",
+          "diatomáceo",
+          "radiolariano",
+          "espiculítico",
+          "con porcelana",
+          "con pedernal",
+          "con jaspe",
+          "silíceo",
+          "titanífero",
+          "con minerales pesados",
+          "litífero"
+        ],
+        "Silíceo no clástico": [
+          "gravoso",
+          "bolonoso",
+          "guijonoso",
+          "guijarroso",
+          "arenoso",
+          "fangoso",
+          "limoso",
+          "arcilloso",
+          "calciclástico",
+          "calcibioclastico",
+          "calcioolítico",
+          "calcipisolítico",
+          "calcipeloidal",
+          "calcioncolítico",
+          "micritico",
+          "con clastos de sulfato",
+          "con clastos de yeso",
+          "con clastos de anhidrita",
+          "con clastos de tenardita",
+          "con clastos de mirabilita",
+          "con clastos de halita",
+          "con clastos de borato",
+          "fosfoclástico",
+          "fosfobioclástico",
+          "fosfooolítico",
+          "fosfopisolítico",
+          "fosfopeloidal",
+          "fosfooncolítico",
+          "microsforitico",
+          "glaucoclástico",
+          "glaucooolítico",
+          "glaucopeloidal",
+          "ferruginoclástico",
+          "ferruginooolítico",
+          "ferruginopeloidal",
+          "ferruginopisolítico",
+          "carbonoso",
+          "kerógenoso",
+          "sapropelico",
+          "con material orgánico",
+          "titanífero",
+          "con minerales pesados",
+          "litífero"
+        ],
+        "Mixto": [
+          "gravoso",
+          "bolonoso",
+          "guijonoso",
+          "guijarroso",
+          "arenoso",
+          "fangoso",
+          "limoso",
+          "arcilloso",
+          "calciclástico",
+          "calcibioclastico",
+          "calcioolítico",
+          "calcipisolítico",
+          "calcipeloidal",
+          "calcioncolítico",
+          "micritico",
+          "con clastos de sulfato",
+          "con clastos de yeso",
+          "con clastos de anhidrita",
+          "con clastos de tenardita",
+          "con clastos de mirabilita",
+          "con clastos de halita",
+          "con clastos de borato",
+          "fosfoclástico",
+          "fosfobioclástico",
+          "fosfooolítico",
+          "fosfopisolítico",
+          "fosfopeloidal",
+          "fosfooncolítico",
+          "microsforitico",
+          "glaucoclástico",
+          "glaucooolítico",
+          "glaucopeloidal",
+          "ferruginoclástico",
+          "ferruginooolítico",
+          "ferruginopeloidal",
+          "ferruginopisolítico",
+          "carbonoso",
+          "kerógenoso",
+          "sapropelico",
+          "con material orgánico",
+          "diatomáceo",
+          "radiolariano",
+          "espiculítico",
+          "con porcelana",
+          "con pedernal",
+          "con jaspe",
+          "silíceo",
+          "titanífero",
+          "con minerales pesados",
+          "litífero"
+        ],
+        "Composición indeterminada": [
+          "gravoso",
+          "bolonoso",
+          "guijonoso",
+          "guijarroso",
+          "arenoso",
+          "fangoso",
+          "limoso",
+          "arcilloso",
+          "calciclástico",
+          "calcibioclastico",
+          "calcioolítico",
+          "calcipisolítico",
+          "calcipeloidal",
+          "calcioncolítico",
+          "micritico",
+          "con clastos de sulfato",
+          "con clastos de yeso",
+          "con clastos de anhidrita",
+          "con clastos de tenardita",
+          "con clastos de mirabilita",
+          "con clastos de halita",
+          "con clastos de borato",
+          "fosfoclástico",
+          "fosfobioclástico",
+          "fosfooolítico",
+          "fosfopisolítico",
+          "fosfopeloidal",
+          "fosfooncolítico",
+          "microsforitico",
+          "glaucoclástico",
+          "glaucooolítico",
+          "glaucopeloidal",
+          "ferruginoclástico",
+          "ferruginooolítico",
+          "ferruginopeloidal",
+          "ferruginopisolítico",
+          "carbonoso",
+          "kerógenoso",
+          "sapropelico",
+          "con material orgánico",
+          "diatomáceo",
+          "radiolariano",
+          "espiculítico",
+          "con porcelana",
+          "con pedernal",
+          "con jaspe",
+          "silíceo",
+          "titanífero",
+          "con minerales pesados",
+          "litífero"
+        ]
+      }
     },
     "TIPO_INFORMACION": {
       "tipo": "simple",
@@ -7402,7 +7812,69 @@ const MODELO = {
         "Componente subordinado",
         "Composición mineralógica"
       ],
-      "fuente": "Estructura 28-10-2026 (LITO_COMPONENTES), v167"
+      "fuente": "Estructura 28-10-2026 (LITO_COMPONENTES), v167 · v228: por_subtipo (qué clases aplican a cada roca)",
+      "por_subtipo": {
+        "Siliciclástico": [
+          "Clasto",
+          "Fósil",
+          "Componente tufítico",
+          "Componente subordinado",
+          "Composición mineralógica"
+        ],
+        "Volcanosedimentario": [
+          "Clasto",
+          "Fragmento piroclástico",
+          "Cristaloclasto",
+          "Fragmento vítreo",
+          "Fósil",
+          "Componente tufítico",
+          "Componente subordinado"
+        ],
+        "Carbonato": [
+          "Clasto",
+          "Fósil",
+          "Componente subordinado",
+          "Composición mineralógica"
+        ],
+        "Salino no carbonatado": [
+          "Clasto",
+          "Fósil",
+          "Componente subordinado"
+        ],
+        "Fosfato": [
+          "Clasto",
+          "Fósil",
+          "Componente subordinado"
+        ],
+        "Rico en material orgánico": [
+          "Clasto",
+          "Fósil",
+          "Componente subordinado"
+        ],
+        "Silíceo no clástico": [
+          "Clasto",
+          "Fósil",
+          "Componente subordinado"
+        ],
+        "Mixto": [
+          "Clasto",
+          "Fósil",
+          "Componente tufítico",
+          "Componente subordinado"
+        ],
+        "Composición indeterminada": [
+          "Clasto",
+          "Fósil",
+          "Componente tufítico",
+          "Componente subordinado"
+        ],
+        "Piroclástica": [
+          "Fragmento piroclástico",
+          "Cristaloclasto",
+          "Fragmento vítreo",
+          "Fósil"
+        ]
+      }
     },
     "COMPOSICION_MINERALOGICA_COMP": {
       "tipo": "simple",
@@ -7421,7 +7893,27 @@ const MODELO = {
         "ankerítica",
         "siderítica"
       ],
-      "fuente": "Norma CDC 2016 Vol III, campo COMPOSICION MINERALOGICA (siliciclásticos arcillosos y carbonatos) · lista plana para LITO_COMPONENTES (v167)"
+      "fuente": "Norma CDC 2016 Vol III, campo COMPOSICION MINERALOGICA (siliciclásticos arcillosos y carbonatos) · lista plana para LITO_COMPONENTES (v167)",
+      "por_subtipo": {
+        "Siliciclástico": [
+          "caolinítica",
+          "esmectítica",
+          "illítica",
+          "clorítica",
+          "sepiolítica",
+          "No determinado"
+        ],
+        "Carbonato": [
+          "calcítica",
+          "calcítica de bajo Mg",
+          "calcítica de alto Mg",
+          "aragonítica",
+          "dolomítica",
+          "ankerítica",
+          "siderítica",
+          "No determinado"
+        ]
+      }
     },
     "PRESENCIA_ALT": {
       "tipo": "simple",
@@ -7438,6 +7930,278 @@ const MODELO = {
         "No"
       ],
       "fuente": "v196, revisión RJB/PP (2026-11-24); lista PROPUESTA, CONFIRMAR"
+    },
+    "ESTRUCTURA_SEDIMENTARIA": {
+      "tipo": "simple",
+      "valores": [
+        "Laminación paralela plana",
+        "Laminación paralela ondulada",
+        "Lineación por partición o lineación de corriente primaria",
+        "Estratificación cruzada",
+        "Estratificación cruzada planar",
+        "Estratificación cruzada en artesa",
+        "Estratificación cruzada hummocky",
+        "Estratificación cruzada swaley",
+        "Estratificación cruzada en epsilon",
+        "Estratificación cruzada tipo Gilbert",
+        "Estratificación cruzada sigmoidal",
+        "Laminación cruzada",
+        "Ondulitas de corriente",
+        "Ondulitas de oleaje",
+        "Ondulitas de viento",
+        "Ondulitas ascendentes",
+        "Ondulitas ascendentes de bajo ángulo de ascenso",
+        "Ondulitas ascendentes de alto ángulo de ascenso",
+        "Estratificación cruzada en espiga (herringbone)",
+        "Laminación cruzada en artesa",
+        "Antidunas",
+        "Laminación fragmentada",
+        "Laminación lenticular",
+        "Laminación flaser",
+        "Laminación ondulosa",
+        "Superficies de reactivación",
+        "Cortinas de fango",
+        "Haces de marea",
+        "Clastos imbricados",
+        "Marcas de arroyuelo",
+        "Surcos y crestas longitudinales",
+        "Marcas de objetos",
+        "Marcas de rebote, choque y salto",
+        "Marcas de ranura",
+        "Marcas de ranura en chevron",
+        "Marcas de obstáculo",
+        "Clastos de rasgar",
+        "Marcas de flauta",
+        "Marcas de canal y relleno",
+        "Estrías glaciares",
+        "Paleocanal",
+        "Cicatrices de deslizamiento y derrumbe",
+        "Deslizamiento",
+        "Pliegues de deslizamiento",
+        "Estratificación convoluta",
+        "Laminación convoluta",
+        "Laminación contorsionada",
+        "Estratificación interrumpida",
+        "Laminación interrumpida",
+        "Estratificación cruzada volcada",
+        "Laminación cruzada volcada",
+        "Estructuras de carga",
+        "Estructuras de llama",
+        "Pseudonódulos",
+        "Laminación interrumpida por dropstone",
+        "Estructuras en plato",
+        "Estructuras en pipas de elutriación",
+        "Estructuras en lámina",
+        "Laminación de consolidación",
+        "Inyección de sedimento o diques clásticos",
+        "Relleno de fisuras o diques neptúnicos",
+        "Volcanes de arena",
+        "Estructuras de reventar",
+        "Grietas de desecación",
+        "Grietas de sinéresis",
+        "Nódulos tipo doggers",
+        "Nódulos septarios",
+        "Geodas",
+        "Geodas coliflor",
+        "Estructura cono en cono",
+        "Rhizocreción",
+        "Glaebules",
+        "Dolocreta",
+        "Calcreta de corteza laminar",
+        "Estilolitos",
+        "Costuras de disolución",
+        "Stylobrecha",
+        "Geopétalos",
+        "Estructuras fenestrales",
+        "Estructuras ojo de pájaro",
+        "Estructuras fenestrales laminoidales",
+        "Estructuras fenestrales tubulares",
+        "Keystone vugs",
+        "Stromatactis",
+        "Cavidades kársticas",
+        "Potholes kársticas",
+        "Cavernas kársticas",
+        "Microkarst",
+        "Brechas kársticas",
+        "Brechas kársticas de crackle",
+        "Brechas kársticas de colapso",
+        "Superficies kársticas",
+        "Estructura teepee",
+        "Suelo endurecido",
+        "Paleosuelos",
+        "Fracturas poligonal-columnar en suelos",
+        "Improntas de gotas de lluvia",
+        "Bioturbación",
+        "Pseudobrecha",
+        "Burrow mottling",
+        "Traza de arrastre",
+        "Pisadas",
+        "Trazas de pastoreo",
+        "Trazas de descanso",
+        "Trazas de vivienda",
+        "Madrigueras",
+        "Trazas de alimentación",
+        "Perforaciones",
+        "Trazas de raicillas (Rizolitos)",
+        "Trazas de escalonamiento",
+        "Laminación estromatolítica",
+        "Láminas microbiales",
+        "Estromatolitos en domo",
+        "Estromatolitos columnares",
+        "Oncoides u oncolitos",
+        "Estructura de truncamiento erosional",
+        "Estructura de Biselamiento basal (downlap)",
+        "Estructura de olapamiento expansivo (onlap)",
+        "Estructura de biselamiento somital (toplap)",
+        "Estructura de solapamiento retractivo (offlap)",
+        "Estratificación interdigitada",
+        "Estratos de crecimiento",
+        "Estratificación maciza",
+        "Estructura sedimentaria indeterminada"
+      ],
+      "grupos": {
+        "Estructuras de corriente": [
+          "Laminación paralela plana",
+          "Laminación paralela ondulada",
+          "Lineación por partición o lineación de corriente primaria",
+          "Estratificación cruzada",
+          "Estratificación cruzada planar",
+          "Estratificación cruzada en artesa",
+          "Estratificación cruzada hummocky",
+          "Estratificación cruzada swaley",
+          "Estratificación cruzada en epsilon",
+          "Estratificación cruzada tipo Gilbert",
+          "Estratificación cruzada sigmoidal",
+          "Laminación cruzada",
+          "Ondulitas de corriente",
+          "Ondulitas de oleaje",
+          "Ondulitas de viento",
+          "Ondulitas ascendentes",
+          "Ondulitas ascendentes de bajo ángulo de ascenso",
+          "Ondulitas ascendentes de alto ángulo de ascenso",
+          "Estratificación cruzada en espiga (herringbone)",
+          "Laminación cruzada en artesa",
+          "Antidunas",
+          "Laminación fragmentada",
+          "Laminación lenticular",
+          "Laminación flaser",
+          "Laminación ondulosa",
+          "Superficies de reactivación",
+          "Cortinas de fango",
+          "Haces de marea",
+          "Clastos imbricados"
+        ],
+        "Estructuras de fondo y erosión": [
+          "Marcas de arroyuelo",
+          "Surcos y crestas longitudinales",
+          "Marcas de objetos",
+          "Marcas de rebote, choque y salto",
+          "Marcas de ranura",
+          "Marcas de ranura en chevron",
+          "Marcas de obstáculo",
+          "Clastos de rasgar",
+          "Marcas de flauta",
+          "Marcas de canal y relleno",
+          "Estrías glaciares",
+          "Paleocanal"
+        ],
+        "Estructuras de inestabilidad o disrupción": [
+          "Cicatrices de deslizamiento y derrumbe",
+          "Deslizamiento",
+          "Pliegues de deslizamiento",
+          "Estratificación convoluta",
+          "Laminación convoluta",
+          "Laminación contorsionada",
+          "Estratificación interrumpida",
+          "Laminación interrumpida",
+          "Estratificación cruzada volcada",
+          "Laminación cruzada volcada",
+          "Estructuras de carga",
+          "Estructuras de llama",
+          "Pseudonódulos",
+          "Laminación interrumpida por dropstone"
+        ],
+        "Estructuras de escape de fluidos y desecación": [
+          "Estructuras en plato",
+          "Estructuras en pipas de elutriación",
+          "Estructuras en lámina",
+          "Laminación de consolidación",
+          "Inyección de sedimento o diques clásticos",
+          "Relleno de fisuras o diques neptúnicos",
+          "Volcanes de arena",
+          "Estructuras de reventar",
+          "Grietas de desecación",
+          "Grietas de sinéresis"
+        ],
+        "Estructuras diagenéticas o de exposición": [
+          "Nódulos tipo doggers",
+          "Nódulos septarios",
+          "Geodas",
+          "Geodas coliflor",
+          "Estructura cono en cono",
+          "Rhizocreción",
+          "Glaebules",
+          "Dolocreta",
+          "Calcreta de corteza laminar",
+          "Estilolitos",
+          "Costuras de disolución",
+          "Stylobrecha",
+          "Geopétalos",
+          "Estructuras fenestrales",
+          "Estructuras ojo de pájaro",
+          "Estructuras fenestrales laminoidales",
+          "Estructuras fenestrales tubulares",
+          "Keystone vugs",
+          "Stromatactis",
+          "Cavidades kársticas",
+          "Potholes kársticas",
+          "Cavernas kársticas",
+          "Microkarst",
+          "Brechas kársticas",
+          "Brechas kársticas de crackle",
+          "Brechas kársticas de colapso",
+          "Superficies kársticas",
+          "Estructura teepee",
+          "Suelo endurecido",
+          "Paleosuelos",
+          "Fracturas poligonal-columnar en suelos",
+          "Improntas de gotas de lluvia"
+        ],
+        "Estructuras de actividad biológica": [
+          "Bioturbación",
+          "Pseudobrecha",
+          "Burrow mottling",
+          "Traza de arrastre",
+          "Pisadas",
+          "Trazas de pastoreo",
+          "Trazas de descanso",
+          "Trazas de vivienda",
+          "Madrigueras",
+          "Trazas de alimentación",
+          "Perforaciones",
+          "Trazas de raicillas (Rizolitos)",
+          "Trazas de escalonamiento",
+          "Laminación estromatolítica",
+          "Láminas microbiales",
+          "Estromatolitos en domo",
+          "Estromatolitos columnares",
+          "Oncoides u oncolitos"
+        ],
+        "Estructuras de relación estratigráfica": [
+          "Estructura de truncamiento erosional",
+          "Estructura de Biselamiento basal (downlap)",
+          "Estructura de olapamiento expansivo (onlap)",
+          "Estructura de biselamiento somital (toplap)",
+          "Estructura de solapamiento retractivo (offlap)",
+          "Estratificación interdigitada",
+          "Estratos de crecimiento"
+        ],
+        "Sin estructura o indeterminada": [
+          "Estratificación maciza",
+          "Estructura sedimentaria indeterminada"
+        ]
+      },
+      "fuente": "Norma CDC 2016 Vol III, campo ESTRUCTURAS SEDIMENTARIAS EN EL DEPÓSITO (Tabla 2); 'Esquema Pts Afloramiento y muestras.xlsx', hoja Listas, B_EST_SEDIMENTARIAS (124 términos). Orden de la norma dentro de cada clase."
     }
   },
   "avisos": [
@@ -7456,7 +8220,8 @@ const MODELO = {
     "NOMBRE_ROCA Sedimentaria ampliado por SUBTIPO_SEDIMENTARIO desde la norma CDC 2016 Vol III (agregar_nombres_sedimentarios.py).",
     "NOMBRE_ROCA Volcánica sincronizado con ROCAS_VOLCANICAS de la PWA (Lava + Rocas piroclásticas, sincronizar_nombres_volcanicos.py); salen Ignimbrita, Toba, Lapillita y Aglomerado volcánico.",
     "v152 (2026-10-26): estructuras en árbol (EST_FALLA/EST_PLIEGUE/EST_FRACTURA), Depósito pasa de TIPO_ROCA a LITIFICACION con los campos de depósito en LITO_SEDIMENTARIA y VOL_PIROCLASTICA, TIPO_ROCA Antrópico con LITO_ANTROPICO, COMP_CLASTO (0..N bajo SED_CLASTICA) y COMP_FRAGMENTO (0..N bajo VOL_PIROCLASTICA). Ver modelo/reestructurar_v152.py.",
-    "v197 (2026-12-03): modelo del diagrama 'Esquema general de la base de datos'. Nombres FALLAS/PLIEGUES/FRACTURAS, ANTROPICO, TBL_FOTOGRAFIA, LITO_COMPONENTES_CLASTOS (solo sedimentaria y piroclástica); muestreo bajo la litología; medida estructural bajo el punto (litología opcional). Las redundancias detectadas no se tocaron (Reporte_modelo_v197_redundancias.md). Script: modelo/modelo_diagrama_v197.py"
+    "v197 (2026-12-03): modelo del diagrama 'Esquema general de la base de datos'. Nombres FALLAS/PLIEGUES/FRACTURAS, ANTROPICO, TBL_FOTOGRAFIA, LITO_COMPONENTES_CLASTOS (solo sedimentaria y piroclástica); muestreo bajo la litología; medida estructural bajo el punto (litología opcional). Las redundancias detectadas no se tocaron (Reporte_modelo_v197_redundancias.md). Script: modelo/modelo_diagrama_v197.py",
+    "v228 (2026-12-15): ESTRUCTURA_SEDIMENTARIA en LITO_SEDIMENTARIA (124 términos Vol III Tabla 2) y componentes acotados por roca. Scripts: estructuras_sedimentarias_v228.py, acotar_componentes_v228.py"
   ],
   "familias_litologia": [
     {
@@ -7475,6 +8240,7 @@ const MODELO = {
         "COLOR_METEORIZADO",
         "TEXTURA",
         "ESTRUCTURA_TIPO_ROCA",
+        "OBSERVACION_ESTRUCTURAS",
         "DESCRIPCION_LITOLOGIA",
         "GRADO_CONFIANZA_LITO",
         "PRESENCIA_ALT",
@@ -7501,7 +8267,8 @@ const MODELO = {
         "GRADO_CONSOLIDACION",
         "AMBIENTE_DEPOSITACIONAL",
         "PROCESO_SEDIMENTARIO",
-        "FACIES_SEDIMENTARIA"
+        "FACIES_SEDIMENTARIA",
+        "ESTRUCTURA_SEDIMENTARIA"
       ]
     },
     {
@@ -8365,12 +9132,11 @@ const MODELO = {
       ]
     }
   }
-}
-;
+};
 </script>
 <script>
 "use strict";
-const APP_VER = 'v227';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
+const APP_VER = 'v228';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
 // v210: al usuario se le dice «Versión de prueba»; el número es solo para el equipo y se ve con
 // 5 toques seguidos sobre ese texto en Proyectos (también va en el asunto del correo de comentarios).
 const TXT_PRUEBA='VERSIÓN DE PRUEBA';
@@ -8601,6 +9367,36 @@ function migrarRegistroV196(store,r){
   if(v==null||v===''||(r.ID_FOTOGRAFIA!=null&&r.ID_FOTOGRAFIA!=='')) return false;
   r.ID_FOTOGRAFIA=v; return true;
 }
+// v228 (pedido del usuario, 2026-12-15): en las rocas sedimentarias las estructuras pasan de ESTRUCTURA_TIPO_ROCA
+// (43 términos propios) a ESTRUCTURA_SEDIMENTARIA (los 124 de la norma). Se COPIA con el término equivalente de la
+// norma cuando lo hay; lo que no tiene equivalente (p. ej. «Lente», «Gradación normal») pasa tal cual y la ficha lo
+// muestra como chip huérfano. El campo viejo no se borra (la light lo lee). Solo si el nuevo está vacío.
+const ESTRUCTURA_SED_V228={
+  'Laminación paralela':'Laminación paralela plana','Estratificación lenticular':'Laminación lenticular',
+  'Grietas de sineresis':'Grietas de sinéresis','Estromatolitos':'Laminación estromatolítica',
+  'Base erosiva / scour':'Estructura de truncamiento erosional','Superficie de erosión interna':'Estructura de truncamiento erosional',
+  'Bioturbación general':'Bioturbación','Calcos de carga (load)':'Estructuras de carga',
+  'Calcos de flujo (flute)':'Marcas de flauta','Calcos de surco (groove)':'Marcas de ranura',
+  'Canal (geometría erosiva)':'Paleocanal','Canal':'Paleocanal',
+  'Capa masiva (sin estructura)':'Estratificación maciza','Estructura masiva (sin estructura)':'Estratificación maciza',
+  'Dish-and-pillar (dewatering)':'Estructuras en plato','Est. cruzada en artesa (trough)':'Estratificación cruzada en artesa',
+  'Est. cruzada espiga (herringbone)':'Estratificación cruzada en espiga (herringbone)',
+  'Est. cruzada planar (tabular)':'Estratificación cruzada planar','Estratificación flaser':'Laminación flaser',
+  'Estratificación ondulada (wavy)':'Laminación ondulosa','Estructuras de llama (flame)':'Estructuras de llama',
+  'Galería en U (Diplocraterion)':'Madrigueras','Galerías verticales (Skolithos)':'Madrigueras',
+  'HCS – Hummocky cross-strat.':'Estratificación cruzada hummocky',
+  'Lineación de partición':'Lineación por partición o lineación de corriente primaria',
+  'Raíces / rizolitos':'Trazas de raicillas (Rizolitos)','Ripples escalantes (climbing)':'Ondulitas ascendentes',
+  'Slump / pliegue sinsed.':'Pliegues de deslizamiento','Tepees (carbonático)':'Estructura teepee',
+  'Imbricación de clastos':'Clastos imbricados','Paleosuelo':'Paleosuelos'};
+function migrarRegistroV228(store,r){
+  if(!r||store!=='litologia'||r.TIPO_ROCA!=='Sedimentaria') return false;
+  const v=r.ESTRUCTURA_TIPO_ROCA;
+  if(v==null||v===''||(r.ESTRUCTURA_SEDIMENTARIA!=null&&r.ESTRUCTURA_SEDIMENTARIA!=='')) return false;
+  const vistos=new Set(), out=[];
+  String(v).split(/\s*;\s*/).filter(Boolean).forEach(t=>{ const n=ESTRUCTURA_SED_V228[t]||t; if(!vistos.has(n)){ vistos.add(n); out.push(n); } });
+  r.ESTRUCTURA_SEDIMENTARIA=out.join('; '); return true;
+}
 function migrarRegistroV159(store,r){
   if(!r||!esStorePunto(store)) return false;
   const antes=JSON.stringify([r.LAT_DECIMAL,r.LONG_DECIMAL,r.ESTE_UTM,r[LAT_V158],r[LON_V158]]);
@@ -8773,7 +9569,7 @@ function componentesPiroclasticosV171(li){
   }
   return out;
 }
-const DB='captura-terreno', VER=27;   // v27 (app v196): esquema ID_FOTOGRAFIA_ASOCIADA -> ID_FOTOGRAFIA (migrarRegistroV196).   // v26 (app v171): componentes piroclásticos (componentesPiroclasticosV171).   // v25 (app v167): v25 (app v167): LITO_COMPONENTES (aComponenteV167, componentesDeLitologiaV167).   // v24 (app v166): v24 (app v166): afloramiento en el punto (migrarAfloraV166).   // v23 (app v165): v23 (app v165): clastos sin redundancia (clastosDeLitologiaV165, renombrarClastoV165).   // v22 (app v163): v22 (app v163): + store 'juego' (migrarJuegoV163).   // v21 (app v160): v21 (app v160): + store 'alteracion' (alteracionDeLitologiaV160).   // v20 (app v159): punto con LAT/LONG_DECIMAL + UTM (migrarRegistroV159).   // v19 (app v152): store 'componente' -> 'clasto' + 'fragmento' (componenteASuStore).   // v18 (app v152): + store 'componente' y migrarRegistroV152 (Depósito -> LITIFICACION, TIPO_FALLA CDC).   // v17: migra campos renombrados de contacto/línea/muestra (app v151, ver migrarRegistroV151); v13: + store 'cartageo'; v14: + store 'mapaprop' (mapas raster propios); v15: + store 'planoproy' (planos proyectados con su traza — capa del proyecto, no del modelo canónico); v16: + store 'poligono' (polígonos dibujados en el mapa, ídem). Ninguno es del modelo canónico. La light abre sin migrar una base más nueva desde light-26 (ver openDB).
+const DB='captura-terreno', VER=28;   // v28 (app v228): estructuras sedimentarias ESTRUCTURA_TIPO_ROCA -> ESTRUCTURA_SEDIMENTARIA (migrarRegistroV228).   // v27 (app v196): esquema ID_FOTOGRAFIA_ASOCIADA -> ID_FOTOGRAFIA (migrarRegistroV196).   // v26 (app v171): componentes piroclásticos (componentesPiroclasticosV171).   // v25 (app v167): v25 (app v167): LITO_COMPONENTES (aComponenteV167, componentesDeLitologiaV167).   // v24 (app v166): v24 (app v166): afloramiento en el punto (migrarAfloraV166).   // v23 (app v165): v23 (app v165): clastos sin redundancia (clastosDeLitologiaV165, renombrarClastoV165).   // v22 (app v163): v22 (app v163): + store 'juego' (migrarJuegoV163).   // v21 (app v160): v21 (app v160): + store 'alteracion' (alteracionDeLitologiaV160).   // v20 (app v159): punto con LAT/LONG_DECIMAL + UTM (migrarRegistroV159).   // v19 (app v152): store 'componente' -> 'clasto' + 'fragmento' (componenteASuStore).   // v18 (app v152): + store 'componente' y migrarRegistroV152 (Depósito -> LITIFICACION, TIPO_FALLA CDC).   // v17: migra campos renombrados de contacto/línea/muestra (app v151, ver migrarRegistroV151); v13: + store 'cartageo'; v14: + store 'mapaprop' (mapas raster propios); v15: + store 'planoproy' (planos proyectados con su traza — capa del proyecto, no del modelo canónico); v16: + store 'poligono' (polígonos dibujados en el mapa, ídem). Ninguno es del modelo canónico. La light abre sin migrar una base más nueva desde light-26 (ver openDB).
 let db;
 function openDB(nombre=DB,ver=VER){return new Promise((res,rej)=>{
   let done=false; const finish=(fn,v)=>{if(!done){done=true;fn(v);}};
@@ -8988,6 +9784,13 @@ function openDB(nombre=DB,ver=VER){return new Promise((res,rej)=>{
       q.onsuccess=ev=>(ev.target.result||[]).forEach(reg=>{ if(migrarRegistroV196('esquema',reg)){
         try{ os.put(reg); }catch(e){ console.warn('Migración v27: no se pudo migrar',reg.id,e); } } });
     }
+    // Migración v28 (app v228): estructuras de las sedimentarias -- ver migrarRegistroV228.
+    if(d.objectStoreNames.contains('litologia')){
+      const txM=r.transaction, os=txM.objectStore('litologia'), q=os.getAll();
+      q.onerror=ev=>{ev.preventDefault();console.warn('Migración v28: omitida',q.error);};
+      q.onsuccess=ev=>(ev.target.result||[]).forEach(reg=>{ if(migrarRegistroV228('litologia',reg)){
+        try{ os.put(reg); }catch(e){ console.warn('Migración v28: no se pudo migrar',reg.id,e); } } });
+    }
     // Migración v22 (app v163): descriptores de fractura de la medida -> ficha 'juego'. Ver migrarJuegoV163.
     {
       const txM=r.transaction;
@@ -9117,7 +9920,7 @@ function tx(store,mode='readonly'){return db.transaction(store,mode).objectStore
 // put/del rechazan tambien si la TRANSACCION aborta, no solo si falla el request: al quedarse
 // sin espacio (QuotaExceededError) Chrome puede abortar la transaccion entera y, sin este
 // segundo camino, la promesa quedaba colgada para siempre y la foto "se guardaba" en silencio.
-async function put(store,obj){await conDB();if(esStorePunto(store))migrarRegistroV159(store,obj);migrarRegistroV196(store,obj);return new Promise((res,rej)=>{const os=tx(store,'readwrite'), r=os.put(obj);
+async function put(store,obj){await conDB();if(esStorePunto(store))migrarRegistroV159(store,obj);migrarRegistroV196(store,obj);migrarRegistroV228(store,obj);return new Promise((res,rej)=>{const os=tx(store,'readwrite'), r=os.put(obj);
   r.onsuccess=()=>res(obj);r.onerror=()=>rej(r.error);os.transaction.onabort=()=>rej(os.transaction.error||r.error||new Error('transacción abortada'));});}
 async function del(store,id){await conDB();return new Promise((res,rej)=>{const os=tx(store,'readwrite'), r=os.delete(id);
   r.onsuccess=()=>res();r.onerror=()=>rej(r.error);os.transaction.onabort=()=>rej(os.transaction.error||r.error||new Error('transacción abortada'));});}
@@ -9395,6 +10198,7 @@ async function importBackup(file, destinoColeccion = null, opciones = {}) {
               migrarRegistroV152(destino, record);   // respaldo de antes de v152
               migrarRegistroV159(destino, record);   // respaldo de antes de v159 (put() también lo hace)
               migrarRegistroV196(destino, record);   // respaldo de antes de v196
+              migrarRegistroV228(destino, record);   // respaldo de antes de v228
               const alt = destino === 'litologia' ? alteracionDeLitologiaV160(record) : null;   // respaldo de antes de v160
               const jue = destino === 'estructural' ? migrarJuegoV163(record) : null;          // respaldo de antes de v163
               const cls = destino === 'litologia' ? clastosDeLitologiaV165(record).map(c => aComponenteV167('clasto', c)) : [];   // antes de v165
@@ -10231,6 +11035,26 @@ function opciones(domName, parentValue){
   }
   return [];
 }
+// ---- Componentes según la roca (v228) ----
+// La ficha de componente ofrece solo lo que corresponde a la roca de la que cuelga: una siliciclástica no
+// ofrece fragmentos piroclásticos ni vítreos; una piroclástica no ofrece clastos ni adjetivos sedimentarios.
+// Los dominios CLASE_COMPONENTE, COMPONENTE_SUBORDINADO y COMPOSICION_MINERALOGICA_COMP traen `por_subtipo`
+// (modelo/acotar_componentes_v228.py). Un valor ya guardado que no esté en la lista se conserva (preservarValor).
+// Declaraciones (no const) para que smoke.html las alcance desde el iframe.
+function subtipoComponente(L){
+  if(!L) return null;
+  if(esPiroclastica(L)) return 'Piroclástica';
+  if(L['TIPO_ROCA']!=='Sedimentaria') return null;
+  return L['SUBTIPO_SEDIMENTARIO'] || (sedimentariaClasticaExport(L)?'Siliciclástico':null);
+}
+function opcionesFicha(store, campo, pv, reg, ctx){
+  const base=opciones(campo.dominio, pv);
+  if(store!=='litocomp') return base;
+  const pp=(dominio(campo.dominio)||{}).por_subtipo; if(!pp) return base;
+  const L=((ctx&&ctx.litologias)||[]).find(x=>x.id===reg['ID_LITOLOGIA']);
+  const sub=pp[subtipoComponente(L)]; if(!sub) return base;
+  return base.filter(o=>sub.includes(o.value));
+}
 // ---- «Más usados» (v217) ----
 // MODELO.frecuentes[dominio][contexto] = términos ordenados por el número de cartas geológicas en que
 // aparecen (modelo/frecuencia_terminos.py). Solo cambia el ORDEN en pantalla: arriba hasta 8, el resto
@@ -10357,6 +11181,7 @@ function valorMultichips(inp){
 const EXCLUSIVOS_POR_CAMPO = {
   ESTRUCTURA_TIPO_ROCA: new Set(['Macizo (sin estructura)', 'Indeterminado',
     'Capa masiva (sin estructura)', 'Estructura masiva (sin estructura)']),
+  ESTRUCTURA_SEDIMENTARIA: new Set(['Estratificación maciza', 'Estructura sedimentaria indeterminada']),   // v228
 };
 // Dibuja (o REdibuja) el contenido de un widget de chips. Existe como funcion con nombre
 // porque hacen falta tres llamadores -- el armado del formulario, repoblarHijosDe() cuando
@@ -10446,9 +11271,19 @@ function poblarChips(inp, campo, listaOpciones, valorActual){
     inp.append(caja);
   };
   const uso=ordenarPorUso(campo.dominio,listaOpciones);
+  // v228: un dominio con `grupos` (ESTRUCTURA_SEDIMENTARIA: 7 clases de la norma) dibuja un encabezado por clase.
+  const grupos=!ordenarPorUso(campo.dominio,listaOpciones) ? (dominio(campo.dominio)||{}).grupos : null;
   // En pantalla se ordena con `order` de CSS: el DOM queda en el orden del dominio, que es el orden en
   // que valorMultichips() arma el valor guardado y no debe cambiar.
   listaOpciones.forEach(o=>{ chip1(o.value,o.label,false); });
+  if(grupos){
+    const puesto=new Map();
+    Object.entries(grupos).forEach(([titulo,vals],gi)=>{
+      inp.append(el('div',{class:'ms-grupo',style:'order:'+(gi*1000)},titulo));
+      vals.forEach((v,j)=>puesto.set(v,gi*1000+1+j));
+    });
+    [...inp.children].slice(0,listaOpciones.length).forEach((c,i)=>{ c.style.order=puesto.get(listaOpciones[i].value); });
+  }
   if(uso){
     const puesto=new Map([...uso.top.map((o,i)=>[o.value,1+i]),...uso.resto.map((o,i)=>[o.value,101+i])]);
     [...inp.children].forEach((c,i)=>{ c.style.order=puesto.get(listaOpciones[i].value); });
@@ -10715,7 +11550,7 @@ function familiasDe(store){ const f=FAMILIAS_DE[store]; return f && MODELO[f[0]]
 // carga de campos condicionales que motivó esto.
 // Para apagar por completo y volver al comportamiento de siempre: REVELADO_PROGRESIVO_ACTIVO=false.
 const REVELADO_PROGRESIVO_ACTIVO = true;
-const REVELADO_LIBRE = {geomorf:['AZIMUT']};
+const REVELADO_LIBRE = {geomorf:['AZIMUT'], litologia:['OBSERVACION_ESTRUCTURAS']};   // v228: el texto libre de estructuras se ve siempre
 const FICHAS_CON_REVELADO = new Set(HIJAS.map(h=>h.store));
 function revelarProgresivo(store){
   return REVELADO_PROGRESIVO_ACTIVO && FICHAS_CON_REVELADO.has(store);
@@ -10821,7 +11656,10 @@ const CONDICIONALES = {
   TIPO_MATRIZ_TECTONICA:     {modo:'ocultar', regla: v => esTectonica(v) && v['SUBTIPO_TECTONICA']!=='Roca de cizalle dúctil'},
   MATRIZ_TECTONICA_PCT:      {modo:'ocultar', regla: v => esTectonica(v) && v['SUBTIPO_TECTONICA']!=='Roca de cizalle dúctil'},
   AMBIENTE_TECTONICO:        {modo:'ocultar', regla: esTectonica},
-  ESTRUCTURA_TIPO_ROCA:      {modo:'ocultar', regla: v => !esTectonica(v) && v['TIPO_ROCA']!=='Antrópico'},
+  // v228: en las sedimentarias las estructuras van en ESTRUCTURA_SEDIMENTARIA (lista completa de la norma, LITO_SEDIMENTARIA);
+  // lo guardado antes en este campo se copia allí (migrarRegistroV228) y no se borra (la light lo lee).
+  ESTRUCTURA_TIPO_ROCA:      {modo:'ocultar', regla: v => !esTectonica(v) && v['TIPO_ROCA']!=='Antrópico' && v['TIPO_ROCA']!=='Sedimentaria'},
+  ESTRUCTURA_SEDIMENTARIA:   {modo:'ocultar', regla: v => v['TIPO_ROCA']==='Sedimentaria'},
   COMPOSICION_MINERAL_INTRUSIVA: {modo:'ocultar', regla: v => v['TIPO_ROCA']==='Intrusiva'},
   // v164: campos de terreno de la roca intrusiva (CDC TBL_AF_ROCA_INTRUSIVA), solo en Intrusiva
   TIPO_CUERPO_INTRUSIVO:       {modo:'ocultar', regla: v => v['TIPO_ROCA']==='Intrusiva'},
@@ -11123,7 +11961,7 @@ function formulario(store, reg, ctx){
       inp.append(el('option',{value:''},'— seleccionar —'));
       const padre=campoPadreDe(store,campo);
       const pv = padre? (reg[padre]||'') : null;
-      agregarOpciones(inp, campo.dominio, opciones(campo.dominio, pv));
+      agregarOpciones(inp, campo.dominio, opcionesFicha(store, campo, pv, reg, ctx));   // v228: componentes acotados por roca
       if(padre) inp.dataset.cascadaPadre=padre;
       // dominio abierto: permitir agregar (UNIDAD_GEOLOGICA)
       if((dominio(campo.dominio)||{}).tipo==='abierta'){
@@ -11321,6 +12159,14 @@ function formulario(store, reg, ctx){
         inp.required=false;
       }
       else { const cd=cs.find(c=>c.nombre===cn); if(cd&&cd.obligatorio)inp.required=true; }
+    }
+    // v228: el texto libre de estructuras (todas las rocas) se coloca justo bajo la lista de estructuras que
+    // muestra la roca elegida: ESTRUCTURA_SEDIMENTARIA en las sedimentarias, ESTRUCTURA_TIPO_ROCA en las demás.
+    const iTxt=inputs['OBSERVACION_ESTRUCTURAS'], fTxt=iTxt&&iTxt.closest('.fld');
+    if(fTxt){
+      const ref=inputs[v['TIPO_ROCA']==='Sedimentaria'?'ESTRUCTURA_SEDIMENTARIA':'ESTRUCTURA_TIPO_ROCA'];
+      const fRef=ref&&ref.closest('.fld');
+      if(fRef && fRef.nextElementSibling!==fTxt) fRef.after(fTxt);
     }
     actualizarGrupos();
   }
@@ -13788,14 +14634,18 @@ function agPintar(){
   // v141: dentro de rotatePane (leaflet-rotate); colgado del mapPane no giraría con el mapa
   if(!mapaVista.getPane('agPane')) mapaVista.createPane('agPane',mapaVista.getPane('rotatePane')||undefined).style.zIndex=450;
   const render=L.canvas({pane:'agPane', padding:.3});
-  agCapa=L.layerGroup();
+  // v228: igual que el visor de Andean Geology: de lejos se ven grupos con su cuenta y se abren al acercarse
+  // (spiderfy en el zoom máximo, donde varios artículos comparten coordenada, p. ej. «Andes»).
+  agCapa=L.markerClusterGroup({pane:'agPane', clusterPane:'agPane', spiderfyOnMaxZoom:true, showCoverageOnHover:false, maxClusterRadius:60});
+  const marcas=[];
   for(const f of agFiltradas()){
     const ll=agLatLng(f); if(!ll) continue;
     const p=f.properties||{};
     const m=L.circleMarker(ll, Object.assign({pane:'agPane', renderer:render}, AG_EST[p.tipo]||AG_EST.punto));
     m.bindPopup(()=>agPopup(p), {maxWidth:Math.min(420, Math.max(220, window.innerWidth-55))});
-    agCapa.addLayer(m);
+    marcas.push(m);
   }
+  agCapa.addLayers(marcas);
   agCapa.addTo(mapaVista);
 }
 function agPopup(p){
@@ -17819,11 +18669,11 @@ function componentesSueltos(comps,litos){
 function seccionComponentes(L,nLito,conts){
   const node=el('div',{class:'comp-en-roca'});
   const h=Object.assign({},HIJAS.find(x=>x.store==='litocomp'),{titulo:'Componente'});
-  let admite=null, tok=0;
+  let admite=null, tok=0, sig=null;
   const pintar=async()=>{
     const t=++tok, comps=(await childrenOf('litocomp',L._parent)).filter(c=>c.ID_LITOLOGIA===L.id);
     if(t!==tok) return;
-    admite=familiaAplica('SED_O_PIRO',L);
+    admite=familiaAplica('SED_O_PIRO',L); sig=subtipoComponente(L);
     node.innerHTML='';
     if(!admite&&!comps.length) return;
     node.append(el('h4',{},'Componentes'+(comps.length?' ('+comps.length+')':'')));
@@ -17845,7 +18695,7 @@ function seccionComponentes(L,nLito,conts){
     updateFormReadonly();
   };
   pintar();
-  return {node, revisar:()=>{ if(familiaAplica('SED_O_PIRO',L)!==admite) pintar(); }};
+  return {node, revisar:()=>{ if(familiaAplica('SED_O_PIRO',L)!==admite||subtipoComponente(L)!==sig) pintar(); }};
 }
 
 // -------- Foto --------
@@ -19340,6 +20190,7 @@ function giroMontar(map){
     giroMapa.bearing=map.getBearing();
     if(!giroMapa.yo && giroMapa.modo!=='libre'){ giroRumboParar(); giroMapa.modo='libre'; }   // lo giró con los dedos
     giroPintar(); giroIconos();
+    map.getContainer().style.setProperty('--giro-inv',(-giroMapa.bearing)+'deg');
   });
   map.getContainer().addEventListener('touchend',e=>{
     if(giroMapa.modo!=='libre'||e.touches.length)return;
@@ -21553,7 +22404,7 @@ function prosaPunto(pt,datos,toponimo,anterior,umbral){
     // v117: pasó a multiselección (la norma CDC pide registrar cada estructura), así que
     // se enumera con los mismos helpers que TIPO_LITICOS y compañía en vez de volcar la
     // cadena cruda, que habría salido como 'con bandeamiento de flujo; Diaclasas columnares'.
-    const estrs=multi(l.ESTRUCTURA_TIPO_ROCA);
+    const estrs=multi(l.TIPO_ROCA==='Sedimentaria'&&l.ESTRUCTURA_SEDIMENTARIA?l.ESTRUCTURA_SEDIMENTARIA:l.ESTRUCTURA_TIPO_ROCA);   // v228
     if(estrs.length) frag.push('con '+lista(estrs.map(minuscula)));
     // composición mineral: participio concuerda en género con el nombre de la roca
     // ("conformada"/"conformado"/"conformados"), no queda fijo en femenino.

@@ -1,5 +1,5 @@
 // Service worker offline-first (cache estatico)
-const CACHE='geonotas-v227';
+const CACHE='geonotas-v228';
 const HTML_PLAZO=3500;   // ms que se espera a la red por el HTML antes de usar la copia guardada
 // Caches que ESTA app puede purgar al activarse. NO se borra "todo lo que no sea CACHE":
 // la Cache API tiene alcance de ORIGEN, no de ruta, y las dos PWAs (completa y light) viven
@@ -23,7 +23,7 @@ const esMia=k=>MIAS.some(re=>re.test(k));
 const CESIUM_CACHE='geonotas-cesium';
 const esCesium=u=>u.hostname==='cesium.com' && u.pathname.startsWith('/downloads/cesiumjs/');
 const ASSETS=['./','./index.html','./clasificacion.js','./unidades.js','./yacimientos.js','./tutorial_estructural.js','./manifest.json','./icons/icon-192.png','./icons/icon-512.png',
-  './vendor/leaflet.css','./vendor/leaflet.js','./vendor/leaflet-rotate.js','./vendor/idb.js','./vendor/leaflet.offline.js',
+  './vendor/leaflet.css','./vendor/leaflet.js','./vendor/leaflet-rotate.js','./vendor/leaflet.markercluster.js','./vendor/MarkerCluster.css','./vendor/MarkerCluster.Default.css','./vendor/idb.js','./vendor/leaflet.offline.js',
   './vendor/georaster.browser.bundle.min.js','./vendor/georaster-layer-for-leaflet.min.js',
   './vendor/sql-wasm.js','./vendor/sql-wasm.wasm','./vendor/jszip.js','./vendor/shp.js',
   './vendor/images/marker-icon.png','./vendor/images/marker-icon-2x.png','./vendor/images/marker-shadow.png',
