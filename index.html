@@ -36,6 +36,7 @@
     --btn-green:#2f7a58;--btn-blue:#2b6fa8;--btn-orange:#b9761f;
     --shadow:0 1px 2px rgba(30,50,35,.05),0 12px 26px -18px rgba(30,50,35,.30);
     --ring:0 0 0 3px rgba(47,122,88,.20);
+    --sobre-verde:#fff;--tinte:#e3eee5;   /* v229: texto sobre --verde y fondo suave de iconos */
   }
   @media (prefers-color-scheme:dark){:root{
     --verde:#5cbd8c;--verde2:#6ccf9c;--azul:#6aa8dd;--naranja:#d59147;--rojo:#e0796d;
@@ -48,6 +49,7 @@
     --btn-green:#2f915f;--btn-blue:#2f7bb8;--btn-orange:#bd7f2c;
     --shadow:0 1px 2px rgba(0,0,0,.35),0 14px 28px -18px rgba(0,0,0,.65);
     --ring:0 0 0 3px rgba(92,189,140,.24);
+    --sobre-verde:#0c1a12;--tinte:#26382c;
   }}
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--txt);
@@ -97,7 +99,7 @@
   .collap-fin button{background:var(--surface2);color:var(--muted);border:1px solid var(--bd);font-size:12px;padding:6px 16px}
   .multichips{display:flex;flex-wrap:wrap;gap:6px}
   .multichips .chip{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border:1px solid var(--inp-bd);border-radius:20px;background:var(--inp);font-size:13px;cursor:pointer}
-  .multichips .chip.on{background:var(--verde);color:#fff;border-color:var(--verde)}
+  .multichips .chip.on{background:var(--verde);color:var(--sobre-verde);border-color:var(--verde)}
   /* valor guardado que ya no está en la lista vigente: se conserva, pero se marca */
   .multichips .chip.huerfano{border-style:dashed}
   .multichips .chip.huerfano.on{background:#7a6a1f;border-color:#7a6a1f}
@@ -134,9 +136,9 @@
   /* Ficha de litología agrupada por familia (v149): mismo reparto que la GDB (padre + LITO_*) */
   .grupo-lito{margin:4px 0 6px}
   .grupo-lito>h4{margin:6px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--bd);
-    font-size:12px;font-weight:700;letter-spacing:.3px;color:var(--verde);text-transform:uppercase}
+    font-size:14px;font-weight:700;letter-spacing:0;color:var(--verde)}
   .fld{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;flex:1 1 220px;min-width:0}
-  .fld label{font-size:11.5px;font-weight:600;color:var(--lbl);letter-spacing:.2px}
+  .fld label{font-size:13px;font-weight:600;color:var(--lbl);letter-spacing:0}
   .fld label .req{color:var(--rojo);margin-left:2px}
   /* Piloto de revelado progresivo (litología/Volcánica, ver PILOTO_REVELADO_LITOLOGIA_VOLCANICA):
      capa ortogonal a display:none de CONDICIONALES -- un campo puede estar oculto por su regla O
@@ -160,12 +162,15 @@
   .fld input,.fld select,.fld textarea{padding:9px 10px;border:1px solid var(--inp-bd);border-radius:10px;font-size:16px;font-family:inherit;background:var(--inp);color:var(--txt);width:100%;transition:border-color .15s,box-shadow .15s}
   .fld input:focus,.fld select:focus,.fld textarea:focus{outline:none;border-color:var(--verde);box-shadow:var(--ring)}
   .fld textarea{resize:vertical;min-height:58px}
-  .fld .nota{font-size:10px;color:var(--muted)}
+  .nota{font-size:12.5px;line-height:1.45;color:var(--muted)}
+  .fld .nota{font-size:11.5px}
   button{font-family:inherit;font-size:14px;border:none;border-radius:10px;padding:9px 15px;cursor:pointer;font-weight:600;transition:filter .15s,transform .05s;color:#fff}
   button:hover{filter:brightness(1.07)}button:active{transform:translateY(1px)}
   .btn{background:var(--btn-green)}
   .btn.sec{background:var(--surface2);color:var(--txt);border:1px solid var(--bd)}
-  .btn.mini{padding:7px 11px;font-size:12px}
+  .btn.mini{padding:7px 12px;font-size:12.5px}
+  #app .btn.mini,.hoja .btn.mini{min-height:36px}   /* se toca con guantes */
+  button:focus-visible,a:focus-visible,summary:focus-visible,.list-item:focus-visible{outline:2px solid var(--verde);outline-offset:2px}
   .btn.del{background:transparent;color:var(--rojo);border:1px solid var(--rojo)}
   .btn.blue{background:var(--btn-blue)}
   .btn.orange{background:var(--btn-orange)}
@@ -175,7 +180,7 @@
   .list-item .t{flex:1;min-width:0}
   .list-item .t b{font-size:14px}
   .list-item .t small{color:var(--muted);font-size:11.5px;display:block;margin-top:1px}
-  .pill{font-size:10px;padding:3px 9px;border-radius:20px;background:var(--surface2);color:var(--muted);border:1px solid var(--bd);white-space:nowrap}
+  .pill{font-size:11.5px;padding:3px 9px;border-radius:20px;background:var(--surface2);color:var(--muted);border:1px solid var(--bd);white-space:nowrap}
   /* Vista Puntos: el proyecto va en una franja discreta (sus acciones en un menú) y la pantalla es
      de los puntos de control: buscador, fechas como fichas, filtros plegables y una lista limpia. */
   .pj-franja{display:flex;align-items:center;gap:10px;padding:4px 2px 12px;border-bottom:1px solid var(--bd)}
@@ -202,11 +207,11 @@
   .pt-busca input{flex:1;min-width:0;margin:0}
   .pt-fbtn{position:relative;flex:0 0 auto;border:1px solid var(--inp-bd);background:var(--inp);color:var(--txt);border-radius:12px;padding:0 14px;font:600 13px inherit;cursor:pointer;min-height:44px}
   .pt-fbtn.on{border-color:var(--verde);color:var(--verde)}
-  .pt-fbtn b{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:var(--verde);color:#fff;font-size:11px;line-height:18px;text-align:center;padding:0 4px}
+  .pt-fbtn b{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:var(--verde);color:var(--sobre-verde);font-size:11px;line-height:18px;text-align:center;padding:0 4px}
   .pt-chips{display:flex;gap:6px;overflow-x:auto;padding:10px 1px 2px;scrollbar-width:none}
   .pt-chips::-webkit-scrollbar{display:none}
   .pt-chip{flex:0 0 auto;border:1px solid var(--bd);background:var(--surface);color:var(--txt);border-radius:999px;padding:7px 12px;font:500 12.5px inherit;cursor:pointer;white-space:nowrap}
-  .pt-chip.on{background:var(--verde);border-color:var(--verde);color:#fff}
+  .pt-chip.on{background:var(--verde);border-color:var(--verde);color:var(--sobre-verde)}
   .pt-chip.quita{background:var(--surface2)}
   .pt-panel{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;margin-top:10px;border:1px solid var(--bd);border-radius:14px;background:var(--surface2)}
   .pt-panel .fld{margin:0}
@@ -220,14 +225,14 @@
   .fx-seg{display:flex;flex:0 0 auto;border:1px solid var(--bd);border-radius:8px;overflow:hidden}
   .fx-seg button{border:0;background:var(--surface);color:var(--txt);font:600 12px inherit;padding:6px 9px;cursor:pointer;min-height:32px}
   .fx-seg button+button{border-left:1px solid var(--bd)}
-  .fx-seg button.on{background:var(--verde);color:#fff}
+  .fx-seg button.on{background:var(--verde);color:var(--sobre-verde)}
   .fx-fac{border-bottom:1px solid var(--bd);padding:2px 0}
   .fx-fac summary{cursor:pointer;font:600 13px inherit;padding:8px 0;list-style:none}
   .fx-fac summary::-webkit-details-marker{display:none}
-  .fx-fac summary b{margin-left:6px;background:var(--verde);color:#fff;border-radius:9px;padding:1px 7px;font-size:11px}
+  .fx-fac summary b{margin-left:6px;background:var(--verde);color:var(--sobre-verde);border-radius:9px;padding:1px 7px;font-size:11px}
   .fx-chips{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 10px}
   .fx-chip{border:1px solid var(--bd);background:var(--surface);color:var(--txt);border-radius:999px;padding:6px 11px;font:500 12.5px inherit;cursor:pointer}
-  .fx-chip.on{background:var(--verde);border-color:var(--verde);color:#fff}.fx-chip.on small{color:#fff}
+  .fx-chip.on{background:var(--verde);border-color:var(--verde);color:var(--sobre-verde)}.fx-chip.on small{color:inherit}
   .fx-modal{max-width:460px;width:94vw;max-height:86vh;overflow:auto}
   .pt-dia{width:100%;border:0;background:none;font:700 11.5px inherit;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;
     padding:14px 4px 8px;display:flex;align-items:center;gap:8px;cursor:pointer;text-align:left}
@@ -316,7 +321,7 @@
   .sk-sw{border-radius:50%;height:36px;border:2px solid #57626d}
   .sk-sw.on{border-color:#fff;box-shadow:0 0 0 2px #10151a,0 0 0 4px #fff}
   .sk-gr{border-radius:9px;border:1px solid #57626d;background:#1c242c;color:#eef4ee}
-  .sk-gr.on{background:var(--verde);border-color:var(--verde2);color:#fff}
+  .sk-gr.on{background:var(--verde);border-color:var(--verde2);color:var(--sobre-verde)}
   .sk-gr i{display:block;width:20px;background:currentColor;border-radius:99px}
   /* Vista 3D (Cesium): mismo molde que .sk-ov (pantalla completa + safe-area + barra con "Listo").
      REGLA DURA: .v3d-cv nunca puede quedar en display:none ni a 0x0. A diferencia de Leaflet, que
@@ -384,12 +389,30 @@
   .muted{color:var(--muted);font-size:12px}
   .creditos{font-size:12px;color:var(--muted);text-align:center;line-height:1.75}
   .creditos b{color:var(--txt);font-weight:650}
-  .tester-aviso{background:linear-gradient(135deg,#f59e0b,#ea580c 55%,#c2410c);border:0;color:#fff;text-align:center;padding:18px 16px;box-shadow:0 8px 22px rgba(194,65,12,.35)}
-  .tester-aviso .tester-ic{font-size:40px;line-height:1.1}
-  .tester-aviso h2{color:#fff;font-size:21px;margin:6px 0;text-wrap:balance}
-  .tester-aviso p{margin:0 0 14px;font-size:14px;line-height:1.45;text-wrap:balance}
-  .tester-aviso .btn{display:block;width:100%;background:#fff;color:#9a3412;border:0;font-size:17px;font-weight:700;padding:13px}
-  .tester-aviso .tester-no{background:none;color:#fff;font-size:13px;font-weight:600;padding:10px;margin-top:4px;text-decoration:underline;box-shadow:none}
+  /* v229: el aviso conserva el naranja pero ocupa la mitad, para que los proyectos se vean sin desplazar */
+  .tester-aviso{background:linear-gradient(135deg,#d9730d,#c2410c);border:0;color:#fff;display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:start;padding:14px;box-shadow:0 8px 20px -10px rgba(194,65,12,.55)}
+  .tester-aviso .tester-ic{font-size:26px;line-height:1.1;grid-row:1/3}
+  .tester-aviso h2{color:#fff;font-size:17px;margin:0 0 3px;display:block}
+  .tester-aviso p{margin:0 0 11px;font-size:13.5px;line-height:1.45}
+  .tester-aviso .tester-bot{grid-column:1/-1;display:flex;gap:8px}
+  .tester-aviso .btn{flex:1;background:#fff;color:#9a3412;border:0;font-size:15px;font-weight:700;padding:11px 14px;min-height:44px}
+  .tester-aviso .tester-no{flex:0 0 auto;background:none;color:#fff;font-size:14px;font-weight:600;box-shadow:none}
+  /* Filas con icono (proyectos, exportar, aprender): un solo molde para que todo se lea igual */
+  .ic-caja{flex:0 0 auto;width:40px;height:40px;border-radius:11px;background:var(--tinte);color:var(--verde);display:flex;align-items:center;justify-content:center}
+  .ic-caja svg{width:23px;height:23px}
+  .fila-ic{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;color:var(--txt);border:0;border-radius:0;padding:12px 2px;min-height:62px;font-weight:400}
+  .fila-ic+.fila-ic{border-top:1px solid var(--bd)}
+  .fila-ic:hover{filter:none;background:var(--surface2)}
+  .fila-ic .t{flex:1;min-width:0}
+  .fila-ic b{display:block;font-size:15px;font-weight:650}
+  .fila-ic small{display:block;font-size:12.5px;line-height:1.4;color:var(--muted);margin-top:1px}
+  .flecha{flex:0 0 auto;width:8px;height:8px;border-right:2px solid var(--muted);border-top:2px solid var(--muted);transform:rotate(45deg);margin:0 5px 0 2px;opacity:.75}
+  .creditos .aprende{text-align:left;margin:-14px -12px 14px}
+  .pasos{list-style:none;counter-reset:p;margin:4px 0 14px;padding:0}
+  .pasos li{counter-increment:p;position:relative;padding:0 0 12px 40px;font-size:14px;line-height:1.45;color:var(--muted)}
+  .pasos li b{display:block;color:var(--txt);font-size:15px}
+  .pasos li::before{content:counter(p);position:absolute;left:0;top:1px;width:27px;height:27px;border-radius:50%;background:var(--tinte);color:var(--verde);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+  .ic-lin{display:inline-flex;vertical-align:-3px}.ic-lin svg{width:16px;height:16px}
   .creditos a{color:var(--verde);text-decoration:none;font-weight:600}
   .creditos a:active{opacity:.6}
   .warn{background:var(--surface2);border:1px solid var(--naranja);border-radius:10px;padding:8px 11px;font-size:12px;color:var(--txt);margin-bottom:10px}
@@ -431,7 +454,7 @@
   .di{position:relative;flex:0 0 auto;width:62px;min-height:60px;padding:7px 2px 4px;border:none;border-radius:12px;background:none;color:var(--verde);display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;font:inherit}
   .di svg{width:28px;height:28px;flex:0 0 auto}
   .di span{font-size:10.5px;line-height:1.15;color:var(--txt);max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .di b{position:absolute;top:2px;right:5px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--verde);color:#fff;font-size:11px;line-height:18px}
+  .di b{position:absolute;top:2px;right:5px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--verde);color:var(--sobre-verde);font-size:11px;line-height:18px}
   .di.activo{background:var(--surface2)}
   .di.oculto{opacity:.45}
   .di.falta::after{content:'';position:absolute;top:3px;left:50%;width:36px;height:36px;margin-left:-18px;border-radius:50%;box-shadow:0 0 0 2px var(--naranja);pointer-events:none}
@@ -564,7 +587,7 @@
   .hoja-tabs{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;flex:0 0 auto;scrollbar-width:none}
   .hoja-tabs:empty{display:none}
   .hoja-tabs button{flex:0 0 auto;border:1px solid var(--bd);background:var(--surface2);color:var(--txt);border-radius:16px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .hoja-tabs button[aria-selected="true"]{background:var(--verde);border-color:var(--verde);color:#fff}
+  .hoja-tabs button[aria-selected="true"]{background:var(--verde);border-color:var(--verde);color:var(--sobre-verde)}
   .hoja-cuerpo{flex:1 1 auto;overflow-y:auto;padding:10px 14px calc(16px + env(safe-area-inset-bottom));overscroll-behavior:contain;border-top:1px solid var(--bd)}
   .hoja .child-block{border:none;background:none;padding:0;margin:0;display:flex;flex-direction:column}
   .hoja .child-block>.hd{order:9;justify-content:flex-end;margin:14px 0 0}
@@ -645,7 +668,7 @@
   .gpsdlg-meta{font-size:13px;color:var(--muted)}
   .gpsdlg-umbral{display:flex;gap:6px;justify-content:center;align-items:center;font-size:13px;color:var(--muted)}
   .gpsdlg-umbral button{border:1px solid var(--bd);background:var(--surface2);color:var(--txt);border-radius:14px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer}
-  .gpsdlg-umbral button[aria-pressed="true"]{background:var(--verde);border-color:var(--verde);color:#fff}
+  .gpsdlg-umbral button[aria-pressed="true"]{background:var(--verde);border-color:var(--verde);color:var(--sobre-verde)}
   .gpsdlg-aviso{font-size:12.5px}
   .gpsdlg-acc{display:flex;flex-direction:column;gap:8px;margin-top:4px}
   .leaflet-control-savetiles a{font-size:15px;line-height:26px}
@@ -711,7 +734,7 @@
   .sin-geo :is(h2,h3,h4,legend,summary,.sec-t),.sin-geo>:not(:has([name="NOTA"])):not([name="NOTA"]),.sin-geo .fld:not(:has([name="NOTA"])){display:none!important}
   .fm-modos{display:flex;gap:6px;margin:8px 0}
   .fm-modos button{flex:1;min-height:44px;border:1px solid var(--bd);border-radius:10px;background:var(--surface);color:var(--txt);font:inherit;font-weight:600;cursor:pointer}
-  .fm-modos button[aria-pressed="true"]{background:var(--verde);border-color:var(--verde);color:#fff}
+  .fm-modos button[aria-pressed="true"]{background:var(--verde);border-color:var(--verde);color:var(--sobre-verde)}
   .fpin img{width:44px;height:44px;object-fit:cover;border:2px solid #fff;border-radius:8px;box-shadow:0 1px 5px rgba(0,0,0,.55);cursor:pointer}
   .fmbread{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px;margin-bottom:8px}
   .fmbread a{color:var(--azul);cursor:pointer}
@@ -9136,7 +9159,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v228';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
+const APP_VER = 'v229';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
 // v210: al usuario se le dice «Versión de prueba»; el número es solo para el equipo y se ve con
 // 5 toques seguidos sobre ese texto en Proyectos (también va en el asunto del correo de comentarios).
 const TXT_PRUEBA='VERSIÓN DE PRUEBA';
@@ -10067,6 +10090,9 @@ function reescribirIds(r,mapa){
   for(const k of Object.keys(r)){
     const v=r[k];
     if(typeof v==='string'&&mapa.has(v)) r[k]=mapa.get(v);
+    // v229: PUNTOS_APOYO es una lista «id; id» y no calzaba por valor: la línea copiada a la otra
+    // colección seguía apoyada en los puntos de la original
+    else if(k==='PUNTOS_APOYO'&&typeof v==='string') r[k]=listaApoyo(v).map(x=>mapa.get(x)||x).join('; ');
     else if(Array.isArray(v)) r[k]=v.map(x=>typeof x==='string'&&mapa.has(x)?mapa.get(x):x);
   }
   return r;
@@ -10086,6 +10112,30 @@ async function separarDeLaOtraColeccion(data,esGabinete){
 // Bases que ya quedaron con ids compartidos (importaciones anteriores a v182): la copia de Gabinete
 // recibe id propio y una COPIA de las fichas; las de Terreno quedan como están. Idempotente: tras
 // la primera pasada ya no hay ids en común. Corre al abrir la app.
+const listaApoyo=v=>String(v||'').split(/\s*;\s*/).filter(Boolean);
+// v229: líneas que una importación anterior dejó apoyadas en los puntos de la OTRA colección: si existe
+// la copia con id propio ('~g' / '~t'), el apoyo pasa a ella. Idempotente; corre al abrir la app.
+async function repararApoyosDeLinea(){
+  let n=0;
+  for(const [sl,sp,suf] of [['linea_gabinete','punto_gabinete','~g'],['linea','punto','~t']]){
+    const propios=new Set(await clavesDe(sp));
+    for(const l of await all(sl)){
+      const ids=listaApoyo(l.PUNTOS_APOYO); if(!ids.some(i=>!propios.has(i)&&propios.has(i+suf))) continue;
+      l.PUNTOS_APOYO=ids.map(i=>!propios.has(i)&&propios.has(i+suf)?i+suf:i).join('; '); await put(sl,l); n++;
+    }
+  }
+  return n;
+}
+// v229: un punto que se borra o cambia de proyecto deja de ser apoyo de las líneas del proyecto.
+// Solo cambia el vínculo: el trazado de la línea no se toca. Devuelve cuántas líneas lo soltaron.
+async function soltarApoyos(ids,proyectoId){
+  const fuera=new Set(ids); let n=0;
+  for(const sl of ['linea','linea_gabinete']) for(const l of await childrenOf(sl,proyectoId)){
+    const antes=listaApoyo(l.PUNTOS_APOYO), quedan=antes.filter(i=>!fuera.has(i));
+    if(quedan.length!==antes.length){ l.PUNTOS_APOYO=quedan.join('; '); await put(sl,l); n++; }
+  }
+  return n;
+}
 async function separarColeccionesCompartidas(){
   const comunes=(await clavesDe('punto_gabinete')).filter(id=>id!=null);
   const enTerreno=new Set(await clavesDe('punto'));
@@ -11304,16 +11354,48 @@ function poblarChips(inp, campo, listaOpciones, valorActual){
 // "LITICOS PCT": el símbolo % es lo que el geólogo espera ver sobre una casilla donde va a
 // escribir 15 (a pedido del usuario, 2026-08-26). Las unidades de longitud van entre
 // paréntesis por la misma razón. Solo cosmético: nunca toca el dato.
+// v229: en pantalla (y en los títulos del PDF y el KMZ) el nombre se lee como frase, con tildes: «Tipo de
+// roca» en vez de «TIPO ROCA». El nombre de columna de los exports no cambia.
+const ETIQ_FRASE={ID_PUNTO_CONTROL:'ID del punto de control',ID_PROYECTO:'ID del proyecto',ID_MUESTRA:'ID de la muestra',ID_LITOLOGIA:'Litología asociada',
+  ID_CONTACTO:'Contacto asociado',ID_ESTRUCTURA:'Medida asociada',NOMBRE_PROYECTO:'Nombre del proyecto',JEFE_PROYECTO:'Jefe del proyecto',
+  LAT_DECIMAL:'Latitud (decimal)',LONG_DECIMAL:'Longitud (decimal)',ERROR_GPS_M:'Error del GPS (m)',FUENTE_COORDENADAS:'Fuente de las coordenadas',
+  METODO_UBICACION:'Método de ubicación',NOMBRE_LOCALIDAD:'Nombre de la localidad',NOMBRE_ROCA:'Nombre de la roca',PROSA_CAMPO:'Prosa de campo',
+  GRADO_EXPOSICION_AFLORAMIENTO:'Grado de exposición del afloramiento',ESPESOR_MIN_AFLORAMIENTO_M:'Espesor mínimo del afloramiento (m)',
+  NOTA_AFLORAMIENTO:'Nota del afloramiento',ESPESOR_TOTAL_MIN_M:'Espesor total mínimo (m)',MANTEO_BUZAMIENTO:'Manteo (buzamiento)',
+  LITOLOGIA_TECHO:'Litología del techo',LITOLOGIA_BASE:'Litología de la base',PROPOSITO_ANALISIS:'Propósito del análisis',PUNTOS_APOYO:'Puntos de apoyo',
+  ORIENTACION_FOTO:'Orientación de la foto',COMENTARIO_FOTO:'Comentario de la foto',ORIENTACION_MUESTRA:'Orientación de la muestra',
+  DESCRIPCION_LITOLOGIA:'Descripción de la litología',DESCRIPCION_ESTRUCTURA:'Descripción de la estructura',DESCRIPCION_CONTACTO:'Descripción del contacto',
+  GRADO_CONFIANZA_LITO:'Grado de confianza de la litología',GRADO_CONFIANZA_ESTRUCTURA:'Grado de confianza de la medida',GRADO_CONFIANZA_CONTACTO:'Grado de confianza del contacto',
+  ESTRUCTURA_TIPO_ROCA:'Estructura de la roca',PRESENCIA_ALT:'Presencia de alteración',EXPOSICION_CONTACTO:'Exposición del contacto',
+  UNIDAD_TECHO_LINEA:'Unidad del techo',UNIDAD_BASE_LINEA:'Unidad de la base',OCURRENCIA_MXS_MENA:'Ocurrencia de MXS / mena',NUMERO_JUEGOS:'Número de juegos',
+  TIPO_VOLCANICA:'Tipo de roca volcánica',SUBTIPO_TECTONICA:'Subtipo de roca tectónica',CONTEXTO_TECTONICA:'Contexto tectónico',TIPO_FOLIACION_TECTONICA:'Tipo de foliación',
+  ESPACIAMIENTO_FOLIACION:'Espaciamiento de la foliación',POTENCIA_ZONA_DEFORMACION:'Potencia de la zona de deformación',MINERAL_PORFIROCLASTOS:'Mineral de los porfiroclastos',
+  LITOLOGIA_FRAGMENTOS:'Litología de los fragmentos',FABRICA_CLASTOS:'Fábrica de los clastos',COMPOSICION_CLASTICA_MATRIZ:'Composición clástica de la matriz',
+  GRANULOMETRIA_MATRIZ:'Granulometría de la matriz',MATRIZ_COMPOSICION:'Composición de la matriz',MATRIZ_DETALLE:'Detalle de la matriz',ARREGLO_ESTRATOS:'Arreglo de los estratos',
+  TEXTURA_DUNHAM:'Textura (Dunham)',INDICE_COLOR:'Índice de color',FENOCRISTALES_INTRUSIVA_PCT:'Fenocristales %',FENOCRISTALES_ESPECIE:'Especie de los fenocristales',
+  FENOCRISTALES_DETALLE:'Detalle de los fenocristales',COMPOSICION_MINERAL_DETALLE:'Detalle de la composición mineral',COMPOSICION_MINERAL_INTRUSIVA:'Composición mineral',
+  COMPOSICION_MINERAL_INTRUSIVA_DETALLE:'Detalle de la composición mineral',CRISTALINIDAD_INTRUSIVA:'Cristalinidad',GRANULOMETRIA_INTRUSIVA:'Granulometría',OBSERVACION_INTRUSIVA:'Observación',
+  TIPO_CENTRO_EMISION:'Tipo de centro de emisión',POSICION_CENTRO_ERUPTIVO:'Posición (centro eruptivo)',TIPO_ANTROPICO_OTRO:'Otro tipo antrópico',DESCRIPCION_ANTROPICO:'Descripción del depósito antrópico',
+  ESCALA_TRABAJO:'Escala de trabajo',LONGITUD_ONDA_MIN_M:'Longitud de onda mín. (m)',LONGITUD_ONDA_MAX_M:'Longitud de onda máx. (m)',FORMA_CHARNELA:'Forma de la charnela',FORMA_PERFIL:'Forma del perfil',
+  RAZON_ASPECTO:'Razón de aspecto',DIRECCION_VERGENCIA:'Dirección de vergencia',ASOCIACION_FALLA:'Asociación con fallas',CALIDAD_CRITERIO:'Calidad del criterio',GENESIS_PROCESO:'Génesis o proceso',
+  RELACION_ESTRATIFICACION:'Relación con la estratificación',ESPESOR_ESTRATIFICACION:'Espesor de la estratificación',TEXTURA_SUPERFICIE_FRACTURA:'Textura de la superficie de fractura',
+  NOTA_FRAC_JUEGO:'Nota del juego',CATEGORIA_GEOMORF:'Categoría geomorfológica',DESCRIPCION_GEOMORFOLOGIA:'Descripción de la geomorfología',DESCRIPCION_MUESTRA:'Descripción de la muestra'};
+const ETIQ_DE={FALLA:'DE_LA_FALLA',FRACTURA:'DE_LA_FRACTURA',ALTERACION:'DE_LA_ALTERACION',PLIEGUE:'DEL_PLIEGUE',DEPOSITO:'DEL_DEPOSITO',COMPONENTE:'DEL_COMPONENTE',FRAGMENTO:'DEL_FRAGMENTO',CLASTO:'DEL_CLASTO'};
+const ETIQ_TILDE=Object.fromEntries(('alteración análisis ángulo antrópico armonía asociación aloquímico categoría cilindricidad cinemático clástica composición consolidación '+
+  'deformación depósito depositacional descripción dirección emisión erupción estratificación exposición fábrica foliación fósil fotografía génesis geológica geólogo geometría '+
+  'geomorfología geomorfológico gradación granulometría índice información límite línea litificación litología máxima mecánica meteorización método mineralógica mínima número '+
+  'observación orientación posición propósito proyección razón relación selección separación simetría tamaño tectónica tectónico tufítico ubicación vítreo volcánica volcánico').split(' ')
+  .map(p=>[p.normalize('NFD').replace(/[\u0300-\u036f]/g,''),p]).concat([['min','mín.'],['max','máx.'],['volc','(volcánico)'],['lito','litología'],['frac','fractura']]));
+const ETIQ_SIGLA=new Set(['ID','UTM','GPS','MXS']);
+const ETIQ_ADJ=new Set(['VOLCANICA','ANTROPICO','ALOQUIMICO','SEDIMENTARIO','TECTONICA','VITREO','SUBORDINADO']);   // «Tipo volcánica», no «Tipo de volcánica»
 function etiquetaCampo(n){
-  return String(n)
-    .replace(/_PCT$/,' %')
-    .replace(/_(MM|CM)$/,(m,u)=>' ('+u.toLowerCase()+')')
-    // Sufijo _M para campos en metros (p.ej. ESPESOR_TOTAL_MIN_M). Convención del proyecto:
-    // todo campo nuevo terminado en _M se mostrará como "(m)". Hoy solo lo usan los dos campos
-    // de espesor del depósito; si algún futuro _M significara otra cosa, habrá que mapear explícito.
-    .replace(/_(M)$/,' (m)')
-    .replace(/_TAM_MAX\b/,' tamaño máx.')
-    .replace(/_/g,' ');
+  n=String(n); if(ETIQ_FRASE[n]) return ETIQ_FRASE[n];
+  if(!/^[A-Z0-9_]+$/.test(n)) return n.replace(/_/g,' ');   // columna de un archivo ajeno: tal cual
+  let uni=''; const s=n.replace(/_(PCT|MM|CM|M)$/,(m,u)=>{ uni=u==='PCT'?' %':' ('+u.toLowerCase()+')'; return ''; })
+    .replace(/^(TIPO|SUBTIPO|CLASE|CATEGORIA|GRADO|FASE|DESCRIPCION|OBSERVACION|COMPOSICION|TEXTURA)_([A-Z]+)/,(m,a,b)=>ETIQ_ADJ.has(b)||/^(CLASTICA|MINERAL|DUNHAM|INTRUSIVA|MINERALOGICA)$/.test(b)?m:a+'_DE_'+b)
+    .replace(/(^|_)([A-Z]+)_(FALLA|FRACTURA|ALTERACION|PLIEGUE|DEPOSITO|COMPONENTE|FRAGMENTO|CLASTO)(?=_|$)/g,(m,x,a,b)=>a==='DE'?m:x+a+'_'+ETIQ_DE[b]);
+  const t=s.split('_').map(p=>ETIQ_SIGLA.has(p)?p:(ETIQ_TILDE[p.toLowerCase()]||p.toLowerCase())).join(' ')+uni;
+  return t.charAt(0).toUpperCase()+t.slice(1);
 }
 const esPK = (store,n)=> n===pkDe(store);
 const esFK = n => ['ID_PUNTO_CONTROL','ID_PROYECTO','ID_ESTRUCTURA','ID_GEOMORFOLOGIA','ID_COMPONENTE','ID_ALTERACION','ID_LITOLOGIA','ID_LITOLOGIA_TECHO','ID_LITOLOGIA_BASE','ID_CONTACTO','ID_AFLORAMIENTO','ID_ESQUEMA','ID_FOTOGRAFIA','ID_FOTOGRAFIA'].includes(n);
@@ -17151,12 +17233,18 @@ async function renderHome(app){
   const ps=await all('proyecto');
   const card=el('div',{class:'card'});
   card.append(el('h2',{},'Proyectos ('+ps.length+')'));
-  if(!ps.length) card.append(el('div',{class:'empty'},'Aún no hay proyectos. Crea el primero.'));
+  if(!ps.length) card.append(   // v229: primera vez: qué hacer, en orden
+    el('ol',{class:'pasos'},
+      el('li',{},el('b',{},'Crea un proyecto'),'Reúne los puntos de una campaña o de una carta.'),
+      el('li',{},el('b',{},'Registra un punto en el mapa'),'Con el GPS o a mano; luego anota roca, estructuras, muestras y fotos.'),
+      el('li',{},el('b',{},'Exporta tus datos'),'A Google Earth, QGIS, ArcGIS, Excel o PDF.')),
+    el('button',{type:'button',class:'btn',style:'width:100%;min-height:46px',onclick:()=>editorProyecto()},'Crear mi primer proyecto'));
   ps.forEach(p=>{
     card.append(el('div',{class:'list-item',onclick:()=>nav({n:'proyecto',id:p.id})},
+      el('span',{class:'ic-caja',html:iconoDe('__libreta')}),
       el('div',{class:'t'}, el('b',{},p.NOMBRE_PROYECTO||'(sin nombre)'),
         el('small',{},'ID: '+(p.ID_PROYECTO||'—')+' · Jefe: '+(p.JEFE_PROYECTO||'—'))),
-      el('span',{class:'pill'},(p._npuntos||0)+' pts')));
+      el('span',{class:'pill'},(p._npuntos||0)+' pts'), el('span',{class:'flecha','aria-hidden':'true'})));
   });
   const aviso=avisoTester(); if(aviso) app.append(aviso);
   app.append(card);
@@ -17215,20 +17303,27 @@ function avisoTester(){
   c.append(el('div',{class:'tester-ic','aria-hidden':'true'},'🧪'),
     el('h2',{},'¿Nos ayudas a probar GeoNotas?'),
     el('p',{},'Inscríbete como tester y cuéntanos cómo te fue. Toma un minuto y se necesita conexión.'),
-    enlaceTester('btn','Quiero inscribirme',()=>cerrar(localStorage,TESTER_KEY)),
-    el('button',{type:'button',class:'btn tester-no',onclick:()=>cerrar(sessionStorage,TESTER_LUEGO)},'Ahora no'));
+    el('div',{class:'tester-bot'},enlaceTester('btn','Quiero inscribirme',()=>cerrar(localStorage,TESTER_KEY)),
+      el('button',{type:'button',class:'btn tester-no',onclick:()=>cerrar(sessionStorage,TESTER_LUEGO)},'Ahora no')));
   return c;
 }
 
 // Pie de contacto en Proyectos (la pantalla de entrada). Va aqui y no en el header, que en
 // telefono ya esta lleno, ni en las fichas, que son el flujo de captura en terreno.
 // El mailto lleva asunto con APP_VER para saber desde que app y version escribe el colega.
+// Fila tocable con icono, título y para qué sirve (v229)
+function filaIcono(ic,titulo,detalle,alTocar,clase){
+  return el('button',{type:'button',class:'fila-ic'+(clase?' '+clase:''),onclick:alTocar}, el('span',{class:'ic-caja',html:iconoDe(ic)}),
+    el('span',{class:'t'},el('b',{},titulo),el('small',{},detalle)), el('span',{class:'flecha','aria-hidden':'true'}));
+}
 function creditos(){
   const c=el('div',{class:'creditos'});
+  const ap=el('div',{class:'card aprende'}, el('h2',{},'Aprende a usarla'),
+    filaIcono('__guia','Tutorial (tríptico PDF)','Lo esencial en dos páginas',()=>abrirTutorial('tutorial'),'tutorial-pdf'),
+    filaIcono('__libreta','Manual de uso (PDF)','Todas las funciones, paso a paso',()=>abrirTutorial('manual'),'manual-pdf'));
+  if(TESTER_URL) ap.append(filaIcono('__nota','Quiero ser tester','Cuéntanos qué mejorarías',()=>window.open(TESTER_URL,'_blank','noopener'),'tester-link'));
+  c.append(ap);
   c.append(el('div',{},'Desarrollador: ',el('b',{},'Carlos Venegas'),' · SERNAGEOMIN'));
-  c.append(el('div',{},el('button',{type:'button',class:'btn sec mini tutorial-pdf',onclick:()=>abrirTutorial('tutorial')},'📄 Tutorial (tríptico PDF)')));
-  c.append(el('div',{},el('button',{type:'button',class:'btn sec mini manual-pdf',onclick:()=>abrirTutorial('manual')},'📘 Manual de uso (PDF)')));
-  if(TESTER_URL) c.append(el('div',{},enlaceTester('btn sec mini tester-link','🧪 Quiero ser tester')));
   const asunto=encodeURIComponent('GeoNotas '+APP_VER+' — comentarios');
   c.append(el('div',{},'Comentarios y/o consultas a: ',
     el('a',{href:'mailto:carlos.venegas@sernageomin.cl?subject='+asunto},
@@ -17245,7 +17340,7 @@ function editorProyecto(p){
   const card=el('div',{class:'card'});card.append(el('h2',{},'Datos del proyecto'));
   const f=formulario('proyecto',reg);card.append(f.node);app.append(card);
   $('#fab').append(el('button',{class:'btn',onclick:async()=>{
-    const d=f.getData();if(!d.NOMBRE_PROYECTO){toast('Falta NOMBRE_PROYECTO');return;}
+    const d=f.getData();if(!d.NOMBRE_PROYECTO){toast('Falta el nombre del proyecto');return;}
     await put('proyecto',Object.assign(reg,d));toast('Proyecto guardado');nav({n:'proyecto',id:reg.id});
   }},'Guardar'), el('button',{class:'btn sec',onclick:()=>nav({n:'home'})},'Cancelar'));
 }
@@ -17622,7 +17717,7 @@ async function renderProyecto(app){
       const cab=el('button',{type:'button',class:'pt-dia','aria-expanded':String(abierto),onclick:()=>{
         const ab=bloque.hidden; bloque.hidden=!ab; cab.setAttribute('aria-expanded',String(ab)); _ptDias.estado[fecha]=ab; }},
         el('span',{class:'pt-dia-f'},fecha?new Date(fecha+'T12:00').toLocaleDateString('es-CL',{weekday:'short',day:'numeric',month:'short'}).replace(/\./g,''):'Sin fecha'),
-        el('span',{class:'pt-dia-n'},ptsDia.length+' punto'+(ptsDia.length===1?'':'s')+(nMu?' · 🧪 '+nMu:'')),
+        el('span',{class:'pt-dia-n'},ptsDia.length+' punto'+(ptsDia.length===1?'':'s')+(nMu?' · '+nMu+' muestra'+(nMu===1?'':'s'):'')),
         el('i',{class:'pt-dia-ch','aria-hidden':'true'}));
       listaBox.append(cab);
       ptsDia.forEach(pt=>{
@@ -17650,7 +17745,7 @@ async function renderProyecto(app){
               ((pt[inLat]||'—')+', '+(pt[inLon]||'—')))),
           el('div',{class:'pt-tags'},
             pt._foto?el('span',{class:'pt-foto',title:'Marcado en una foto: sin georreferencia'},'📷 en foto'):null,
-            nMu?el('span',{title:pt._muestras.map(m=>(m.ID_MUESTRA||'').trim()||'(s/sigla)').join(', ')},'🧪 '+nMu):null,
+            nMu?el('span',{title:pt._muestras.map(m=>(m.ID_MUESTRA||'').trim()||'(s/sigla)').join(', ')},el('span',{class:'ic-lin',html:iconoDe('muestreo')}),' '+nMu):null,
             pt._nlito?el('span',{},pt._nlito+' lito'):null));
         if(!modoSel){
           fila.append(el('button',{class:'pt-dup',title:'Duplicar (sin coordenadas)','aria-label':'Duplicar punto',onclick:async(e)=>{e.stopPropagation();if(bloqueoGabineteActivo())return;const np=await duplicarPunto(pt.id);if(!np){toast('No se pudo duplicar el punto');return;}toast('Duplicado'+(np.ID_PUNTO_CONTROL?' como '+np.ID_PUNTO_CONTROL:'')+' — asigna las coordenadas'+(np.ID_PUNTO_CONTROL?'':' y el ID'));nav({n:'punto',id:np.id});}},'⧉'));
@@ -17698,9 +17793,13 @@ async function moverPuntos(ids, proyectoDestinoId, origen){
   const destino=await get('proyecto',proyectoDestinoId);
   if(!destino){toast('Proyecto destino no encontrado');return;}
   const codigosDestino=new Set((await childrenOf(store,destino.id)).map(p=>(p.ID_PUNTO_CONTROL||'').trim()).filter(Boolean));
-  let movidos=0; const colisiones=[];
+  let movidos=0, sueltas=0; const colisiones=[], deProy=new Map();
+  // v229: los puntos marcados sobre una foto (_puntoOrigen) se van con su punto; antes quedaban en el
+  // proyecto viejo apuntando a un foto-mapa que ya no estaba ahí
+  ids=[...new Set(ids)]; for(const p of await all(store)) if(p._puntoOrigen&&ids.includes(p._puntoOrigen)&&!ids.includes(p.id)) ids.push(p.id);
   for(const id of ids){
     const pt=await get(store,id); if(!pt)continue;
+    if(pt._parent!==destino.id) (deProy.get(pt._parent)||deProy.set(pt._parent,[]).get(pt._parent)).push(id);
     const codigo=(pt.ID_PUNTO_CONTROL||'').trim();
     if(codigo && codigosDestino.has(codigo)) colisiones.push(codigo);
     pt._parent=destino.id;
@@ -17708,11 +17807,13 @@ async function moverPuntos(ids, proyectoDestinoId, origen){
     await put(store,pt);
     movidos++;
   }
+  for(const [pr,l] of deProy) sueltas+=await soltarApoyos(l,pr);   // las líneas se quedan en su proyecto
   if(origen){ origen._npuntos=(await childrenOf(store,origen.id)).length; await put('proyecto',origen); }
   destino._npuntos=(await childrenOf(store,destino.id)).length; await put('proyecto',destino);
   const destNombre=destino.NOMBRE_PROYECTO||destino.ID_PROYECTO||'proyecto destino';
   let msg=movidos+' punto'+(movidos===1?'':'s')+' movido'+(movidos===1?'':'s')+' a '+destNombre;
   if(colisiones.length) msg+=' — ⚠️ '+colisiones.length+' código'+(colisiones.length===1?'':'s')+' duplicado'+(colisiones.length===1?'':'s')+' en destino';
+  if(sueltas) msg+=' — '+sueltas+' línea'+(sueltas===1?' perdió':'s perdieron')+' ese punto de apoyo';
   toast(msg);
   if(colisiones.length) console.warn('Códigos ID_PUNTO_CONTROL duplicados tras mover:', colisiones);
 }
@@ -17837,6 +17938,11 @@ const SVG_IC={
   __medir:'<g transform="rotate(-45 16 16)"><rect x="1.5" y="11" width="29" height="10" rx="2"/><path d="M7 11v4M12 11v5.5M17 11v4M22 11v5.5M27 11v4"/></g>',
   __3d:'<path d="M16 3l11 6.5v13L16 29 5 22.5v-13z"/><path d="M5 9.5L16 16l11-6.5M16 16v13"/>',
   __ra:'<path d="M4 11V6.5A2.5 2.5 0 0 1 6.500 4H11M21 4h4.500A2.500 2.500 0 0 1 28 6.500V11M28 21v4.500a2.500 2.500 0 0 1-2.500 2.500H21M11 28H6.500A2.500 2.500 0 0 1 4 25.500V21"/><path d="M9 21l5-7 4 4 2-2.500 3 5.500z"/>',
+  __guia:'<path d="M7 4h13l6 6v18H7z"/><path d="M20 4v6h6"/><path d="M12 16h9M12 21h9"/>',
+  __tabla:'<rect x="4" y="6" width="24" height="20" rx="2"/><path d="M4 13h24M4 19.500h24M13 6v20"/>',
+  __globo:'<circle cx="16" cy="16" r="12"/><path d="M4 16h24M16 4c4.500 4 4.500 20 0 24M16 4c-4.500 4-4.500 20 0 24"/>',
+  __capas:'<path d="M16 4l12 6.500-12 6.500L4 10.500z"/><path d="M4 16l12 6.500L28 16M4 21.500L16 28l12-6.500"/>',
+  __base:'<ellipse cx="16" cy="7.500" rx="10" ry="3.500"/><path d="M6 7.500v17c0 2 4.500 3.500 10 3.500s10-1.500 10-3.500v-17"/><path d="M6 16c0 2 4.500 3.500 10 3.500S26 18 26 16"/>',
   __inicio:'<path d="M4 15L16 5l12 10"/><path d="M7 13v13h18V13"/><path d="M13 26v-8h6v8"/>',
   __ajustes:'<path d="M5 9h22M5 16h22M5 23h22"/><circle cx="11" cy="9" r="2.6" fill="var(--surface)"/><circle cx="21" cy="16" r="2.6" fill="var(--surface)"/><circle cx="14" cy="23" r="2.6" fill="var(--surface)"/>'
 };
@@ -18942,13 +19048,13 @@ async function abrirEsquema(reg, alCerrar){
       const grilla=el('div',{style:'flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;align-content:start'});
       fotos.forEach((f,i)=>{
         const rot=(f.ID_FOTOGRAFIA||('Foto '+(i+1)))+(f.ORIENTACION_FOTO?' · '+f.ORIENTACION_FOTO+'°':'');
-        grilla.append(el('button',{style:'background:#1e262e;border:2px solid '+(f.ID_FOTOGRAFIA&&f.ID_FOTOGRAFIA===reg.ID_FOTOGRAFIA?'#12a4ff':'#3a4652')+';border-radius:8px;padding:4px;color:#e6eaee;font-size:12px;cursor:pointer',
+        grilla.append(el('button',{style:'background:#1e262e;border:2px solid '+(reg.ID_FOTOGRAFIA&&(f.id===reg.ID_FOTOGRAFIA||f.ID_FOTOGRAFIA===reg.ID_FOTOGRAFIA)?'#12a4ff':'#3a4652')+';border-radius:8px;padding:4px;color:#e6eaee;font-size:12px;cursor:pointer',
           onclick:async()=>{
             const im=new Image();
             const ok=await new Promise(r=>{im.onload=()=>r(true);im.onerror=()=>r(false);im.src=f._img;});
             if(!ok){ toast('No se pudo leer esa foto'); return; }
             sel.remove();
-            if(f.ID_FOTOGRAFIA) reg.ID_FOTOGRAFIA=f.ID_FOTOGRAFIA;
+            reg.ID_FOTOGRAFIA=f.id;   // v229: id interno, como toda FK (ID_FOTOGRAFIA de la foto casi siempre está vacío)
             await fijarFondo(f._img,im.naturalWidth,im.naturalHeight);
             toast('Fondo: '+(f.ID_FOTOGRAFIA||'foto del punto'));
           }},
@@ -19031,11 +19137,12 @@ async function borrarPunto(id){
 // Borra un punto y TODO su arbol (HIJAS + fotomapa) en el store indicado. Separado de
 // borrarPunto porque el borrado masivo de un proyecto recorre AMBAS colecciones y no puede
 // depender de storeActivo() (que es la pestana activa, no necesariamente donde vive el punto).
-async function borrarPuntoEn(store,id,fmTodos){
+async function borrarPuntoEn(store,id,fmTodos,conLineas){   // conLineas: las líneas también se borran (borrarProyecto)
+  if(!conLineas){ const p=await get(store,id); if(p) await soltarApoyos([id],p._parent); }
   for(const h of HIJAS){const its=await childrenOf(h.store,id);for(const it of its)await del(h.store,it.id);}
   for(const a of await childrenOf('aflora',id)) await del('aflora',a.id);   // v166: ficha vieja de la light
   for(const fm of await fotomapasRaiz(id,fmTodos)) await borrarFotomapaArbol(fm.id);
-  for(const p of (await all(store)).filter(p=>p._puntoOrigen===id&&p.id!==id)) await borrarPuntoEn(store,p.id,fmTodos);
+  for(const p of (await all(store)).filter(p=>p._puntoOrigen===id&&p.id!==id)) await borrarPuntoEn(store,p.id,fmTodos,conLineas);
   await del(store,id);
 }
 // Borra un proyecto y TODOS sus datos: puntos de ambas colecciones (con sus hijas y fotomapas),
@@ -19046,7 +19153,7 @@ async function borrarProyecto(proyectoId){
   let puntos=0,lineas=0,notas=0;
   const fmTodos=await all('fotomapa');   // una sola lectura para todos los puntos
   for(const store of ['punto','punto_gabinete']){
-    for(const p of await childrenOf(store,proyectoId)){await borrarPuntoEn(store,p.id,fmTodos);puntos++;}
+    for(const p of await childrenOf(store,proyectoId)){await borrarPuntoEn(store,p.id,fmTodos,true);puntos++;}
   }
   for(const store of ['linea','linea_gabinete','nota','planoproy','poligono']){
     for(const r of await childrenOf(store,proyectoId)){await del(store,r.id);lineas+=(store==='linea'||store==='linea_gabinete')?1:0;notas+=(store==='nota')?1:0;}
@@ -21130,6 +21237,8 @@ async function registrarPuntoRapido(img, r){
 //   vinculo:   una FK (ID_LITOLOGIA, ID_CONTACTO, ID_ESTRUCTURA…, PUNTOS_APOYO) apunta a una ficha
 //              que no existe o que es de otro punto.
 //   huerfano:  fichas cuyo punto no existe; puntos, líneas y notas cuyo proyecto no existe.
+//   geometria: coordenadas fuera de rango, invertidas o sin signo, UTM que no calza con lat/long, líneas y
+//              polígonos sin vértices suficientes o que se cruzan (v229).
 //   aviso:     puntos sin código o sin coordenadas (salen sin geometría).
 // De cada ficha se guarda solo id, padre y sus FK: las fotos no quedan en memoria.
 const FK_DESTINO={ID_LITOLOGIA:'litologia',ID_LITOLOGIA_TECHO:'litologia',ID_LITOLOGIA_BASE:'litologia',ID_ESTRUCTURA:'estructural',
@@ -21137,6 +21246,36 @@ const FK_DESTINO={ID_LITOLOGIA:'litologia',ID_LITOLOGIA_TECHO:'litologia',ID_LIT
   ID_FOTOGRAFIA:'foto',ID_MUESTRA:'muestreo'};
 const FK_NOMBRE={litologia:'una litología',estructural:'una medida estructural',contacto:'un contacto',geomorf:'una geomorfología',
   litocomp:'un componente',alteracion:'una alteración',esquema:'un esquema',foto:'una fotografía',muestreo:'una muestra'};
+// ---- Geometrías (v229): coordenadas [lat, lon] en WGS84 ----
+const vertOk=c=>Array.isArray(c)&&c.length>1&&c[0]!=null&&c[1]!=null&&Number.isFinite(+c[0])&&Number.isFinite(+c[1])&&Math.abs(c[0])<=90&&Math.abs(c[1])<=180;
+// Vértices que se pueden exportar: uno nulo o fuera de rango deja la capa entera ilegible en el SIG.
+function geomLimpia(g){ return (Array.isArray(g)?g:[]).filter(vertOk).map(c=>[+c[0],+c[1]]); }
+// ¿El borde del polígono se cruza a sí mismo? (hasta 600 vértices)
+function poligonoSeCruza(g){
+  const n=g.length; if(n<4||n>600) return false;
+  const lado=(a,b,c)=>Math.sign((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]));
+  for(let i=0;i<n;i++) for(let j=i+2;j<n;j++){
+    if(i===0&&j===n-1) continue;
+    const a=g[i],b=g[(i+1)%n],c=g[j],d=g[(j+1)%n];
+    if(lado(a,b,c)*lado(a,b,d)<0&&lado(c,d,a)*lado(c,d,b)<0) return true;
+  }
+  return false;
+}
+// Qué tiene de raro una coordenada; '' si nada. No exige estar en Chile: solo reconoce los errores típicos.
+function problemaCoord(lat,lon){
+  if(Math.abs(lat)>90||Math.abs(lon)>180) return 'las coordenadas están fuera de rango';
+  if(lat===0&&lon===0) return 'las coordenadas son 0, 0';
+  const enChile=(a,o)=>a<=-17&&a>=-57&&o<=-66&&o>=-76;
+  if(!enChile(lat,lon)&&enChile(lon,lat)) return 'latitud y longitud parecen invertidas';
+  if(!enChile(lat,lon)&&enChile(-Math.abs(lat),-Math.abs(lon))) return 'parece faltar el signo menos en las coordenadas';
+  return '';
+}
+// Distancia en metros entre la UTM anotada y la que corresponde a lat/long (null si no se puede comparar).
+function desfaseUTM(p){
+  const u=camposUTM(p.LAT_DECIMAL,p.LONG_DECIMAL), e=parseFloat(p.ESTE_UTM), n=parseFloat(p.NORTE_UTM);
+  if(!u||isNaN(e)||isNaN(n)||(p.HUSO_UTM&&p.HUSO_UTM!==u.HUSO_UTM)) return null;
+  return Math.hypot(e-u.ESTE_UTM,n-u.NORTE_UTM);
+}
 async function verificarIntegridad(proyectoId){
   const out=[], add=(tipo,texto,punto)=>out.push({tipo,texto,punto:punto||null});
   const tit=st=>((HIJAS.find(h=>h.store===st)||{}).titulo||st).toLowerCase();
@@ -21147,6 +21286,7 @@ async function verificarIntegridad(proyectoId){
   for(const st of ['punto','punto_gabinete']) for(const p of await all(st)){
     const lat=parseFloat(p.LAT_DECIMAL), lon=parseFloat(p.LONG_DECIMAL);
     const x={id:p.id, store:st, _parent:p._parent, cod:String(p.ID_PUNTO_CONTROL||'').trim(), foto:!!p._foto, coords:!isNaN(lat)&&!isNaN(lon)};
+    if(x.coords){ x.geo=problemaCoord(lat,lon); if(!x.geo){ const d=desfaseUTM(p); if(d>50) x.geo='la UTM está a '+fmtDistancia(d)+' de la latitud y longitud'; } }
     if(puntos.has(p.id)) add('duplicado','El punto '+(x.cod||'sin código')+' está en Terreno y en Gabinete con el mismo identificador interno: las dos copias comparten sus fichas.',x);
     puntos.set(p.id,x);
     if(!proyectos.has(p._parent)) sinProyecto['puntos de '+COLECCION_DE[st]]=(sinProyecto['puntos de '+COLECCION_DE[st]]||0)+1;
@@ -21159,10 +21299,11 @@ async function verificarIntegridad(proyectoId){
     if(!x.cod) add('aviso',nomP(x)+': no tiene código.',x);
     else { const k=x._parent+'|'+x.store+'|'+x.cod; (porCod.get(k)||porCod.set(k,[]).get(k)).push(x); }
     if(!x.coords&&!x.foto) add('aviso',nomP(x)+': no tiene coordenadas, sale sin geometría.',x);
+    if(x.geo) add('geometria',nomP(x)+': '+x.geo+'.',x);
   }
   for(const l of porCod.values()) if(l.length>1) add('duplicado','El código '+l[0].cod+' se repite en '+l.length+' puntos de '+COLECCION_DE[l[0].store]+(proyectoId?'':' · '+nomPr(l[0]._parent))+'.',l[0]);
   // fichas del punto: una pasada por store, guardando solo id, padre y FK
-  const idx={}, fichas=[], huerf={}; let nFichas=0;
+  const idx={}, fichas=[], huerf={}, codigos=new Set(); let nFichas=0;
   for(const h of HIJAS){
     const m=idx[h.store]=new Map(), pk=pkDe(h.store);
     for(const r of await all(h.store)){
@@ -21172,21 +21313,21 @@ async function verificarIntegridad(proyectoId){
       if(!enAlcance(x)) continue;
       nFichas++;
       const fks=[]; for(const k in FK_DESTINO){ const v=r[k]; if(k!==pk&&typeof v==='string'&&v) fks.push([k,v]); }
-      const cod=h.store==='muestreo'?String(r.ID_MUESTRA||'').trim():'';
+      const cod=h.store==='muestreo'?String(r.ID_MUESTRA||'').trim():'', propio=String((pk&&r[pk])||'').trim();
+      if(propio) codigos.add(h.store+'|'+r._parent+'|'+propio);
       if(fks.length||cod) fichas.push({store:h.store,_parent:r._parent,fks,cod});
     }
   }
-  const muestrasDe=new Map(), porMuestra=new Map();   // punto -> códigos de sus muestras; proyecto|código -> puntos
+  const porMuestra=new Map();   // proyecto|código -> puntos
   for(const fi of fichas) if(fi.cod){
-    (muestrasDe.get(fi._parent)||muestrasDe.set(fi._parent,new Set()).get(fi._parent)).add(fi.cod);
     const x=puntos.get(fi._parent), k=x._parent+'|'+fi.cod; (porMuestra.get(k)||porMuestra.set(k,[]).get(k)).push(x);
   }
   for(const [k,l] of porMuestra) if(l.length>1) add('duplicado','La muestra '+k.slice(k.indexOf('|')+1)+' se repite '+l.length+' veces'+(proyectoId?'':' en '+nomPr(l[0]._parent))+': punto'+(new Set(l.map(x=>x.id)).size===1?' ':'s ')+[...new Set(l.map(x=>x.cod||'sin código'))].join(', ')+'.',l[0]);
   for(const fi of fichas) for(const [k,v] of fi.fks){
     const dst=FK_DESTINO[k], m=idx[dst]; if(!m) continue;
     if(m.get(v)===fi._parent) continue;
-    // fotos y esquemas viejos guardaban el CÓDIGO de la muestra en vez de su id interno
-    if(k==='ID_MUESTRA'&&(muestrasDe.get(fi._parent)||new Set()).has(v)) continue;
+    // registros viejos guardaban el CÓDIGO de la ficha en vez de su id interno: el export lo resuelve igual
+    if(codigos.has(dst+'|'+fi._parent+'|'+v)) continue;
     const x=puntos.get(fi._parent);
     add('vinculo',nomP(x)+': '+tit(fi.store)+' con un vínculo a '+FK_NOMBRE[dst]+(m.has(v)?' de otro punto':' que ya no existe')+'.',x);
   }
@@ -21200,17 +21341,38 @@ async function verificarIntegridad(proyectoId){
   }
   for(const st of Object.keys(huerf)) add('huerfano',huerf[st]+' ficha'+(huerf[st]===1?'':'s')+' de '+tit(st)+' cuyo punto ya no existe (no sale'+(huerf[st]===1?'':'n')+' al exportar un proyecto).');
   // líneas y notas: proyecto inexistente; puntos de apoyo de las líneas
-  for(const st of ['linea','linea_gabinete','nota']) for(const r of await all(st)){
-    if(!proyectos.has(r._parent)){ const k=st==='nota'?'notas':'líneas de '+COLECCION_DE[st]; sinProyecto[k]=(sinProyecto[k]||0)+1; continue; }
-    if(st==='nota'||(proyectoId&&r._parent!==proyectoId)) continue;
-    const rotos=String(r.PUNTOS_APOYO||'').split(/\s*;\s*/).filter(Boolean).filter(id=>!puntos.has(id)).length;
-    if(rotos) add('vinculo','Línea de '+COLECCION_DE[st]+(r.CLASE_LINEA?' ('+r.CLASE_LINEA+')':'')+(proyectoId?'':' · '+nomPr(r._parent))+': '+rotos+' punto'+(rotos===1?'':'s')+' de apoyo que ya no existe'+(rotos===1?'':'n')+'.');
+  const NOM_ST={nota:'notas',poligono:'polígonos',planoproy:'planos proyectados'};
+  for(const st of ['linea','linea_gabinete','nota','poligono','planoproy']) for(const r of await all(st)){
+    if(!proyectos.has(r._parent)){ const k=NOM_ST[st]||'líneas de '+COLECCION_DE[st]; sinProyecto[k]=(sinProyecto[k]||0)+1; continue; }
+    if(proyectoId&&r._parent!==proyectoId) continue;
+    const enPr=proyectoId?'':' · '+nomPr(r._parent);
+    if(st==='planoproy') continue;
+    if(st==='nota'){ const la=parseFloat(r.LATITUD), lo=parseFloat(r.LONGITUD), txN='Nota'+(r.TEXTO?' «'+String(r.TEXTO).slice(0,30)+'»':'')+enPr;
+      if(isNaN(la)||isNaN(lo)) add('aviso',txN+': no tiene coordenadas, sale sin geometría.');
+      else { const g=problemaCoord(la,lo); if(g) add('geometria',txN+': '+g+'.'); }
+      continue; }
+    // trazado de líneas y polígonos: vértices válidos y suficientes
+    const g=geomLimpia(r.geom), malos=(Array.isArray(r.geom)?r.geom.length:0)-g.length, minimo=st==='poligono'?3:2;
+    const nom=st==='poligono'?'Polígono'+(r.NOMBRE?' «'+r.NOMBRE+'»':'')+enPr:'Línea de '+COLECCION_DE[st]+(r.CLASE_LINEA?' ('+r.CLASE_LINEA+')':'')+enPr;
+    if(g.length<minimo) add('geometria',nom+': tiene '+g.length+' vértice'+(g.length===1?'':'s')+' válido'+(g.length===1?'':'s')+' y necesita '+minimo+'; no sale al exportar.');
+    else {
+      if(malos) add('geometria',nom+': '+malos+' vértice'+(malos===1?'':'s')+' con coordenadas no válidas; se omite'+(malos===1?'':'n')+' al exportar.');
+      const raro=problemaCoord(g[0][0],g[0][1]); if(raro) add('geometria',nom+': '+raro+'.');
+      if(st==='poligono'&&poligonoSeCruza(g)) add('geometria',nom+': su borde se cruza a sí mismo; corrígelo con «✥ Vértices» o el SIG calculará mal el área.');
+    }
+    if(st==='poligono') continue;
+    const ap=listaApoyo(r.PUNTOS_APOYO), spt=st==='linea'?'punto':'punto_gabinete';
+    const rotos=ap.filter(id=>!puntos.has(id)).length, ajenos=ap.filter(id=>puntos.has(id)&&(puntos.get(id)._parent!==r._parent||puntos.get(id).store!==spt)).length;
+    if(rotos) add('vinculo',nom+': '+rotos+' punto'+(rotos===1?'':'s')+' de apoyo que ya no existe'+(rotos===1?'':'n')+'.');
+    if(ajenos) add('vinculo',nom+': '+ajenos+' punto'+(ajenos===1?'':'s')+' de apoyo de otro proyecto o colección.');
   }
+  { let n=0; for(const f of await all('fotomapa')) if(!puntos.has(f._punto)) n++;
+    if(n) add('huerfano',n+' foto-mapa'+(n===1?'':'s')+' cuyo punto ya no existe.'); }
   for(const k of Object.keys(sinProyecto)){ const n=sinProyecto[k];   // «puntos de Terreno» -> «punto de Terreno», «líneas» -> «línea», «notas» -> «nota»
-    add('huerfano',n+' '+(n===1?k.replace(/s( |$)/,'$1'):k)+' cuyo proyecto ya no existe.'); }
+    add('huerfano',n+' '+(n===1?k.replace(/s(?= |$)/g,''):k)+' cuyo proyecto ya no existe.'); }
   return {problemas:out, puntos:[...puntos.values()].filter(x=>enAlcance(x)&&proyectos.has(x._parent)).length, fichas:nFichas};
 }
-const REV_GRUPOS=[['duplicado','Códigos repetidos'],['vinculo','Vínculos rotos'],['huerfano','Registros sin dueño'],['aviso','Avisos']];
+const REV_GRUPOS=[['duplicado','Códigos repetidos'],['vinculo','Vínculos rotos'],['geometria','Ubicación y trazado'],['huerfano','Registros sin dueño'],['aviso','Avisos']];
 function pintarRevision(caja,r){
   caja.innerHTML='';
   const graves=r.problemas.filter(p=>p.tipo!=='aviso').length, avisos=r.problemas.length-graves;
@@ -21245,18 +21407,19 @@ async function exportMenu(proyectoId){
   verificarIntegridad(proyectoId).then(r=>pintarRevision(revCaja,r))
     .catch(e=>{ revCaja.innerHTML=''; revCaja.append(el('div',{class:'muted'},'No se pudo revisar: '+((e&&e.message)||e))); });
   const card=el('div',{class:'card'});
-  card.append(el('h2',{},'Salidas'));
+  card.append(el('h2',{},'Elige un formato'));
   card.append(el('div',{class:'muted',html: pr
     ? 'Genera los archivos con los datos del proyecto <b>'+esc(pr.NOMBRE_PROYECTO||'')+'</b> solamente.'
     : 'Genera los archivos con todos los datos capturados en este dispositivo.'}));
-  card.append(el('div',{class:'btnbar',style:'margin-top:12px;flex-direction:column;align-items:stretch'},
-    el('button',{class:'btn',onclick:()=>exportCSV(proyectoId)},'⇩ CSV (ZIP con todas las tablas)'),
-    el('button',{class:'btn blue',onclick:()=>exportKMZ(proyectoId)},'🌎 KMZ (puntos para Google Earth)'),
-    el('button',{class:'btn blue',onclick:()=>exportGPKG(proyectoId)},'🗺️ GeoPackage (.gpkg — QGIS / ArcGIS)'),
-    el('button',{class:'btn blue',onclick:()=>exportGDB(proyectoId)},'🗄️ GDB — File Geodatabase de Esri (ZIP)'),
-    el('button',{class:'btn orange',onclick:()=>exportPDF(proyectoId)},'📄 PDF — Libreta de terreno')));
-  card.append(el('div',{class:'muted',style:'margin-top:8px;font-size:12px',html:
-    'GDB: la primera vez requiere conexión (descarga el conversor GDAL, ~40 MB); después queda disponible offline. '}));
+  card.append(el('div',{style:'margin-top:8px'},
+    filaIcono('__globo','KMZ para Google Earth','Puntos con ficha y fotos, líneas, polígonos y notas',()=>exportKMZ(proyectoId)),
+    filaIcono('__capas','GeoPackage para QGIS y ArcGIS','Todas las tablas y capas en un archivo .gpkg',()=>exportGPKG(proyectoId)),
+    // el conversor GDAL (~40 MB) no cabe en el sitio de Cloudflare: ahí se dice antes de tocar
+    /\.workers\.dev$/.test(location.hostname)
+      ? filaIcono('__base','File Geodatabase de Esri (GDB)','No disponible en este sitio: usa el GeoPackage, que ArcGIS también abre',()=>toast('Aquí no está el conversor a GDB: usa el GeoPackage'))
+      : filaIcono('__base','File Geodatabase de Esri (GDB)','La primera vez baja el conversor (~40 MB); después funciona sin señal',()=>exportGDB(proyectoId)),
+    filaIcono('__tabla','Tablas CSV para Excel','Un ZIP con un archivo por tabla',()=>exportCSV(proyectoId)),
+    filaIcono('__libreta','Libreta de terreno en PDF','Para imprimir o compartir',()=>exportPDF(proyectoId))));
   app.append(card);
   $('#fab').append(el('button',{class:'btn sec',onclick:()=>nav(pr?{n:'proyecto',id:pr.id}:{n:'home'})},'‹ Volver'));
 }
@@ -21275,7 +21438,18 @@ async function mapasFKCodigos(){
   for(const pr of await all('proyecto')) porProyecto[pr.id]=pr.ID_PROYECTO||pr.id;
   const muestraPorId={};   // v167: fotos/esquemas guardan el id interno de la muestra; se exporta su ID_MUESTRA
   for(const mu of await all('muestreo')) if(mu.ID_MUESTRA) muestraPorId[mu.id]=mu.ID_MUESTRA;
-  return {porPunto,porProyecto,muestraPorId};   // v166: sin ID_AFLORAMIENTO (el afloramiento está en el punto)
+  // v229: valor con que sale cada clave técnica (ID_CONTACTO, ID_ESTRUCTURA, ID_FOTOGRAFIA…). Algunos registros
+  // (respaldos, versiones viejas) traen un código propio («C-01») mientras las FK guardan el id interno: la
+  // clave salía con el código y la FK con el id, y la unión en el SIG no calzaba. Ahora la clave y sus FK salen
+  // SIEMPRE con el mismo valor: el código si es único, código#id si se repite, o el id interno si no hay código.
+  const clave={}, porCodigo={};
+  for(const st of new Set(Object.values(FK_DESTINO))){
+    const pk=pkDe(st), regs=(await all(st)).map(r=>({id:r.id,p:r._parent,c:String(r[pk]==null?'':r[pk]).trim()})), veces={};
+    regs.forEach(r=>{ if(r.c) veces[r.c]=(veces[r.c]||0)+1; });
+    const m=clave[st]=new Map(), q=porCodigo[st]=new Map();
+    regs.forEach(r=>{ m.set(r.id, !r.c?r.id:(NOMBRABLES.has(pk)||veces[r.c]===1)?r.c:r.c+'#'+r.id); if(r.c) q.set(r.p+'|'+r.c,r.id); });
+  }
+  return {porPunto,porProyecto,muestraPorId,clave,porCodigo};   // v166: sin ID_AFLORAMIENTO (el afloramiento está en el punto)
 }
 // Devuelve una copia de r con las FK de negocio derivadas de su _parent (ver v193 más abajo).
 // Con store: además rellena la PK técnica oculta (ID_LITOLOGIA, ID_CONTACTO, ID_ESTRUCTURA…) con
@@ -21285,7 +21459,13 @@ async function mapasFKCodigos(){
 function enriquecerFK(r,fks,store){
   const o=Object.assign({},r);
   const pk=store&&pkDe(store);
-  if(pk && !o[pk] && !NOMBRABLES.has(pk)) o[pk]=o.id;
+  if(fks.clave){   // v229: claves y vínculos con un mismo valor (ver mapasFKCodigos)
+    for(const k in FK_DESTINO){ const v=o[k], st=FK_DESTINO[k]; if(k===pk||typeof v!=='string'||!v) continue;
+      const id=fks.clave[st].has(v)?v:fks.porCodigo[st].get(o._parent+'|'+v); if(id) o[k]=fks.clave[st].get(id); }
+    if(pk && fks.clave[store] && fks.clave[store].has(o.id)) o[pk]=fks.clave[store].get(o.id);
+  }
+  // sin código (también punto, muestra o proyecto sin nombrar) sale el id interno, que es lo que llevan sus fichas
+  if(pk && !o[pk]) o[pk]=o.id;
   // v193: una sola regla para las claves de negocio. En la base manda el id interno (_parent); el
   // código visible del padre (ID_PUNTO_CONTROL, ID_PROYECTO) se DERIVA siempre al exportar. Antes solo
   // se rellenaba si estaba vacío: un registro con una copia guardada (puntos, que copian ID_PROYECTO;
@@ -21293,7 +21473,7 @@ function enriquecerFK(r,fks,store){
   if(fks.porPunto[o._parent]) o.ID_PUNTO_CONTROL=fks.porPunto[o._parent];
   // puntos de apoyo de una línea: se guardan ids internos; salen los códigos de esos puntos
   if(o.PUNTOS_APOYO) o.PUNTOS_APOYO=String(o.PUNTOS_APOYO).split(/\s*;\s*/).filter(Boolean).map(id=>fks.porPunto[id]||id).join('; ');
-  if((store==='foto'||store==='esquema') && o.ID_MUESTRA && fks.muestraPorId && fks.muestraPorId[o.ID_MUESTRA]) o.ID_MUESTRA=fks.muestraPorId[o.ID_MUESTRA];
+  if(!fks.clave && (store==='foto'||store==='esquema') && o.ID_MUESTRA && fks.muestraPorId && fks.muestraPorId[o.ID_MUESTRA]) o.ID_MUESTRA=fks.muestraPorId[o.ID_MUESTRA];
   if(fks.porProyecto[o._parent]) o.ID_PROYECTO=fks.porProyecto[o._parent];
   return o;
 }
@@ -21533,8 +21713,8 @@ async function exportKMZ(proyectoId){
     let lins=await all(store);
     if(proyectoId)lins=lins.filter(l=>l._parent===proyectoId);
     for(const l of lins){
-      if(!l.geom||l.geom.length<2)continue; nLin++;
-      const coords=l.geom.map(c=>c[1]+','+c[0]+',0').join(' ');
+      const gl=geomLimpia(l.geom); if(gl.length<2)continue; nLin++;
+      const coords=gl.map(c=>c[1]+','+c[0]+',0').join(' ');
       s+='<Placemark><name>'+esc(rotuloLinea(l))+'</name><description>'+esc(l.NOTA||'')+'</description>'
         +'<ExtendedData><Data name="COLECCION"><value>'+esc(COLECCION_DE[store])+'</value></Data></ExtendedData>'
         +'<Style><LineStyle><color>'+toKmlColor(colorKmlLinea(l)||LINEA_CLASE_COLOR[l.CLASE_LINEA])+'</color><width>3</width></LineStyle></Style>'
@@ -21568,10 +21748,10 @@ async function exportKMZ(proyectoId){
   let poligonos=await all('poligono');
   if(proyectoId)poligonos=poligonos.filter(p=>p._parent===proyectoId);
   for(const pg of poligonos){
-    if(!pg.geom||pg.geom.length<3)continue; nPoli++;
-    const c=toKmlColor(poliColor(pg)), ring=pg.geom.concat([pg.geom[0]]).map(q=>q[1]+','+q[0]+',0').join(' ');
+    const gp=geomLimpia(pg.geom); if(gp.length<3)continue; nPoli++;
+    const c=toKmlColor(poliColor(pg)), ring=gp.concat([gp[0]]).map(q=>q[1]+','+q[0]+',0').join(' ');
     poliKml+='<Placemark><name>'+esc(pg.NOMBRE||pg.TIPO||'Polígono')+'</name>'
-      +'<description>'+esc((pg.TIPO||'')+(pg.DESCRIPCION?' · '+pg.DESCRIPCION:'')+' · '+fmtArea(poliArea(pg.geom)))+'</description>'
+      +'<description>'+esc((pg.TIPO||'')+(pg.DESCRIPCION?' · '+pg.DESCRIPCION:'')+' · '+fmtArea(poliArea(gp)))+'</description>'
       +'<Style><LineStyle><color>'+c+'</color><width>2</width></LineStyle><PolyStyle><color>66'+c.slice(2)+'</color></PolyStyle></Style>'
       +'<Polygon><tessellate>1</tessellate><outerBoundaryIs><LinearRing><coordinates>'+ring+'</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>\n';
   }
@@ -21665,7 +21845,7 @@ async function construirGPKG(proyectoId,{poligonos=true}={}){
    let regs=await conColeccion(store);
    if(proyectoId)regs=regs.filter(r=>r._parent===proyectoId);
    for(let r of regs){
-     r=enriquecerFK(r,fks);
+     r=enriquecerFK(r,fks,store);
      const lat=parseFloat(latF(r)),lon=parseFloat(lonF(r));let g=null;
      if(!isNaN(lat)&&!isNaN(lon)){g=gpkgGeom(wkbPoint(lon,lat));nP++;
        env.x0=Math.min(env.x0,lon);env.x1=Math.max(env.x1,lon);env.y0=Math.min(env.y0,lat);env.y1=Math.max(env.y1,lat);}
@@ -21676,14 +21856,15 @@ async function construirGPKG(proyectoId,{poligonos=true}={}){
    db.run("INSERT INTO gpkg_geometry_columns VALUES ('PUNTO_CONTROL','geom','POINT',4326,0,0)");
   }
   {// capa de líneas de control (contacto/estructura-falla/geomorfología) dibujadas en el mapa
-   const csL=campos('linea').filter(c=>c.nombre!=='ID_PROYECTO'&&c.nombre!=='ID_LINEA').map(c=>c.nombre);
+   const csL=campos('linea').map(c=>c.nombre);   // v229: con ID_PROYECTO e ID_LINEA, para unir con TBL_PROYECTO
    const extrasL=[['COLECCION',l=>l.COLECCION||'Terreno','TEXT']];
    const st=crear('LINEA_CONTROL',csL,extrasL,true);
    const env={x0:1/0,y0:1/0,x1:-1/0,y1:-1/0};
    for(const store of ['linea','linea_gabinete'])
    for(let l of (await conColeccion(store)).filter(l=>!proyectoId||l._parent===proyectoId)){
-     if(!l.geom||l.geom.length<2)continue;nL++;
-     l=enriquecerFK(l,fks);   // v193: PUNTOS_APOYO con los códigos de los puntos
+     l=Object.assign({},l,{geom:geomLimpia(l.geom)});
+     if(l.geom.length<2)continue;nL++;
+     l=enriquecerFK(l,fks,store);   // v193: PUNTOS_APOYO con los códigos de los puntos
      l.geom.forEach(c=>{env.x0=Math.min(env.x0,c[1]);env.x1=Math.max(env.x1,c[1]);env.y0=Math.min(env.y0,c[0]);env.y1=Math.max(env.y1,c[0]);});
      st.run([gpkgGeom(wkbLine(l.geom)),txt(l.id),txt(l._parent)].concat(csL.map(n=>txt(l[n])),extrasL.map(e=>e[1](l))));
    }
@@ -21692,11 +21873,12 @@ async function construirGPKG(proyectoId,{poligonos=true}={}){
    db.run("INSERT INTO gpkg_geometry_columns VALUES ('LINEA_CONTROL','geom','LINESTRING',4326,0,0)");
   }
   {// capa de notas de campo
-   const csN=campos('nota').filter(c=>c.nombre!=='ID_PROYECTO'&&c.nombre!=='ID_NOTA').map(c=>c.nombre);
+   const csN=campos('nota').map(c=>c.nombre);
    const extras=[['IMAGEN',r=>dataUrlBytes(r._img)]];
    const st=crear('NOTA_CAMPO',csN,extras,true);
    const env={x0:1/0,y0:1/0,x1:-1/0,y1:-1/0}; let nN=0;
-   for(const nt of (await all('nota')).filter(nt=>!proyectoId||nt._parent===proyectoId)){
+   for(let nt of (await all('nota')).filter(nt=>!proyectoId||nt._parent===proyectoId)){
+     nt=enriquecerFK(nt,fks,'nota');
      const lat=parseFloat(nt.LATITUD),lon=parseFloat(nt.LONGITUD);let g=null;
      if(!isNaN(lat)&&!isNaN(lon)){g=gpkgGeom(wkbPoint(lon,lat));nN++;
        env.x0=Math.min(env.x0,lon);env.x1=Math.max(env.x1,lon);env.y0=Math.min(env.y0,lat);env.y1=Math.max(env.y1,lat);}
@@ -21709,11 +21891,12 @@ async function construirGPKG(proyectoId,{poligonos=true}={}){
   let nPg=0;
   if(poligonos){// capa de polígonos (v136): fuera del modelo CDC, por eso la GDB pide {poligonos:false}
    const csPg=['NOMBRE','TIPO','COLOR','DESCRIPCION'];
-   const extras=[['AREA_HA',pg=>Math.round(poliArea(pg.geom)/100)/100,'REAL']];
+   const extras=[['ID_PROYECTO',pg=>txt(fks.porProyecto[pg._parent]),'TEXT'],['AREA_HA',pg=>Math.round(poliArea(pg.geom)/100)/100,'REAL']];
    const st=crear('POLIGONO',csPg,extras,true);
    const env={x0:1/0,y0:1/0,x1:-1/0,y1:-1/0};
-   for(const pg of (await all('poligono')).filter(pg=>!proyectoId||pg._parent===proyectoId)){
-     if(!pg.geom||pg.geom.length<3)continue; nPg++;
+   for(let pg of (await all('poligono')).filter(pg=>!proyectoId||pg._parent===proyectoId)){
+     pg=Object.assign({},pg,{geom:geomLimpia(pg.geom)});
+     if(pg.geom.length<3)continue; nPg++;
      pg.geom.forEach(c=>{env.x0=Math.min(env.x0,c[1]);env.x1=Math.max(env.x1,c[1]);env.y0=Math.min(env.y0,c[0]);env.y1=Math.max(env.y1,c[0]);});
      st.run([gpkgGeom(wkbPolygon(pg.geom)),txt(pg.id),txt(pg._parent)].concat(csPg.map(n=>txt(n==='COLOR'?poliColor(pg):pg[n])),extras.map(e=>e[1](pg))));
    }
@@ -21749,13 +21932,13 @@ async function construirGPKG(proyectoId,{poligonos=true}={}){
       for(const r of regsS) for(const d of defs)
         if(!d.padre&&familiaAplica(d.tbl,r)&&d.cs.some(c=>lleno(r[c]))) marcar(d.tbl,r.id);
       if(s==='estructural'){   // v163: la fractura de la que cuelga cada juego, aunque no llenó campos propios
-        const conJuego=new Set((await all('juego')).map(j=>j.ID_ESTRUCTURA));
-        for(const r of regsS) if(conJuego.has(r.id)&&familiaAplica('FRACTURAS',r)) marcar('FRACTURAS',r.id);
+        const conJuego=new Set((await all('juego')).map(j=>enriquecerFK(j,fks,'juego').ID_ESTRUCTURA));
+        for(const r of regsS) if(conJuego.has(r.ID_ESTRUCTURA)&&familiaAplica('FRACTURAS',r)) marcar('FRACTURAS',r.id);
       }
       if(s==='litologia'){
-        const porId=Object.fromEntries(regsS.map(r=>[r.id,r]));
+        const porId=Object.fromEntries(regsS.map(r=>[r.ID_LITOLOGIA,r]));
         for(const h of HIJAS.filter(h=>h.rama)) for(const c of await all(h.store)){
-          const L=porId[c.ID_LITOLOGIA]; if(!L) continue;
+          const L=porId[enriquecerFK(c,fks,h.store).ID_LITOLOGIA]; if(!L) continue;
           for(const t of (RAMAS_DE[h.rama]||[h.rama])) if(familiaAplica(t,L)) marcar(t,L.id);
         }
       }
@@ -23076,6 +23259,7 @@ window.addEventListener('unhandledrejection',e=>{
     return pantallaError('No se pudo abrir la base de datos', m);
   }
   // v182: reparar bases con puntos (y fichas) compartidos entre Terreno y Gabinete
+  try{ await repararApoyosDeLinea(); }catch(e){ console.warn('apoyos de línea',e); }
   try{ const n=await separarColeccionesCompartidas(); if(n) setTimeout(()=>toast(n+' punto(s) de Gabinete quedaron separados de Terreno (tenían fichas en común)'),800); }
   catch(e){ console.warn('separarColeccionesCompartidas',e); }
   // v197: la muestra cuelga de la litología. Las muestras anteriores sin litología se ligan solas cuando

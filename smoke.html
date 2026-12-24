@@ -780,7 +780,7 @@ async function correr(){
       ok(/y biotita\b/.test(tob), 'un mineral sin números debe seguir apareciendo solo');
       ok(/con fragmentos de pómez \(5%\)/.test(tob), 'los fragmentos con su % no llegaron a la prosa: ' + tob);
       ok(/de hasta 45 cm de diámetro/.test(tob), 'el clasto mayor (el mayor fragmento) no llegó a la prosa');
-      eq(w.etiquetaCampo('COMPONENTE_MIN_PCT'), 'COMPONENTE MIN %', 'la etiqueta visible debe usar el símbolo %');
+      eq(w.etiquetaCampo('COMPONENTE_MIN_PCT'), 'Componente mín. %', 'la etiqueta visible debe usar el símbolo %');
       // ida y vuelta del formato guardado
       const pv = w.parseValorNumerado('Piroxeno (clinopiroxeno) (3%, 2 mm)');
       eq(pv.valor, 'Piroxeno (clinopiroxeno)', 'parseValorNumerado partió el nombre del mineral');
@@ -821,7 +821,7 @@ async function correr(){
       ok(/El afloramiento expone un espesor mínimo de 12,5 m/.test(aflEsp), 'el espesor mínimo del afloramiento no llegó a la prosa');
       const aflVacio = w.prosaPunto(pt, Object.assign({}, datos, {aflora:[{}]}), null, null, 500);
       ok(!/lcanza un espesor|espesor mínimo/.test(aflVacio), 'sin espesores no debe aparecer la oración');
-      eq(w.etiquetaCampo('ESPESOR_TOTAL_MIN_M'), 'ESPESOR TOTAL MIN (m)', 'etiqueta _M no muestra (m)');
+      eq(w.etiquetaCampo('ESPESOR_TOTAL_MIN_M'), 'Espesor total mínimo (m)', 'etiqueta _M no muestra (m)');
       ok(!/,\s*\./.test(p) && !/\s{2,}/.test(p), 'quedó puntuación suelta o espacios dobles');
       return p.split('. ').length + ' oraciones, concordancia y campos enlazados correctos';
     });
@@ -1717,7 +1717,17 @@ async function correr(){
         const zip = await new w.JSZip().loadAsync(await cap.blob.arrayBuffer());
         const kml = await zip.file('doc.kml').async('text');
         ok(kml.includes('<color>ff0000ff</color>'), 'la línea no salió roja en el KMZ');
-        ok(kml.includes('<IconStyle><color>ff3aa322</color></IconStyle>'), 'el punto no salió verde en el KMZ');
+        // v201: el punto sale con un icono PNG propio (svgPunto con el color original), no con <IconStyle><color>
+        const pm = kml.split('<Placemark>').find(x => x.includes('<name>P-pin</name>')) || '';
+        const est = (pm.match(/<styleUrl>#(\w+)</) || [])[1];
+        const png = est && (kml.match(new RegExp('<Style id="' + est + '">.*?<href>(.*?)</href>')) || [])[1];
+        ok(png && zip.file(png), 'el punto no lleva icono en el KMZ');
+        const bm = await createImageBitmap(new Blob([await zip.file(png).async('uint8array')], {type:'image/png'}));
+        const cv = document.createElement('canvas'); cv.width = bm.width; cv.height = bm.height;
+        const cx = cv.getContext('2d'); cx.drawImage(bm, 0, 0);
+        const px = cx.getImageData(0, 0, bm.width, bm.height).data; let verdes = 0;
+        for (let i = 0; i < px.length; i += 4) if (Math.abs(px[i]-0x22) < 12 && Math.abs(px[i+1]-0xa3) < 12 && Math.abs(px[i+2]-0x3a) < 12 && px[i+3] > 200) verdes++;
+        ok(verdes > 20, 'el icono del punto no conserva el verde del KML');
         ok(!kml.includes('_estiloKml'), 'el campo interno se filtró al KML');
       } finally {
         for (const x of nuevasL) await w.del('linea_gabinete', x.id);
@@ -1746,8 +1756,8 @@ async function correr(){
         miniatura.click();
         for (let i = 0; i < 40 && !reg._fondo; i++) await new Promise(r => setTimeout(r, 25));
         eq(reg._fondo, 'data:image/png;base64,'+IMG1x1, 'la foto no quedó de fondo');
-        eq(reg.ID_FOTOGRAFIA, 'F-77', 'no se fijó ID_FOTOGRAFIA');
-        eq((await w.get('esquema', P+'ee1')).ID_FOTOGRAFIA, 'F-77', 'el ID no se guardó en la base');
+        eq(reg.ID_FOTOGRAFIA, P+'ef1', 'no se fijó ID_FOTOGRAFIA (v229: id interno de la foto)');
+        eq((await w.get('esquema', P+'ee1')).ID_FOTOGRAFIA, P+'ef1', 'el ID no se guardó en la base');
       } finally {
         if (ov) { const listo = [...ov.querySelectorAll('button')].find(b => b.textContent.includes('Listo'));
           if (listo) { listo.click(); await new Promise(r => setTimeout(r, 50)); } ov.remove(); }
@@ -3609,8 +3619,8 @@ async function correr(){
         // el botón ⚙ y los obligatorios bloqueados
         f.node.querySelector('.campos-bar button').click();
         const ops = [...f.node.querySelectorAll('.cmp-op')];
-        ok(ops.find(b => /TIPO ROCA/.test(b.textContent)).disabled, 'TIPO_ROCA debe estar bloqueado en la hoja');
-        ok(!ops.find(b => /COLOR METEORIZADO/.test(b.textContent)).disabled, 'COLOR_METEORIZADO debe poder cambiarse');
+        ok(ops.find(b => /Tipo de roca\b/.test(b.textContent)).disabled, 'TIPO_ROCA debe estar bloqueado en la hoja');
+        ok(!ops.find(b => /Color meteorizado/.test(b.textContent)).disabled, 'COLOR_METEORIZADO debe poder cambiarse');
         // «Solo obligatorios» deja ocultos todos los opcionales no bloqueados; «Todos» los devuelve
         [...f.node.querySelectorAll('.campos-panel .btn')].find(b => b.textContent === 'Solo obligatorios').click();
         await new Promise(r => setTimeout(r, 120));
@@ -3686,7 +3696,7 @@ async function correr(){
       ok(!q('PRECISION_GPS'), 'el formulario aún muestra PRECISION_GPS');
       ok(q('ERROR_GPS_M').required, 'ERROR_GPS_M no está marcado como obligatorio en el formulario');
       eq([q('LAT_DECIMAL').type, q('ESTE_UTM').type, q('NORTE_UTM').type, q('HUSO_UTM').tagName], ['number','number','number','SELECT'], 'widgets de coordenadas');
-      eq(q('LAT_DECIMAL').closest('.fld').querySelector('label').firstChild.textContent, 'LAT DECIMAL', 'etiqueta de latitud');
+      eq(q('LAT_DECIMAL').closest('.fld').querySelector('label').firstChild.textContent, 'Latitud (decimal)', 'etiqueta de latitud');
       w.bloqueUTM(f);
       const cambiar = (n, v) => { q(n).value = v; q(n).dispatchEvent(new w.Event('change', {bubbles:true})); };
       cambiar('LAT_DECIMAL', '-33.450000'); cambiar('LONG_DECIMAL', '-70.650000');
@@ -3742,6 +3752,39 @@ async function correr(){
       ok(metal.length < todos.length && !metal.some(r => r.nm), 'el filtro de no metálicos no acota');
       ok(!Y.filtrar(d, {off:['porfido'], nm:false}).some(r => r.t === 'porfido'), 'no se puede apagar un tipo');
       return todos.length + ' yacimientos · ' + metal.length + ' metálicos';
+    });
+
+    await prueba('v229 vínculos: las claves y sus FK calzan al exportar, y los apoyos de línea siguen al punto', async () => {
+      const A = P+'v229-pr', B = P+'v229-pr2', pa = P+'v229-a', pb = P+'v229-b', nuevos = [];
+      const pon = async (s, r) => { nuevos.push([s, r.id]); await w.put(s, r); };
+      try {
+        await pon('proyecto', {id:A, ID_PROYECTO:'V229', NOMBRE_PROYECTO:'v229'}); await pon('proyecto', {id:B, NOMBRE_PROYECTO:'v229 destino'});
+        await pon('punto', {id:pa, _parent:A, ID_PUNTO_CONTROL:'A', LAT_DECIMAL:'-33.100000', LONG_DECIMAL:'-70.100000'});
+        await pon('punto', {id:pb, _parent:A, ID_PUNTO_CONTROL:'', LAT_DECIMAL:'-33.200000', LONG_DECIMAL:'-70.200000'});
+        await pon('contacto', {id:P+'v229-c', _parent:pa, ID_CONTACTO:'C-229', TIPO_CONTACTO:'Intrusivo'});   // clave con código propio
+        await pon('estructural', {id:P+'v229-e', _parent:pa, ID_CONTACTO:P+'v229-c', TIPO_ESTRUCTURA:'Estructura contacto'});
+        for (const p of [pa, pb]) await pon('foto', {id:P+'v229-f'+p.slice(-1), _parent:p, ID_FOTOGRAFIA:'F-229'});   // código repetido
+        await pon('esquema', {id:P+'v229-s', _parent:pb, ID_FOTOGRAFIA:'F-229'});                                     // vínculo por código
+        await pon('linea', {id:P+'v229-l', _parent:A, CLASE_LINEA:'Contacto', geom:[[-33.1,-70.1],[null,null],[-33.2,-70.2]], PUNTOS_APOYO:pa+'; '+pb});
+        const r = await w.construirGPKG(A), SQL = await w.initSqlJs({locateFile: f => 'vendor/' + f}), db = new SQL.Database(r.bytes);
+        const uno = s => { const x = db.exec(s); return x.length ? x[0].values[0][0] : null; };
+        try {
+          eq(uno('SELECT COUNT(*) FROM TBL_DATOS_ESTRUCTURALES e JOIN TBL_CONTACTO c ON c.ID_CONTACTO=e.ID_CONTACTO'), 1, 'la medida no encuentra su contacto');
+          eq(uno('SELECT COUNT(*) FROM TBL_ESQUEMA_DIBUJO e JOIN TBL_FOTOGRAFIA f ON f.ID_FOTOGRAFIA=e.ID_FOTOGRAFIA'), 1, 'el esquema no encuentra UNA foto');
+          eq(uno('SELECT COUNT(*) FROM TBL_FOTOGRAFIA f JOIN PUNTO_CONTROL p ON p.ID_PUNTO_CONTROL=f.ID_PUNTO_CONTROL'), 2, 'un punto sin código perdió sus fichas');
+          eq(uno('SELECT COUNT(*) FROM LINEA_CONTROL l JOIN TBL_PROYECTO p ON p.ID_PROYECTO=l.ID_PROYECTO'), 1, 'la línea no se une al proyecto');
+        } finally { db.close(); }
+        const v = (await w.verificarIntegridad(A)).problemas.filter(p => p.tipo !== 'aviso' && p.tipo !== 'huerfano');
+        eq(v.map(p => p.tipo), ['geometria'], 'el verificador debía marcar solo el vértice no válido');
+        await w.moverPuntos([pa], B, null);
+        eq((await w.get('linea', P+'v229-l')).PUNTOS_APOYO, pb, 'la línea siguió apoyada en un punto de otro proyecto');
+        await w.borrarPuntoEn('punto', pb);
+        eq((await w.get('linea', P+'v229-l')).PUNTOS_APOYO, '', 'la línea siguió apoyada en un punto borrado');
+        const m = w.reescribirIds({PUNTOS_APOYO:'a; b'}, new Map([['a','a~g'],['b','b~g']])); eq(m.PUNTOS_APOYO, 'a~g; b~g', 'los apoyos no se copian a la otra colección');
+        eq([w.problemaCoord(-33.1,-70.1), !!w.problemaCoord(-70.1,-33.1), !!w.problemaCoord(33.1,-70.1), !!w.problemaCoord(-133,-70)], ['',true,true,true], 'coordenadas dudosas');
+        eq([w.poligonoSeCruza([[0,0],[0,1],[1,1],[1,0]]), w.poligonoSeCruza([[0,0],[1,1],[0,1],[1,0]])], [false,true], 'cruce del polígono');
+      } finally { for (const [s, id] of nuevos) await w.del(s, id); }
+      return 'uniones por clave, apoyos y geometrías';
     });
 
     await prueba('No quedó basura ni se tocaron datos ajenos', async () => {
