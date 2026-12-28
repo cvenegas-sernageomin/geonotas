@@ -3754,6 +3754,14 @@ async function correr(){
       return todos.length + ' yacimientos · ' + metal.length + ' metálicos';
     });
 
+    await prueba('v230 inscribirse como tester y enviar un comentario son dos filas distintas', async () => {
+      const c = w.creditos(), filas = [...c.querySelectorAll('.tester-link')].map(x => x.textContent);
+      if (filas.length !== 2 || !/Inscribirme/.test(filas[0]) || !/comentario/.test(filas[1])) throw new Error('filas: '+filas.join(' | '));
+      const m = w.mailtoComentario();
+      if (!/^mailto:carlos\.venegas@sernageomin\.cl\?subject=[^&]+&body=[^&\s]+$/.test(m)) throw new Error('mailto mal formado: '+m);
+      if (c.querySelector('a[href^="mailto:"]').getAttribute('href') !== m) throw new Error('el pie no usa el mismo correo');
+    });
+
     await prueba('v229 vínculos: las claves y sus FK calzan al exportar, y los apoyos de línea siguen al punto', async () => {
       const A = P+'v229-pr', B = P+'v229-pr2', pa = P+'v229-a', pb = P+'v229-b', nuevos = [];
       const pon = async (s, r) => { nuevos.push([s, r.id]); await w.put(s, r); };
