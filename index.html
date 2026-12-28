@@ -9160,7 +9160,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v230';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
+const APP_VER = 'v231';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
 // v210: al usuario se le dice «Versión de prueba»; el número es solo para el equipo y se ve con
 // 5 toques seguidos sobre ese texto en Proyectos (también va en el asunto del correo de comentarios).
 const TXT_PRUEBA='VERSIÓN DE PRUEBA';
@@ -17292,6 +17292,8 @@ async function abrirTutorial(cual){
 // v226: «Ahora no» lo esconde hasta la próxima vez que se abra la app; solo quien va al formulario deja
 // de verlo (antes cualquiera de los dos lo escondía para siempre). El acceso del pie queda.
 let TESTER_URL='https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=H1QgWP9zXEKPU4q4Z0tbQxEcZ0P9PyFHtQmsIMDPNSdUNzJESkdRSURZS1RMR1VJVjk1VFpEQlczMS4u';
+// v231: encuesta de comentarios (otro formulario). Vacío = la fila abre un correo.
+let COMENTARIO_URL='https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=H1QgWP9zXEKPU4q4Z0tbQxEcZ0P9PyFHtQmsIMDPNSdUMDJHNVozN01IR09BNENPWjRUMUMzT0MyMy4u';
 const TESTER_KEY='gt-tester-inscrito', TESTER_LUEGO='gt-tester-luego';
 function enlaceTester(clase,texto,alTocar){
   return el('button',{type:'button',class:clase,onclick:()=>{ window.open(TESTER_URL,'_blank','noopener'); if(alTocar) alTocar(); }},texto);
@@ -17336,7 +17338,9 @@ function creditos(){
     try{ localStorage.setItem(TESTER_KEY,'1'); }catch(e){}
     const av=document.querySelector('.tester-aviso'); if(av) av.remove();
   },'tester-link'));
-  ay.append(filaIcono('__nota','Enviar un comentario','Qué falló o qué mejorarías; abre tu correo',()=>{ location.href=mailtoComentario(); },'tester-link comentar'));
+  ay.append(filaIcono('__nota','Enviar un comentario',COMENTARIO_URL?'Una encuesta de 3 minutos; necesita conexión':'Qué falló o qué mejorarías; abre tu correo',()=>{
+    if(COMENTARIO_URL) window.open(COMENTARIO_URL,'_blank','noopener'); else location.href=mailtoComentario();
+  },'tester-link comentar'));
   c.append(ay);
   c.append(el('div',{},'Desarrollador: ',el('b',{},'Carlos Venegas'),' · SERNAGEOMIN'));
   c.append(el('div',{},'Comentarios y/o consultas a: ',

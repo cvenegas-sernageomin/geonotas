@@ -3757,6 +3757,12 @@ async function correr(){
     await prueba('v230 inscribirse como tester y enviar un comentario son dos filas distintas', async () => {
       const c = w.creditos(), filas = [...c.querySelectorAll('.tester-link')].map(x => x.textContent);
       if (filas.length !== 2 || !/Inscribirme/.test(filas[0]) || !/comentario/.test(filas[1])) throw new Error('filas: '+filas.join(' | '));
+      const abiertos = [], open0 = w.open, ins = w.localStorage.getItem('gt-tester-inscrito');
+      try {
+        w.open = u => { abiertos.push(u); return null; };
+        c.querySelectorAll('.tester-link').forEach(x => x.click());
+      } finally { w.open = open0; if (ins === null) w.localStorage.removeItem('gt-tester-inscrito'); }
+      if (abiertos.length !== 2 || abiertos[0] === abiertos[1] || !abiertos.every(u => /^https:\/\/forms\./.test(u))) throw new Error('cada fila debe abrir su propio formulario: '+abiertos.join(' | '));
       const m = w.mailtoComentario();
       if (!/^mailto:carlos\.venegas@sernageomin\.cl\?subject=[^&]+&body=[^&\s]+$/.test(m)) throw new Error('mailto mal formado: '+m);
       if (c.querySelector('a[href^="mailto:"]').getAttribute('href') !== m) throw new Error('el pie no usa el mismo correo');
