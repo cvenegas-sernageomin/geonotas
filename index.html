@@ -390,13 +390,15 @@
   .creditos{font-size:12px;color:var(--muted);text-align:center;line-height:1.75}
   .creditos b{color:var(--txt);font-weight:650}
   /* v229: el aviso conserva el naranja pero ocupa la mitad, para que los proyectos se vean sin desplazar */
-  .tester-aviso{background:linear-gradient(135deg,#d9730d,#c2410c);border:0;color:#fff;display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:start;padding:14px;box-shadow:0 8px 20px -10px rgba(194,65,12,.55)}
-  .tester-aviso .tester-ic{font-size:26px;line-height:1.1;grid-row:1/3}
+  .tester-aviso{background:linear-gradient(135deg,#d9730d,#c2410c);border:0;color:#fff;display:grid;grid-template-columns:auto 1fr auto;column-gap:12px;align-items:start;padding:14px;box-shadow:0 8px 20px -10px rgba(194,65,12,.55)}
+  .tester-aviso .tester-ic{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.2);display:grid;place-items:center}
+  .tester-aviso .tester-ic svg{width:24px;height:24px}
   .tester-aviso h2{color:#fff;font-size:17px;margin:0 0 3px;display:block}
   .tester-aviso p{margin:0 0 11px;font-size:13.5px;line-height:1.45}
   .tester-aviso .tester-bot{grid-column:1/-1;display:flex;gap:8px}
   .tester-aviso .btn{flex:1;background:#fff;color:#9a3412;border:0;font-size:15px;font-weight:700;padding:11px 14px;min-height:44px}
-  .tester-aviso .tester-no{flex:0 0 auto;background:none;color:#fff;font-size:14px;font-weight:600;box-shadow:none}
+  .tester-aviso .btn.tester-inscribir{background:rgba(0,0,0,.16);color:#fff;border:1.5px solid rgba(255,255,255,.75)}
+  .tester-aviso .tester-no{width:44px;height:44px;margin:-10px -10px 0 -6px;background:none;border:0;color:#fff;font-size:17px;cursor:pointer}
   /* Filas con icono (proyectos, exportar, aprender): un solo molde para que todo se lea igual */
   .ic-caja{flex:0 0 auto;width:40px;height:40px;border-radius:11px;background:var(--tinte);color:var(--verde);display:flex;align-items:center;justify-content:center}
   .ic-caja svg{width:23px;height:23px}
@@ -9160,7 +9162,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v231';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
+const APP_VER = 'v232';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
 // v210: al usuario se le dice «Versión de prueba»; el número es solo para el equipo y se ve con
 // 5 toques seguidos sobre ese texto en Proyectos (también va en el asunto del correo de comentarios).
 const TXT_PRUEBA='VERSIÓN DE PRUEBA';
@@ -17295,19 +17297,30 @@ let TESTER_URL='https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=H1QgWP9
 // v231: encuesta de comentarios (otro formulario). Vacío = la fila abre un correo.
 let COMENTARIO_URL='https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=H1QgWP9zXEKPU4q4Z0tbQxEcZ0P9PyFHtQmsIMDPNSdUMDJHNVozN01IR09BNENPWjRUMUMzT0MyMy4u';
 const TESTER_KEY='gt-tester-inscrito', TESTER_LUEGO='gt-tester-luego';
-function enlaceTester(clase,texto,alTocar){
-  return el('button',{type:'button',class:clase,onclick:()=>{ window.open(TESTER_URL,'_blank','noopener'); if(alTocar) alTocar(); }},texto);
+// v232: el banner ofrece las dos cosas. Quien ya fue al formulario de inscripción ve solo «Enviar comentario»,
+// y después de comentar descansa 7 días; la ✕ lo esconde hasta la próxima vez que se abra la app.
+const COMENTO_KEY='gt-comentario-ultimo', COMENTO_DESCANSO=7*864e5;
+const quitarAvisoTester=()=>{ const a=document.querySelector('.tester-aviso'); if(a) a.remove(); };
+function abrirInscripcion(){
+  window.open(TESTER_URL,'_blank','noopener'); lsSet(TESTER_KEY,'1'); quitarAvisoTester();
+}
+function abrirComentario(){
+  if(COMENTARIO_URL) window.open(COMENTARIO_URL,'_blank','noopener'); else location.href=mailtoComentario();
+  lsSet(COMENTO_KEY,String(Date.now())); quitarAvisoTester();
 }
 function avisoTester(){
-  if(!TESTER_URL) return null;
-  try{ if(localStorage.getItem(TESTER_KEY)||sessionStorage.getItem(TESTER_LUEGO)) return null; }catch(e){}
+  try{ if(sessionStorage.getItem(TESTER_LUEGO)) return null; }catch(e){}
+  const inscrito=!TESTER_URL||!!lsGet(TESTER_KEY), comento=Date.now()-(+lsGet(COMENTO_KEY)||0)<COMENTO_DESCANSO;
+  if(comento) return null;
   const c=el('div',{class:'card tester-aviso'});
-  const cerrar=(almacen,clave)=>{ try{ almacen.setItem(clave,'1'); }catch(e){} c.remove(); };
-  c.append(el('div',{class:'tester-ic','aria-hidden':'true'},'🧪'),
-    el('h2',{},'¿Nos ayudas a probar GeoNotas?'),
-    el('p',{},'Inscríbete como tester. Toma un minuto y se necesita conexión.'),
-    el('div',{class:'tester-bot'},enlaceTester('btn','Quiero inscribirme',()=>cerrar(localStorage,TESTER_KEY)),
-      el('button',{type:'button',class:'btn tester-no',onclick:()=>cerrar(sessionStorage,TESTER_LUEGO)},'Ahora no')));
+  c.append(el('span',{class:'tester-ic','aria-hidden':'true',html:iconoDe('__nota')}),
+    el('div',{class:'tester-tx'},
+      el('h2',{},inscrito?'¿Cómo te fue con GeoNotas?':'¿Nos ayudas a mejorar GeoNotas?'),
+      el('p',{},inscrito?'Cuéntanos en 3 minutos. Puedes responder después de cada salida.':'Cuéntanos cómo te fue o inscríbete como tester. Necesita conexión.')),
+    el('button',{type:'button',class:'tester-no','aria-label':'Ahora no',title:'Ahora no',onclick:()=>{ try{ sessionStorage.setItem(TESTER_LUEGO,'1'); }catch(e){} c.remove(); }},'✕'));
+  const bot=el('div',{class:'tester-bot'}, el('button',{type:'button',class:'btn tester-comentar',onclick:abrirComentario},'Enviar comentario'));
+  if(!inscrito) bot.append(el('button',{type:'button',class:'btn tester-inscribir',onclick:abrirInscripcion},'Inscribirme'));
+  c.append(bot);
   return c;
 }
 
@@ -17333,14 +17346,8 @@ function creditos(){
   // v230: inscribirse y comentar van por separado (antes una sola fila llevaba siempre al formulario
   // de inscripción y hubo quien se inscribió varias veces)
   const ay=el('div',{class:'card aprende ayuda-mejorar'}, el('h2',{},'Ayúdanos a mejorarla'));
-  if(TESTER_URL) ay.append(filaIcono('__libreta','Inscribirme como tester','Solo una vez; abre un formulario',()=>{
-    window.open(TESTER_URL,'_blank','noopener');
-    try{ localStorage.setItem(TESTER_KEY,'1'); }catch(e){}
-    const av=document.querySelector('.tester-aviso'); if(av) av.remove();
-  },'tester-link'));
-  ay.append(filaIcono('__nota','Enviar un comentario',COMENTARIO_URL?'Una encuesta de 3 minutos; necesita conexión':'Qué falló o qué mejorarías; abre tu correo',()=>{
-    if(COMENTARIO_URL) window.open(COMENTARIO_URL,'_blank','noopener'); else location.href=mailtoComentario();
-  },'tester-link comentar'));
+  if(TESTER_URL) ay.append(filaIcono('__libreta','Inscribirme como tester','Solo una vez; abre un formulario',abrirInscripcion,'tester-link'));
+  ay.append(filaIcono('__nota','Enviar un comentario',COMENTARIO_URL?'Una encuesta de 3 minutos; necesita conexión':'Qué falló o qué mejorarías; abre tu correo',abrirComentario,'tester-link comentar'));
   c.append(ay);
   c.append(el('div',{},'Desarrollador: ',el('b',{},'Carlos Venegas'),' · SERNAGEOMIN'));
   c.append(el('div',{},'Comentarios y/o consultas a: ',

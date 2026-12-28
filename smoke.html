@@ -3757,15 +3757,42 @@ async function correr(){
     await prueba('v230 inscribirse como tester y enviar un comentario son dos filas distintas', async () => {
       const c = w.creditos(), filas = [...c.querySelectorAll('.tester-link')].map(x => x.textContent);
       if (filas.length !== 2 || !/Inscribirme/.test(filas[0]) || !/comentario/.test(filas[1])) throw new Error('filas: '+filas.join(' | '));
-      const abiertos = [], open0 = w.open, ins = w.localStorage.getItem('gt-tester-inscrito');
+      const abiertos = [], open0 = w.open, ins = w.localStorage.getItem('gt-tester-inscrito'), com = w.localStorage.getItem('gt-comentario-ultimo');
       try {
         w.open = u => { abiertos.push(u); return null; };
         c.querySelectorAll('.tester-link').forEach(x => x.click());
-      } finally { w.open = open0; if (ins === null) w.localStorage.removeItem('gt-tester-inscrito'); }
+      } finally { w.open = open0; if (ins === null) w.localStorage.removeItem('gt-tester-inscrito');
+        if (com === null) w.localStorage.removeItem('gt-comentario-ultimo'); else w.localStorage.setItem('gt-comentario-ultimo', com); }
       if (abiertos.length !== 2 || abiertos[0] === abiertos[1] || !abiertos.every(u => /^https:\/\/forms\./.test(u))) throw new Error('cada fila debe abrir su propio formulario: '+abiertos.join(' | '));
       const m = w.mailtoComentario();
       if (!/^mailto:carlos\.venegas@sernageomin\.cl\?subject=[^&]+&body=[^&\s]+$/.test(m)) throw new Error('mailto mal formado: '+m);
       if (c.querySelector('a[href^="mailto:"]').getAttribute('href') !== m) throw new Error('el pie no usa el mismo correo');
+    });
+
+    await prueba('v232 banner: comentar e inscribirse; el inscrito solo ve comentar, y tras comentar descansa', async () => {
+      const L = w.localStorage, S = w.sessionStorage, K = ['gt-tester-inscrito','gt-comentario-ultimo'], prev = K.map(k => L.getItem(k));
+      const luego = S.getItem('gt-tester-luego'), open0 = w.open, abiertos = [];
+      const rot = c => [...c.querySelectorAll('.btn')].map(b => b.textContent).join('|');
+      try {
+        w.open = u => { abiertos.push(u); return null; };
+        K.forEach(k => L.removeItem(k)); S.removeItem('gt-tester-luego');
+        let c = w.avisoTester();
+        if (rot(c) !== 'Enviar comentario|Inscribirme') throw new Error('botones: '+rot(c));
+        c.querySelector('.tester-inscribir').click();
+        c = w.avisoTester();
+        if (!c || rot(c) !== 'Enviar comentario') throw new Error('inscrito: '+(c ? rot(c) : 'sin banner'));
+        c.querySelector('.tester-comentar').click();
+        if (w.avisoTester()) throw new Error('tras comentar debe descansar');
+        L.setItem('gt-comentario-ultimo', String(Date.now()-8*864e5));
+        c = w.avisoTester();
+        if (!c) throw new Error('a los 8 días debe volver');
+        c.querySelector('.tester-no').click();
+        if (w.avisoTester()) throw new Error('la ✕ debe esconderlo en esta sesión');
+        if (abiertos.length !== 2 || abiertos[0] === abiertos[1] || !abiertos.every(u => /^https:\/\/forms\./.test(u))) throw new Error('enlaces: '+abiertos.join(' | '));
+      } finally {
+        w.open = open0; K.forEach((k,i) => prev[i] === null ? L.removeItem(k) : L.setItem(k, prev[i]));
+        luego === null ? S.removeItem('gt-tester-luego') : S.setItem('gt-tester-luego', luego);
+      }
     });
 
     await prueba('v229 vínculos: las claves y sus FK calzan al exportar, y los apoyos de línea siguen al punto', async () => {
