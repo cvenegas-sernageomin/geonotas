@@ -2550,7 +2550,8 @@ async function correr(){
     }, { gps: 60 }));
 
     await prueba('RA: una brújula sin norte se avisa y no deja ajuste guardado', () => conRA(async ({ w, m, ctx, ov, brujula, arrastrar, esp }) => {
-      await m.abrir(ctx); await brujula(283, false); await esp(3200);
+      await m.abrir(ctx); await brujula(283, false);
+      for (let i = 0; i < 40 && !/sin norte/.test(ov().querySelector('.ra-top').textContent); i++) await esp(250);   // el aviso sale a los 3,5 s; más en un equipo lento
       ok(m._prueba().sinNorte && /sin norte/.test(ov().querySelector('.ra-top').textContent), 'no se muestra un rumbo inventado');
       ok(/no indica el norte/.test(ov().querySelector('.ra-pie').textContent), 'y el panel lo explica');
       await arrastrar(-80, 0); eq(w.localStorage['geonotas:ra-corr-yaw'], undefined, 'no se guarda como corrección');
