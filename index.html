@@ -9162,7 +9162,7 @@ const MODELO = {
 </script>
 <script>
 "use strict";
-const APP_VER = 'v233';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
+const APP_VER = 'v234';   // uso interno (no se muestra al usuario); subir junto con el cache del SW
 // v210: al usuario se le dice «Versión de prueba»; el número es solo para el equipo y se ve con
 // 5 toques seguidos sobre ese texto en Proyectos (también va en el asunto del correo de comentarios).
 const TXT_PRUEBA='VERSIÓN DE PRUEBA';
@@ -16232,6 +16232,26 @@ async function raSatelite(z,x,y){
   return b||(zonasSobrezoomDeBase(BASES[0].nombre,z,x,y).length?zonasLeerSobrezoom(zonasSobrezoomDeBase(BASES[0].nombre,z,x,y),z,x,y):null);
 }
 // Resuelve true si la línea quedó guardada; false si la ficha se cerró sin guardar (el dibujo sigue).
+// Resumen de confiabilidad de una línea trazada con RA, para su ficha y su NOTA (que sí viaja en las
+// exportaciones; `_ra` es interno). El error de cada vértice lo estima vendor/ra (errorVisual).
+function raResumen(ra){
+  if(!ra) return '';
+  const nums=a=>(a||[]).filter(v=>v!=null&&isFinite(v)).sort((x,y)=>x-y), d=nums(ra.dist), e=nums(ra.err);
+  const km=v=>(v/1000).toFixed(1).replace('.',',');
+  let t='Trazada con RA'+(d.length?', a '+(km(d[0])===km(d[d.length-1])?km(d[0]):km(d[0])+'–'+km(d[d.length-1]))+' km':'');
+  if(e.length) t+='; error estimado ±'+e[Math.floor((e.length-1)/2)]+' m (máx. ±'+e[e.length-1]+' m)';
+  return t+(ra.editados?'; '+ra.editados+(ra.editados===1?' vértice editado':' vértices editados')+' en el mapa':'')+'.';
+}
+// Al editar los vértices en el mapa, los datos por vértice de `_ra` siguen a los que no se movieron; los
+// nuevos o movidos quedan sin dato (ya no salieron de la visual).
+const RA_POR_VERTICE=['z','dist','rasante','calidad','interp','err','borde','vista'];
+function raReindexar(linea,g){
+  const ra=linea._ra, antes=linea.geom||[]; if(!ra) return;
+  const donde=new Map(antes.map((c,i)=>[c[0]+','+c[1],i])), de=g.map(c=>donde.get(c[0]+','+c[1]));
+  const ed0=ra.editado||[], ed=de.map(i=>i==null||ed0[i]?1:0);
+  for(const k of RA_POR_VERTICE) if(Array.isArray(ra[k])) ra[k]=de.map(i=>i==null?null:ra[k][i]??null);
+  ra.editado=ed; ra.editados=ed.filter(Boolean).length;
+}
 function raTerminar(res){
   return new Promise(resolve=>{
     if(bloqueoGabineteActivo()){ resolve(false); return; }
@@ -16241,14 +16261,19 @@ function raTerminar(res){
       PUNTOS_APOYO:[...new Set(vs.filter(v=>v.pt).map(v=>v.pt))].join('; '),
       // trazabilidad: desde dónde se miró, con qué ajuste y qué tan confiable es cada vértice
       _ra:{fecha:new Date().toISOString(), estacion:res.estacion, ajuste:res.ajuste,
-        z:vs.map(v=>v.z!=null?Math.round(v.z*10)/10:null), dist:vs.map(v=>v.dist), rasante:vs.map(v=>v.rasante), calidad:vs.map(v=>v.calidad),
+        z:vs.map(v=>v.z!=null?Math.round(v.z*10)/10:null), dist:vs.map(v=>v.dist), rasante:vs.map(v=>v.rasante), calidad:vs.map(v=>v.calidad), err:vs.map(v=>v.err??null), borde:vs.map(v=>v.borde?1:0),
+        vistas:res.vistas, vista:vs.map(v=>v.vista),   // una línea puede trazarse desde más de una estación
         // v206: con «Trazo»/«Suave» la línea lleva puntos intermedios proyectados desde la vista (interp=1)
         trazo:res.trazo||'puntos', interp:vs.map(v=>v.interp?1:0)}};
+    // un vértice con error grande no es una observación: se propone Inferida (se puede cambiar en la ficha)
+    const dudosos=vs.filter(v=>v.calidad==='malo').length;
+    if(dudosos) l.TIPO_INFORMACION='Inferida';
+    l.NOTA=raResumen(l._ra);
     formLinea(l, async()=>{
       if(bloqueoGabineteActivo()){ resolve(false); return; }
       await put(storeLineaActivo(), l); raCambios=true;
       toast('Línea guardada en el proyecto'); resolve(true);
-    }, null, {sinVertices:true, alCancelar:()=>resolve(false)});
+    }, null, {sinVertices:true, nota:l.geom.length+' vértices'+(dudosos?' · '+dudosos+' con error estimado sobre 200 m: se propone «Inferida»':''), alCancelar:()=>resolve(false)});
   });
 }
 // Tocar una línea ya guardada: su ficha, para clasificarla o borrarla. Los vértices se editan en
@@ -20660,13 +20685,14 @@ function formLinea(linea,onSave,onDelete,opts){
   box.append(el('h2',{},'✏️ Línea de control'));
   const f=formulario('linea', linea, {puntos:_puntosMapa});
   box.append(f.node);
-  box.append(el('div',{class:'muted',style:'font-size:11px'},opts.nota||(linea.geom||[]).length+' vértices'));
+  box.append(el('div',{class:'muted',style:'font-size:11px'},opts.nota||(linea.geom||[]).length+' vértices'+(linea._ra?' · '+raResumen(linea._ra):'')));
   const bar=el('div',{class:'btnbar'});
   bar.append(el('button',{class:'btn',onclick:()=>{Object.assign(linea,f.getData());ov.remove();onSave();}},'Guardar'));
-  if((linea.geom||[]).length>1)bar.append(el('button',{class:'btn blue',onclick:()=>{cerrarSinGuardar();perfilAbrir(linea.geom,linea.ID_LINEA||linea.CLASE_LINEA||'Línea');}},'📈 Perfil'));
+  if((linea.geom||[]).length>1)bar.append(el('button',{class:'btn blue',onclick:()=>{if(!opts.sinVertices)cerrarSinGuardar();   /* en 3D y RA el perfil se abre encima: la ficha sin guardar no se pierde */
+    perfilAbrir(linea.geom,linea.ID_LINEA||linea.CLASE_LINEA||'Línea');}},'📈 Perfil'));
   // ✥ solo en una línea ya guardada (onDelete existe): al terminar se reabre la ficha con la forma nueva
   if(onDelete&&!opts.sinVertices&&(linea.geom||[]).length>1)bar.append(el('button',{class:'btn sec',onclick:()=>{Object.assign(linea,f.getData());ov.remove();
-    editarVertices(linea.geom,false,g=>{linea.geom=g;formLinea(linea,onSave,onDelete);},()=>formLinea(linea,onSave,onDelete));}},'✥ Vértices'));
+    editarVertices(linea.geom,false,g=>{raReindexar(linea,g);linea.geom=g;formLinea(linea,onSave,onDelete);},()=>formLinea(linea,onSave,onDelete));}},'✥ Vértices'));
   if(onDelete)bar.append(el('button',{class:'btn del',onclick:()=>{if(confirm('¿Eliminar esta línea?')){ov.remove();onDelete();}}},'Eliminar'));
   bar.append(el('button',{class:'btn sec',onclick:cerrarSinGuardar},'Cancelar'));
   box.append(bar);ov.append(box);document.body.append(ov);

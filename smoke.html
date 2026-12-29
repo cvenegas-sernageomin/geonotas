@@ -2414,13 +2414,234 @@ async function correr(){
       const mias = (sw.match(/const MIAS=\[([^\]]+)\]/) || ['', ''])[1];
       const patrones = [...mias.matchAll(/\/\^([^/]+)\$\//g)].map(m => new RegExp('^' + m[1] + '$'));
       ok(!patrones.some(re => re.test(nombre)), 'MIAS purgaría la caché RA');
-      ok(/k!==RA_CACHE&&esRaCache\(k\)/.test(sw), 'activate debe purgar solo las versiones VIEJAS de la RA');
-      ok(/esRa\(u\)[\s\S]{0,80}caches\.open\(RA_CACHE\)/.test(sw), 'la rama de fetch de la RA no usa su caché');
+      ok(!/esRaCache/.test((sw.match(/addEventListener\('activate'.*/) || [''])[0]), 'activate no borra la RA anterior: lo hace raAlDia() cuando la nueva está completa');
+      ok(/esRa\(u\)[\s\S]{0,40}raPedir\(req\)/.test(sw), 'la rama de fetch de la RA no usa raPedir');
       ok(!/vendor\/ra/.test((sw.match(/const ASSETS=\[[\s\S]*?\];/) || [''])[0]), 'vendor/ra no va en ASSETS');
       const m = await w.eval("import('./vendor/ra/ra-mapeo.js')");
       ok(typeof m.abrir === 'function' && typeof m.cerrar === 'function' && m.abierto() === false, 'el módulo exporta abrir/cerrar');
       ok(typeof w.raAbrir === 'function' && typeof w.raTerminar === 'function', 'la app tiene raAbrir/raTerminar');
       return nombre + ': módulo cargado con import(), fuera de ASSETS';
+    });
+
+    // ---- RA: calce, puntos ocultos y carga (auditoría 2026-12-29) ----
+    // Relieve sintético en medio del Pacífico (nadie tiene teselas guardadas ahí): llano a 1000 m con un
+    // cordón E-O de 300 m de alto, 1500 m al norte de la estación. Brújula y GPS también son sintéticos.
+    // Va en un iframe propio, vacío y de 375×812: el del arnés mide 1 px y la RA no necesita el resto de la app.
+    const conRA = async (fn, op = {}) => {
+      const ifr = document.createElement('iframe'); ifr.style.cssText = 'position:fixed;left:0;top:0;width:375px;height:812px;z-index:9';
+      document.body.append(ifr);
+      const w = ifr.contentWindow, LA = op.lat || 10, LO = -150, m = await w.eval("import('" + new URL('vendor/ra/ra-mapeo.js', location.href) + "')"), esp = ms => new Promise(r => setTimeout(r, ms));
+      const f0 = w.fetch, hechas = {}, avisos = [], lsAntes = {}, gps = {};
+      for (const k of Object.keys(w.localStorage)) if (k.startsWith('geonotas:ra-')) { lsAntes[k] = w.localStorage[k]; w.localStorage.removeItem(k); }
+      const tesela = (z, y) => hechas[z + '/' + y] = hechas[z + '/' + y] || (() => {
+        const c = w.document.createElement('canvas'); c.width = c.height = 256;
+        const g = c.getContext('2d'), im = g.createImageData(256, 256);
+        for (let j = 0; j < 256; j++) {
+          const lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + (j + .5) / 256) / 2 ** z))) * 180 / Math.PI, n = (lat - LA) * 110600;
+          const v = Math.round(1000 + 300 * Math.exp(-(((n - 1500) / 300) ** 2))) + 32768;
+          for (let i = 0; i < 256; i++) im.data.set([v >> 8, v & 255, 0, 255], (j * 256 + i) * 4);
+        }
+        g.putImageData(im, 0, 0);
+        return Uint8Array.from(atob(c.toDataURL('image/png').split(',')[1]), x => x.charCodeAt(0));
+      })();
+      w.fetch = (u, o) => {
+        const t = /terrarium\/(\d+)\/\d+\/(\d+)\.png/.exec(String(u.url || u));
+        if (!t) return f0.call(w, u, o);
+        if (op.falta && op.falta(+t[1], +t[2])) return Promise.reject(new Error('tesela que falta'));
+        if (op.colgada) return new Promise((_, mal) => o.signal.addEventListener('abort', () => mal(new Error('cortada'))));
+        return Promise.resolve(new w.Response(tesela(+t[1], +t[2]).slice(), { headers: { 'Content-Type': 'image/png' } }));
+      };
+      const geoAntes = Object.getOwnPropertyDescriptor(w.navigator, 'geolocation'), md = w.navigator.mediaDevices, gum = md && md.getUserMedia;
+      Object.defineProperty(w.navigator, 'geolocation', { configurable: true, value: { getCurrentPosition: si => setTimeout(() => si({ coords: { latitude: LA, longitude: LO, accuracy: op.gps || 5 } }), 10), watchPosition: si => { gps.dar = (n, acc) => si({ coords: { latitude: LA + n / 110600, longitude: LO, accuracy: acc } }); return 1; }, clearWatch() {} } });
+      let reloj = 0;
+      if (md) md.getUserMedia = async () => {
+        if (op.camara) { const c = w.document.createElement('canvas'); c.width = 480; c.height = 640; const g = c.getContext('2d'); reloj = setInterval(() => { g.fillStyle = '#567'; g.fillRect(0, 0, 480, 640); }, 40); return c.captureStream(25); }
+        throw new Error('sin cámara en la prueba');
+      };
+      const ctx = { toast: t => avisos.push(t), declinacion: () => 0, satelite: async () => null, terminar: async () => true, alCerrar() {},
+        datos: async () => ({ lineas: [], puntos: [{ id: 'cima', lat: LA + 1500 / 110600, lon: LO, nombre: 'cima' }, { id: 'tras', lat: LA + 4000 / 110600, lon: LO, nombre: 'tras' }] }) };
+      // la primera imagen compila los gráficos y puede tardar: se esperan cuadros, no milisegundos
+      const cuadros = async (n = 4) => { while (n--) await new Promise(r => w.requestAnimationFrame(r)); };
+      const ov = () => w.document.querySelector('.ra-ov'), sc = id => { const p = m._prueba().puntos.find(q => q.id === id); return p && p.scr; };
+      const brujula = async (a, abs = true) => { const e = new w.Event('deviceorientation'); Object.assign(e, { alpha: (360 - a) % 360, beta: 90, gamma: 0 }); Object.defineProperty(e, 'absolute', { value: abs }); w.dispatchEvent(e); await esp(700); await cuadros(); };
+      const arrastrar = async (dx, dy) => {
+        const f = (t, x, y) => ov().dispatchEvent(new w.PointerEvent(t, { clientX: x, clientY: y, pointerId: 1, bubbles: true }));
+        f('pointerdown', 150, 200); f('pointermove', 150 + dx / 2, 200 + dy / 2); f('pointermove', 150 + dx, 200 + dy); f('pointerup', 150 + dx, 200 + dy); await cuadros();
+      };
+      const cerrar = () => { const p = m._prueba(); if (p) { p.verts.length = 0; m.cerrar(); } };
+      try { return await fn({ w, m, ctx, gps, ifr, cuadros, avisos, ov, sc, brujula, arrastrar, cerrar, esp }); }
+      finally {
+        cerrar(); clearInterval(reloj); w.fetch = f0; if (md) md.getUserMedia = gum;
+        if (geoAntes) Object.defineProperty(w.navigator, 'geolocation', geoAntes); else delete w.navigator.geolocation;
+        for (const k of Object.keys(w.localStorage)) if (k.startsWith('geonotas:ra-')) w.localStorage.removeItem(k);
+        Object.assign(w.localStorage, lsAntes);
+        const c = await w.caches.open('geonotas-dem');
+        for (const k of await c.keys()) { const t = /terrarium\/(\d+)\/(\d+)\//.exec(k.url); if (t && Math.abs(t[2] / 2 ** t[1] * 360 - 180 - LO) < 1) await c.delete(k); }
+        ifr.remove();
+      }
+    };
+
+    await prueba('RA: al arrastrar, el relieve sigue al dedo también con brújula', () => conRA(async ({ w, m, ctx, sc, brujula, arrastrar }) => {
+      await m.abrir(ctx); await brujula(0);
+      const a = sc('cima'); ok(a, 'la cima debe verse mirando al norte');
+      await arrastrar(0, 60); const b = sc('cima');
+      ok(b[1] - a[1] > 40, 'dedo 60 px abajo: el relieve debe bajar, se movió ' + (b[1] - a[1]).toFixed(0));
+      await arrastrar(40, 0); const c = sc('cima');
+      ok(c[0] - b[0] > 25, 'dedo 40 px a la derecha: se movió ' + (c[0] - b[0]).toFixed(0));
+      return 'baja ' + (b[1] - a[1]).toFixed(0) + ' px y va a la derecha ' + (c[0] - b[0]).toFixed(0) + ' px';
+    }));
+
+    await prueba('RA: apuntar sin brújula no tuerce la sesión siguiente; el ajuste con brújula sí se recuerda', () => conRA(async ({ w, m, ctx, avisos, brujula, arrastrar, cerrar }) => {
+      w.localStorage['geonotas:ra-yaw'] = '77';           // valor de una versión anterior: no se usa
+      await m.abrir(ctx); await arrastrar(-120, 0);
+      ok(Math.abs(m._prueba().ajuste.yaw) > 3, 'sin brújula el dedo gira la vista'); cerrar();
+      await m.abrir(ctx); await brujula(0);
+      eq(m._prueba().ajuste.yaw, 0, 'la sesión con brújula parte sin corrección');
+      await arrastrar(-60, 0); const y = m._prueba().ajuste.yaw; ok(y > 1, 'corrección hecha: ' + y); cerrar();
+      avisos.length = 0; await m.abrir(ctx); await brujula(0);
+      ok(Math.abs(m._prueba().ajuste.yaw - y) < 0.02, 'la corrección con brújula se recuerda');
+      ok(avisos.some(t => /ajuste anterior/.test(t)), 'y se avisa');
+      return 'corrección recordada ' + y.toFixed(1) + '°, con aviso';
+    }));
+
+    await prueba('RA: un punto tapado por un cerro no se engancha; uno visible sí', () => conRA(async ({ w, m, ctx, avisos, sc, brujula }) => {
+      await m.abrir(ctx); await brujula(0);
+      const P = m._prueba(), est = Object.fromEntries(P.puntos.map(p => [p.id, !!p.oculto]));
+      eq([est.cima, est.tras], [false, true], 'cima visible, tras el cordón oculto');
+      P.tocar(...sc('tras')); const v = m._prueba().verts[0];
+      ok(v && !v.pt && v.dist < 1600, 'el vértice va al cordón que se ve, no al punto de atrás: ' + JSON.stringify(v && [v.pt, v.dist]));
+      ok(avisos.some(t => /detrás de un cerro/.test(t)), 'se avisa');
+      P.tocar(...sc('cima')); eq(m._prueba().verts[1]?.pt, 'cima', 'el visible se engancha');
+      return 'oculto → terreno a ' + v.dist + ' m; visible → el punto';
+    }));
+
+    await prueba('RA: se puede cerrar durante la carga, y si faltan gráficos 3D no queda pegada', async () => {
+      await conRA(async ({ w, m, ctx, ov, esp }) => {
+        const p = m.abrir(ctx); await esp(300);
+        ok(ov().querySelector('.ra-carga'), 'debe estar cargando');
+        const x = ov().querySelector('.ra-top [aria-label="Cerrar"]'), r = x.getBoundingClientRect();
+        ok(w.document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === x, 'la carga tapa la ✕');
+        x.click(); eq([m.abierto(), !!ov()], [false, false], 'la ✕ cierra');
+        // reabrir enseguida: la carga cancelada no puede tocar la RA nueva
+        const p2 = m.abrir(ctx); await p; ok(m.abierto(), 'la carga vieja no cierra la nueva');
+        m.cerrar(); await p2; ok(!m.abierto(), 'cerrada');
+      }, { colgada: true });
+      await conRA(async ({ w, m, ctx, avisos, ov }) => {
+        const pr = w.HTMLCanvasElement.prototype, gc = pr.getContext;
+        pr.getContext = function (t, ...a) { return /webgl/.test(t) ? null : gc.call(this, t, ...a); };
+        try { await m.abrir(ctx); } finally { pr.getContext = gc; }
+        eq([m.abierto(), !!ov()], [false, false], 'sin WebGL se cierra sola');
+        ok(avisos.some(t => /WebGL/.test(t)), 'y dice por qué: ' + avisos);
+        await m.abrir(ctx); ok(m._prueba().listo, 'se puede volver a abrir');
+      });
+      return '✕ usable, reapertura limpia y aviso sin WebGL';
+    });
+
+    await prueba('RA: el GPS se usa según su precisión, y la que se anota es la de la posición en uso', () => conRA(async ({ m, ctx, gps, ov, brujula }) => {
+      await m.abrir(ctx); await brujula(0);
+      const norte = () => Math.round(-m._prueba().camara.position.z), prec = () => m._prueba().gps;
+      gps.dar(166, 180); eq([norte(), prec()], [0, 60], 'una lectura de ±180 m no mueve la estación');
+      gps.dar(22, 4); eq([norte(), prec()], [22, 4], 'una mucho mejor corrige aunque sean 22 m');
+      gps.dar(24, 9); eq([norte(), prec()], [22, 4], 'un vaivén menor no cambia nada');
+      gps.dar(80, 9); eq([norte(), prec()], [80, 9], 'caminar sí');
+      ov().querySelectorAll('.ra-seg button')[1].click();
+      gps.dar(200, 3); eq([norte(), prec()], [80, 9], 'con la imagen fija no cambia ni la posición ni la precisión');
+      return 'mala no mueve, buena corrige, caminar mueve, fija congela';
+    }, { gps: 60 }));
+
+    await prueba('RA: una brújula sin norte se avisa y no deja ajuste guardado', () => conRA(async ({ w, m, ctx, ov, brujula, arrastrar, esp }) => {
+      await m.abrir(ctx); await brujula(283, false); await esp(3200);
+      ok(m._prueba().sinNorte && /sin norte/.test(ov().querySelector('.ra-top').textContent), 'no se muestra un rumbo inventado');
+      ok(/no indica el norte/.test(ov().querySelector('.ra-pie').textContent), 'y el panel lo explica');
+      await arrastrar(-80, 0); eq(w.localStorage['geonotas:ra-corr-yaw'], undefined, 'no se guarda como corrección');
+      await brujula(0); ok(!m._prueba().sinNorte && !/no indica el norte/.test(ov().querySelector('.ra-pie').textContent), 'al llegar el norte se quita');
+      return 'chip, panel y sin guardar';
+    }));
+
+    // estación a 800 m del borde de una tesela: el cordón, a 1500 m, cae entero en las que faltan
+    const bordeLat = Math.atan(Math.sinh(Math.PI * (1 - 2 * 484 / 1024))) * 180 / Math.PI;
+    await prueba('RA: donde falta relieve no se ubica un vértice ni se inventa un llano', () => conRA(async ({ m, ctx, avisos, ov, brujula }) => {
+      await m.abrir(ctx); await brujula(0);
+      const P = m._prueba(); let hueco = 0;
+      for (let y = 250; y < 480; y += 6) { const r = P.rayo(187, y); if (r && r.dist > 800) throw new Error('vértice a ' + r.dist + ' m, dentro o detrás del hueco'); if (!r) hueco++; }
+      ok(hueco > 3, 'debe haber visuales por el hueco');
+      avisos.length = 0; P.tocar(187, 330);
+      eq(m._prueba().verts.length, 0, 'no se agrega'); ok(/Falta relieve/.test(avisos[0]), 'y se dice por qué: ' + avisos);
+      ok(/Relieve incompleto/.test(ov().querySelector('.ra-pie').textContent), 'aviso fijo en el panel');
+      return hueco + ' visuales rechazadas';
+    }, { lat: bordeLat - 800 / 110600, falta: (z, y) => y < 484 * 2 ** (z - 10) }));
+
+    await prueba('RA: el trazo de cada tramo se conserva al girar, y cada vértice recuerda su vista', () => conRA(async ({ w, m, ctx, brujula, sc }) => {
+      w.localStorage['geonotas:ra-trazo'] = 'trazo'; let res; ctx.terminar = async r => { res = r; return false; };
+      await m.abrir(ctx); await brujula(0);
+      const P = m._prueba(), y = sc('cima')[1] + 12; P.tocar(40, y); P.tocar(330, y);
+      const a = m._prueba().trazo.map(v => [v.lat, v.lon]); ok(a.length > 8, 'trazo denso: ' + a.length);
+      await brujula(180); P.tocar(187, 470);
+      const b = m._prueba(); eq(b.verts.length, 3, 'tercer vértice, mirando al sur');
+      eq(b.trazo.slice(0, a.length).map(v => [v.lat, v.lon]), a, 'el primer tramo no cambia');
+      eq(b.rectos, 1, 'solo el tramo sin vista común queda recto');
+      w.document.querySelectorAll('.ra-seg button')[1].click();
+      [...w.document.querySelectorAll('.ra-pie button')].find(x => /Terminar/.test(x.textContent)).click(); await new Promise(r => setTimeout(r, 50));
+      eq([res.vistas.length, res.verts[0].vista, res.verts.at(-1).vista], [2, 0, 1], 'dos vistas, una por mirada');
+      ok(res.verts.every(v => v.err > 0 && ['bueno', 'medio', 'malo'].includes(v.calidad)), 'cada vértice con su error en metros');
+      return a.length + ' puntos intactos; 2 vistas';
+    }));
+
+    await prueba('RA: con el dedo sostenido hay lupa, y un vértice se puede mover', () => conRA(async ({ w, m, ctx, ov, sc, brujula, esp, cuadros }) => {
+      await m.abrir(ctx); await brujula(0); ov().querySelectorAll('.ra-seg button')[1].click();
+      const f = (t, x, y, id = 1) => ov().dispatchEvent(new w.PointerEvent(t, { clientX: x, clientY: y, pointerId: id, bubbles: true }));
+      const y = Math.round(sc('cima')[1]) + 12, vs = () => m._prueba().verts;
+      f('pointerdown', 80, y); await esp(260); await cuadros(); ok(m._prueba().lupa, 'aparece la lupa');
+      const g = ov().querySelector('.ra-lupa'), px = g.getContext('2d').getImageData(130, 200, 1, 1).data; ok(px[3] === 255, 'la lupa pinta');
+      f('pointermove', 100, y); f('pointerup', 100, y); ok(!m._prueba().lupa, 'se quita al soltar'); eq(vs().length, 1, 'el vértice queda donde se suelta');
+      const s = m._prueba().mirar(vs()[0]._p); ok(Math.abs(s[0] - 100) < 4, 'en x=100, quedó en ' + s[0].toFixed(0));
+      f('pointerdown', 101, y); f('pointermove', 180, y); f('pointermove', 250, y); f('pointerup', 250, y);
+      eq(vs().length, 1, 'arrastrar un vértice no agrega otro'); ok(Math.abs(m._prueba().mirar(vs()[0]._p)[0] - 250) < 4, 'se movió');
+      f('pointerdown', 40, y); f('pointermove', 90, y); f('pointerup', 90, y); eq(vs().length, 1, 'un roce rápido no dibuja');
+      f('pointerdown', 40, y); f('pointerdown', 330, y, 2); f('pointerup', 330, y, 2); f('pointerup', 40, y); eq(vs().length, 1, 'dos dedos no dibujan');
+      return 'lupa, mover, roce y dos dedos';
+    }));
+
+    await prueba('RA: al girar el teléfono con la imagen fija, el relieve sigue calzado con la foto', () => conRA(async ({ m, ctx, ifr, ov, sc, brujula, cuadros, esp }) => {
+      await m.abrir(ctx); await brujula(0); ov().querySelectorAll('.ra-seg button')[1].click(); await cuadros();
+      ok(m._prueba().foto, 'hay foto fija'); const a = sc('cima');
+      ifr.style.width = '812px'; ifr.style.height = '375px'; await esp(200); await cuadros();
+      const k = Math.max(812 / 375, 375 / 812), esp2 = [406 + (a[0] - 187.5) * k, 187.5 + (a[1] - 406) * k], b = sc('cima');
+      ok(b && Math.hypot(b[0] - esp2[0], b[1] - esp2[1]) < 2, 'la cima debe seguir sobre el mismo píxel de la foto: ' + b + ' vs ' + esp2);
+      return 'mismo píxel tras girar (escala ×' + k.toFixed(2) + ')';
+    }, { camara: true }));
+
+    await prueba('RA: la confiabilidad llega a la ficha, y editar vértices no la descuadra', async () => {
+      const ra = { dist: [800, 2400, 1000], err: [23, 80, null], calidad: ['bueno', 'medio', 'bueno'], z: [1, 2, 3], vista: [0, 0, 0] };
+      eq(w.raResumen(ra), 'Trazada con RA, a 0,8–2,4 km; error estimado ±23 m (máx. ±80 m).', 'resumen');
+      eq(w.raResumen({ dist: [500, 510] }), 'Trazada con RA, a 0,5 km.', 'línea antigua, sin error por vértice');
+      const l = { geom: [[1, 1], [2, 2], [3, 3]], _ra: ra };
+      w.raReindexar(l, [[1, 1], [1.5, 1.5], [3, 3]]);
+      eq([ra.z, ra.err, ra.calidad, ra.editado, ra.editados], [[1, null, 3], [23, null, null], ['bueno', null, 'bueno'], [0, 1, 0], 1], 'siguen a su vértice');
+      await sembrar(w); w.eval("curProyecto={id:'" + P + "pr'}");
+      const pr = w.raTerminar({ verts: [{ lat: -33, lon: -70, dist: 900, err: 30, calidad: 'bueno' }, { lat: -33.01, lon: -70, dist: 6000, err: 700, calidad: 'malo' }], vistas: [] });
+      const ov = [...w.document.querySelectorAll('.fmov')].pop(), txt = ov.textContent, val = n => ov.querySelector('[name="' + n + '"]').value;
+      try { ok(/1 con error estimado sobre 200 m/.test(txt), 'la ficha lo dice'); eq(val('TIPO_INFORMACION'), 'Inferida', 'se propone Inferida'); ok(/Trazada con RA, a 0,9–6,0 km; error/.test(val('NOTA')), 'NOTA: ' + val('NOTA')); }
+      finally { [...ov.querySelectorAll('button')].find(b => b.textContent === 'Cancelar').click(); w.eval('curProyecto=null'); }
+      eq(await pr, false, 'cancelar no guarda');
+      return 'NOTA, Inferida propuesta y datos por vértice';
+    });
+
+    await prueba('SW: actualizar la RA no deja sin ella a quien está sin señal', async () => {
+      const src = await (await fetch('sw.js?smoke=' + Date.now())).text(), U = 'https://x/vendor/ra/';
+      const armar = (red, caja) => {
+        const cs = { keys: async () => Object.keys(caja), delete: async k => delete caja[k], match: async () => undefined,
+          open: async k => { const c = caja[k] = caja[k] || {}; return { keys: async () => Object.keys(c).map(url => ({ url })), match: async q => c[q.url || q], put: async (q, r) => { c[q.url || q] = r; } }; } };
+        return new Function('caches', 'fetch', 'self', src + ';return {raAlDia,raPedir,RA_CACHE};')(cs, async q => red(q.url || q), { addEventListener() {}, location: { origin: 'https://x' } });
+      };
+      const resp = t => ({ t, ok: true, status: 200, clone() { return this; } }), vieja = () => ({ 'geonotas-ra-v1': { [U + 'a.js']: resp('v1a'), [U + 'b.js']: resp('v1b') } });
+      let caja = vieja(), sw = armar(() => { throw new Error('sin señal'); }, caja);
+      await sw.raAlDia().catch(() => {}); eq((await sw.raPedir({ url: U + 'a.js' })).t, 'v1a', 'sin señal responde la anterior'); ok(caja['geonotas-ra-v1'], 'que no se borra');
+      caja = vieja(); sw = armar(u => { if (/b\.js/.test(u)) throw new Error('se cortó'); return resp('nueva'); }, caja);
+      await sw.raAlDia().catch(() => {}); ok(caja['geonotas-ra-v1'], 'a medio bajar tampoco se borra');
+      caja = vieja(); sw = armar(() => resp('nueva'), caja); await sw.raAlDia();
+      eq(Object.keys(caja), [sw.RA_CACHE], 'completa: queda solo la nueva'); eq((await sw.raPedir({ url: U + 'b.js' })).t, 'nueva', 'y es la que responde');
+      return 'sin señal, a medias y completa';
     });
 
     await prueba('Versión nueva: aviso con botón, sin recargar a mitad de una ficha', async () => {

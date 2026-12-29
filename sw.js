@@ -1,5 +1,5 @@
 // Service worker offline-first (cache estatico)
-const CACHE='geonotas-v233';
+const CACHE='geonotas-v234';
 const HTML_PLAZO=3500;   // ms que se espera a la red por el HTML antes de usar la copia guardada
 // Caches que ESTA app puede purgar al activarse. NO se borra "todo lo que no sea CACHE":
 // la Cache API tiene alcance de ORIGEN, no de ruta, y las dos PWAs (completa y light) viven
@@ -44,16 +44,39 @@ const esGdal=u=>/\/vendor\/gdal3[^/]*$/.test(u.pathname);
 // lo baja quien abre 📷 RA) y en su PROPIA caché, para que no se borre con cada versión de la app.
 // Al cambiar cualquier archivo de vendor/ra/ hay que subir el sufijo -vN (si no, el teléfono sigue
 // con el módulo viejo: es cache-first).
-const RA_CACHE='geonotas-ra-v5';
+const RA_CACHE='geonotas-ra-v6';
 const esRaCache=k=>/^geonotas-ra-v\d+$/.test(k);
 const esRa=u=>/\/vendor\/ra\//.test(u.pathname);
+// La copia anterior NO se borra en activate: quien actualizaba con señal y salía a terreno se quedaba sin RA.
+// raAlDia() corre de fondo al abrir la app: baja a la caché nueva lo mismo que había en la vieja y recién
+// con todo adentro borra la vieja. Mientras tanto raPedir() responde con ella si no hay señal.
+const raViejas=async()=>(await caches.keys()).filter(k=>k!==RA_CACHE&&esRaCache(k));
+async function raAlDia(){
+  const ks=await raViejas(); if(!ks.length) return;
+  const nueva=await caches.open(RA_CACHE);
+  for(const k of ks) for(const q of await (await caches.open(k)).keys()){
+    if(await nueva.match(q)) continue;
+    const r=await fetch(q.url,{cache:'no-cache'});
+    if(r.status===404) continue;            // un archivo que ya no existe en la versión nueva
+    if(!r.ok) return;
+    await nueva.put(q,r);
+  }
+  await Promise.all(ks.map(k=>caches.delete(k)));
+}
+async function raPedir(req){
+  const nueva=await caches.open(RA_CACHE), r=await nueva.match(req); if(r) return r;
+  let vieja; for(const k of await raViejas()) vieja=vieja||await (await caches.open(k)).match(req);
+  const red=fetch(req,{cache:'no-cache'}).then(async x=>{ if(x.ok) await nueva.put(req,x.clone()); else if(vieja) return vieja; return x; });
+  if(!vieja) return red;
+  return Promise.race([red.catch(()=>vieja), new Promise(res=>setTimeout(()=>res(vieja),HTML_PLAZO))]);
+}
 // Unidades geológicas (unidades/*.json, ~4 MB): solo quien las usa las baja, en su propia caché. Al
 // regenerarlas (modelo/generar_unidades.py) subir el sufijo -vN aquí y en unidades.js.
 const UNI_CACHE='geonotas-unidades-v1';
 const esUniCache=k=>/^geonotas-unidades-v\d+$/.test(k);
 const esUni=u=>/\/unidades\/[a-z]+\.json$/.test(u.pathname);
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>(k!==CACHE&&esMia(k))||(k!==GDAL_CACHE&&esGdalCache(k))||(k!==RA_CACHE&&esRaCache(k))||(k!==UNI_CACHE&&esUniCache(k))).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>(k!==CACHE&&esMia(k))||(k!==GDAL_CACHE&&esGdalCache(k))||(k!==UNI_CACHE&&esUniCache(k))).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;
   const req=e.request;
   // Cross-origin (tiles satelitales/topo de Esri y OpenTopoMap, export de ArcGIS): NO se
@@ -96,6 +119,7 @@ self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;
       red.then(r=>{ clearTimeout(t); dar(r); }).catch(()=>{ clearTimeout(t); guardada().then(r=>dar(r||Response.error())); });
     }));
     e.waitUntil(red.catch(()=>{}));
+    e.waitUntil(raAlDia().catch(()=>{}));
     return;
   }
   if(esGdal(u)){
@@ -109,8 +133,7 @@ self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;
     return;
   }
   if(esRa(u)){
-    e.respondWith(caches.open(RA_CACHE).then(c=>c.match(req).then(r=>r||fetch(req).then(resp=>{
-      if(resp.ok){const cp=resp.clone();c.put(req,cp);}return resp;}))));
+    e.respondWith(raPedir(req));
     return;
   }
   // cache-first para assets. Sin fallback a index.html: devolver el HTML cuando falla una

@@ -68,11 +68,11 @@ async function decodificarPNG(buf) {
   }
   return { w, h: hh, bpp, px: out };
 }
-async function teselaPNG(z, x, y) {
+async function teselaPNG(z, x, y, signal) {
   const url = TERRARIUM.replace('{z}', z).replace('{x}', x).replace('{y}', y);
   let cache = null;
   try { cache = await caches.open(DEM_CACHE); const hit = await cache.match(url); if (hit) return decodificarPNG(await hit.arrayBuffer()); } catch { }
-  const r = await fetch(url, { mode: 'cors' });
+  const r = await fetch(url, { mode: 'cors', signal });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   if (cache) { try { await cache.put(url, r.clone()); } catch { } }
   return decodificarPNG(await r.arrayBuffer());
@@ -113,12 +113,15 @@ async function mosaico(z, Rad, avance) {
   const y0 = Math.floor(lat2ty(latN, z)), y1 = Math.floor(lat2ty(latS, z));
   const nx = x1 - x0 + 1, ny = y1 - y0 + 1, W = nx * 256;
   const data = new Float32Array(nx * ny * 65536).fill(NaN);
+  const pxm = 40075016.7 * Math.cos(R.O.lat * D2R) / 2 ** z / 256, signal = R.corte.signal;   // antes de esperar: R puede cerrarse
   let fallidas = 0;
   const trabajos = [];
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) trabajos.push([tx, ty]);
   await Promise.all(trabajos.map(async ([tx, ty]) => {
     try {
-      const png = await teselaPNG(z, tx, ty), px = png.px, bpp = png.bpp;
+      let png;
+      try { png = await teselaPNG(z, tx, ty, signal); } catch (e) { if (signal.aborted) throw e; png = await teselaPNG(z, tx, ty, signal); }   // un segundo intento
+      const px = png.px, bpp = png.bpp;
       const ox = (tx - x0) * 256, oy = (ty - y0) * 256;
       for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) {
         const k = (j * 256 + i) * bpp;
@@ -127,7 +130,6 @@ async function mosaico(z, Rad, avance) {
     } catch { fallidas++; }
     avance?.();
   }));
-  const pxm = 40075016.7 * Math.cos(R.O.lat * D2R) / 2 ** z / 256;
   return { z, x0, y0, nx, ny, data, fallidas, pxm, n: trabajos.length };
 }
 function contarTeselas(z, Rad) {
@@ -150,23 +152,27 @@ function cota(lon, lat) {
   return Number.isFinite(v) ? v : null;
 }
 // altura en el marco local, con curvatura terrestre y refracción (lo que de verdad ve la cámara)
-function hLocal(e, n) {
-  const [lon, lat] = aLL(e, n);
-  return (cota(lon, lat) ?? 0) - (1 - REFRACCION) * (e * e + n * n) / (2 * R_TIERRA);
-}
+const curva = (e, n) => (1 - REFRACCION) * (e * e + n * n) / (2 * R_TIERRA);
+// hReal: NaN donde no hay relieve cargado (una tesela que no bajó). Lo que decide dónde cae un vértice o
+// qué se dibuja usa esta: con cota 0 el hueco parecía un llano y la visual seguía hasta el cerro de atrás.
+function hReal(e, n) { const [lon, lat] = aLL(e, n), z = cota(lon, lat); return z == null ? NaN : z - curva(e, n); }
+function hLocal(e, n) { const v = hReal(e, n); return Number.isNaN(v) ? -curva(e, n) : v; }
 
 // ------------------------------------------------------------------ escena
+// Con la imagen fija manda el tamaño con que se tomó: si se gira el teléfono, la foto se recorta (cover) y
+// el relieve se escala con el mismo factor; si no, se descalzaba.
 function fovVertical() {
   const v = R.video, sw = R.ov.clientWidth, sh = R.ov.clientHeight;
-  const vw = v.videoWidth || 1080, vh = v.videoHeight || 1920;
-  const esc = Math.max(sw / vw, sh / vh), dw = vw * esc, dh = vh * esc;
-  const f = (Math.max(dw, dh) / 2) / Math.tan(R.fovLargo * D2R / 2);
+  const { w: bw, h: bh, vw, vh } = R.fotoTam || { w: sw, h: sh, vw: v.videoWidth || 1080, vh: v.videoHeight || 1920 };
+  const esc = Math.max(bw / vw, bh / vh), dw = vw * esc, dh = vh * esc;
+  const f = (Math.max(dw, dh) / 2) / Math.tan(R.fovLargo * D2R / 2) * Math.max(sw / bw, sh / bh);
   return 2 * Math.atan((sh / 2) / f) * R2D;
 }
 function ajustarTamano() {
   if (!R?.renderer) return;
   const w = R.ov.clientWidth, hh = R.ov.clientHeight;
   R.renderer.setSize(w, hh, false);
+  R.camera.userData = { w, h: hh };
   R.camera.aspect = w / hh; R.camera.fov = fovVertical(); R.camera.updateProjectionMatrix();
   R.scene.traverse(o => o.material?.resolution?.set(w, hh));
 }
@@ -175,17 +181,17 @@ function ajustarTamano() {
 function construirProfundidad() {
   if (R.prof) { R.scene.remove(R.prof); R.prof.geometry.dispose(); }
   const N = 241, A = ALCANCE, paso = 2 * A / (N - 1), c = R.camera.position;
-  const pos = new Float32Array(N * N * 3), idx = [];
+  const pos = new Float32Array(N * N * 3), idx = [], falta = new Uint8Array(N * N);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     // 20 m bajo el DEM: la malla (100 m entre nodos) es más gruesa que las líneas, que siguen el DEM
     // cada 25 m; así solo las tapa un cerro de verdad, no una faceta de la malla
     const e = -A + i * paso, n = A - j * paso, k = (j * N + i) * 3;
-    pos[k] = e; pos[k + 1] = hLocal(e, n) - 20; pos[k + 2] = -n;
+    pos[k] = e; falta[k / 3] = Number.isNaN(hReal(e, n)) ? 1 : 0; pos[k + 1] = hLocal(e, n) - 20; pos[k + 2] = -n;
   }
   for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) {
     const e = -A + (i + 0.5) * paso, n = A - (j + 0.5) * paso;
     if (!R.sinCamara && Math.hypot(e - c.x, n + c.z) < 300) continue;   // visible (sin cámara) va entera: es el paisaje
-    const a = j * N + i; idx.push(a, a + N, a + 1, a + 1, a + N, a + N + 1);
+    const a = j * N + i; if (falta[a] || falta[a + 1] || falta[a + N] || falta[a + N + 1]) continue; idx.push(a, a + N, a + 1, a + 1, a + N, a + N + 1);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
@@ -208,15 +214,15 @@ function construirProfundidad() {
 // Sin cámara también se dibuja el relieve lejano (grueso, hasta 40 km): es lo que la línea de
 // crestas recorre en el horizonte. Con hueco donde ya está la malla fina.
 function construirLejano() {
-  const N = 161, A = LEJOS, paso = 2 * A / (N - 1), pos = new Float32Array(N * N * 3), idx = [];
+  const N = 161, A = LEJOS, paso = 2 * A / (N - 1), pos = new Float32Array(N * N * 3), idx = [], falta = new Uint8Array(N * N);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const e = -A + i * paso, n = A - j * paso, k = (j * N + i) * 3;
-    pos[k] = e; pos[k + 1] = hLocal(e, n) - 3; pos[k + 2] = -n;
+    pos[k] = e; falta[k / 3] = Number.isNaN(hReal(e, n)) ? 1 : 0; pos[k + 1] = hLocal(e, n) - 3; pos[k + 2] = -n;
   }
   for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) {
     const e = -A + (i + 0.5) * paso, n = A - (j + 0.5) * paso;
     if (Math.abs(e) < ALCANCE * 0.97 && Math.abs(n) < ALCANCE * 0.97) continue;
-    const a = j * N + i; idx.push(a, a + N, a + 1, a + 1, a + N, a + N + 1);
+    const a = j * N + i; if (falta[a] || falta[a + 1] || falta[a + N] || falta[a + N + 1]) continue; idx.push(a, a + N, a + 1, a + 1, a + N, a + N + 1);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
@@ -226,20 +232,21 @@ function construirLejano() {
 // Perfil de crestas (como PeakVisor): es la referencia para calzar el dibujo con los cerros reales.
 const MARGEN_OJO = 6;
 async function calcularPerfil() {
-  const tok = ++R.tokPerfil;
+  const r0 = R, tok = ++R.tokPerfil;
   const c = R.camera.position.clone(), L = LEJOS * 0.97, NCOL = 2400, cols = new Array(NCOL);
   const ds = []; for (let d = 200; d < L * 1.42; d += d < ALCANCE ? R.DEM.pxm * 0.9 : R.DEM2.pxm * 0.9) ds.push(d);
   const ojoY = c.y + MARGEN_OJO;
   for (let i0 = 0; i0 < NCOL; i0 += 120) {
     for (let i = i0; i < Math.min(NCOL, i0 + 120); i++) {
       const az = i / NCOL * 2 * Math.PI, se = Math.sin(az), co = Math.cos(az), pts = [];
-      let maxT = -Infinity, vis = true, ult = null, cand = null, hondo = 0;
+      let maxT = -Infinity, vis = true, ult = null, cand = null, hondo = 0, hueco = false;
       // una cresta cuenta solo si lo que tapa queda al menos 25 m bajo la visual (evita lomitas y fondos de valle)
       const acepta = (cd, d) => cd && cd.d > 150 && hondo >= 25 && d > cd.d * 1.04;
       for (const d of ds) {
         const e = c.x + se * d, n = -c.z + co * d;
         if (Math.abs(e) > L || Math.abs(n) > L) break;
-        const hh = hLocal(e, n), t = (hh - ojoY) / d;
+        const hh = hReal(e, n), t = (hh - ojoY) / d;
+        if (Number.isNaN(hh)) { hueco = true; break; }   // más allá no se sabe qué hay: ni cresta ni cielo
         if (t >= maxT) {
           if (!vis && acepta(cand, d)) pts.push(cand);
           cand = null; maxT = t; vis = true; ult = { d, h: hh, e, n, t };
@@ -248,11 +255,11 @@ async function calcularPerfil() {
           hondo = Math.max(hondo, (maxT - t) * d);
         }
       }
-      if (!vis && acepta(cand, Infinity)) { cand.cielo = true; pts.push(cand); }
+      if (!hueco && !vis && acepta(cand, Infinity)) { cand.cielo = true; pts.push(cand); }
       cols[i] = pts;
     }
     await new Promise(r => setTimeout(r, 0));
-    if (!R || tok !== R.tokPerfil) return;
+    if (R !== r0 || tok !== R.tokPerfil) return;
   }
   for (let i = 0; i < NCOL; i++) {
     const sig = cols[(i + 1) % NCOL];
@@ -300,23 +307,26 @@ async function calcularPerfil() {
 // maxDrape: en un trazo (v206) las muestras ya vienen cada ~14 px de pantalla y son terreno VISTO; entre
 // dos muestras puede haber una quebrada o un cordón oculto, y drapear ahí hundiría la línea en lo que no
 // se ve. El trazo pasa 0: se une muestra con muestra, en línea recta.
-function trazaSobreTerreno(geom, maxDrape = Infinity) {
-  const out = [];
+// Devuelve una lista de tramos: se corta donde no hay relieve (fuera de alcance o tesela faltante).
+function trazasSobreTerreno(geom, maxDrape = Infinity) {
+  const tramos = [[]];
+  const poner = (e, n) => { const y = hReal(e, n), t = tramos[tramos.length - 1]; if (!Number.isNaN(y)) t.push(e, y + 4, -n); else if (t.length) tramos.push([]); };
   for (let i = 0; i < geom.length; i++) {
     const [e, n] = aEN(geom[i][1], geom[i][0]);
     if (i) {
       const [e0, n0] = aEN(geom[i - 1][1], geom[i - 1][0]), d = Math.hypot(e - e0, n - n0), k = d > maxDrape ? 1 : Math.max(1, Math.ceil(d / 25));
-      for (let s = 1; s < k; s++) { const ee = e0 + (e - e0) * s / k, nn = n0 + (n - n0) * s / k; out.push(ee, hLocal(ee, nn) + 4, -nn); }
+      for (let s = 1; s < k; s++) { const ee = e0 + (e - e0) * s / k, nn = n0 + (n - n0) * s / k; poner(ee, nn); }
     }
-    out.push(e, hLocal(e, n) + 4, -n);
+    poner(e, n);
   }
-  return out;
+  return tramos.filter(t => t.length >= 6);
 }
 function lineaThree(pos, color, ancho, orden) {
   const g = new LineGeometry(); g.setPositions(pos);
   const grp = new THREE.Group();
   const mb = new LineMaterial({ color: 0x0b1018, linewidth: ancho + 2.5, transparent: true, opacity: 0.5, depthWrite: false });
-  const m = new LineMaterial({ color: new THREE.Color(color), linewidth: ancho, depthWrite: false });
+  // transparent también en el color: three dibuja primero todo lo opaco, y el borde quedaba ENCIMA de la línea
+  const m = new LineMaterial({ color: new THREE.Color(color), linewidth: ancho, transparent: true, depthWrite: false });
   for (const [mat, o] of [[mb, orden], [m, orden + 1]]) {
     mat.resolution.set(R.ov.clientWidth, R.ov.clientHeight);
     const l = new Line2(g, mat); l.renderOrder = o; l.computeLineDistances(); grp.add(l);
@@ -328,8 +338,7 @@ function pintarLineasProyecto() {
   R.grLineas = new THREE.Group();
   for (const ln of R.datos.lineas) {
     if (!ln.geom || ln.geom.length < 2) continue;
-    const pos = trazaSobreTerreno(ln.geom); if (pos.length < 6) continue;
-    R.grLineas.add(lineaThree(pos, ln.color || '#c0392b', 3, 2));
+    for (const pos of trazasSobreTerreno(ln.geom)) R.grLineas.add(lineaThree(pos, ln.color || '#c0392b', 3, 2));
   }
   R.scene.add(R.grLineas);
 }
@@ -342,7 +351,8 @@ function pintarDibujo() {
   R.trazo = R.trazoModo !== 'puntos' && R.verts.length > 1 ? trazoDenso(R.trazoModo === 'suave') : null;
   const linea = R.trazo || R.verts;
   if (linea.length > 1) {
-    R.grDibujo = lineaThree(trazaSobreTerreno(linea.map(v => [v.lat, v.lon]), R.trazo ? 0 : Infinity), '#facc15', 4, 3);
+    R.grDibujo = new THREE.Group();
+    for (const pos of trazasSobreTerreno(linea.map(v => [v.lat, v.lon]), R.trazo ? 0 : Infinity)) R.grDibujo.add(lineaThree(pos, '#facc15', 4, 3));
     R.scene.add(R.grDibujo);
   }
   // marcadores de vértice (HTML, como los puntos): color = confiabilidad
@@ -368,27 +378,32 @@ function catmull(p0, p1, p2, p3, t0, t1, t2, t3, t) {
   const A1 = L(p0, p1, t0, t1), A2 = L(p1, p2, t1, t2), A3 = L(p2, p3, t2, t3);
   return L(L(A1, A2, t0, t2), L(A2, A3, t1, t3), t1, t2);
 }
+// Cada tramo se proyecta con la vista del vértice que lo cierra. Si el otro extremo no se veía en ella,
+// ese tramo (y solo ese) queda recto; R.rectos los cuenta para decirlo en el panel.
 function trazoDenso(suave) {
-  const V = R.verts, P = V.map(v => proyectar(v._p));
-  if (P.some(p => !p)) return null;   // un vértice quedó detrás de la vista: solo los vértices
-  const nudo = (a, b) => Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1])) || 1e-3, out = [V[0]];
-  for (let i = 0; i < P.length - 1; i++) {
-    const p1 = P[i], p2 = P[i + 1];
-    const p0 = P[i - 1] || [2 * p1[0] - p2[0], 2 * p1[1] - p2[1]], p3 = P[i + 2] || [2 * p2[0] - p1[0], 2 * p2[1] - p1[1]];
+  const V = R.verts, out = [V[0]];
+  R.rectos = 0;
+  const nudo = (a, b) => Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1])) || 1e-3;
+  for (let i = 0; i < V.length - 1; i++) {
+    const A = V[i], B = V[i + 1], { cam, gps } = B.vista, ver = v => v && proyectar(v._p, cam);
+    const p1 = ver(A), p2 = ver(B), largo = p1 && p2 ? Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) : Infinity;
+    if (largo > 4000) { R.rectos++; out.push(B); continue; }
+    const p0 = ver(V[i - 1]) || [2 * p1[0] - p2[0], 2 * p1[1] - p2[1]], p3 = ver(V[i + 2]) || [2 * p2[0] - p1[0], 2 * p2[1] - p1[1]];
     const t1 = nudo(p0, p1), t2 = t1 + nudo(p1, p2), t3 = t2 + nudo(p2, p3);
-    const k = Math.max(1, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 14));   // un punto cada ~14 px
+    const lejos = v => Math.hypot(v._p.x - cam.position.x, v._p.z - cam.position.z), dA = lejos(A), dB = lejos(B);
+    const k = Math.max(1, Math.ceil(largo / 14));   // un punto cada ~14 px
     for (let s = 1; s < k; s++) {
       const u = s / k, rx = p1[0] + (p2[0] - p1[0]) * u, ry = p1[1] + (p2[1] - p1[1]) * u;
       let q = [rx, ry];
       if (suave) { const c = catmull(p0, p1, p2, p3, 0, t1, t2, t3, t1 + (t2 - t1) * u); q = [rx + (c[0] - rx) * SUAVE, ry + (c[1] - ry) * SUAVE]; }
-      const r = rayoTerreno(q[0], q[1]);
+      const r = rayoTerreno(q[0], q[1], cam, gps);
       if (!r) continue;
       // si la visual cae en otro cerro (más cerca o más lejos que los vértices vecinos), se omite ese punto
-      const esp = V[i].dist + (V[i + 1].dist - V[i].dist) * s / k;
+      const esp = dA + (dB - dA) * u;
       if (Math.abs(r.dist - esp) > Math.max(300, esp * 0.5)) continue;
-      out.push({ ...r, pt: null, interp: true });
+      out.push({ ...r, pt: null, interp: true, vista: B.vista });
     }
-    out.push(V[i + 1]);
+    out.push(B);
   }
   return out;
 }
@@ -396,7 +411,6 @@ function fijarTrazo(m) {
   if (m === R.trazoModo) return;
   R.trazoModo = m; guardar('trazo', m);
   pintarDibujo();
-  if (m !== 'puntos' && R.trazo === null && R.verts.length > 1) R.ctx.toast('No se pudo hacer el trazo: un vértice quedó fuera de la vista');
 }
 
 // ------------------------------------------------------------------ imagen satelital sobre el relieve (v205)
@@ -411,10 +425,10 @@ const SAT_NIVELES = [   // z, medio lado, paso de la malla, medio lado del hueco
 ];
 function geometriaSat(nv, M) {
   const { A, paso, hueco } = nv, N = Math.round(2 * A / paso) + 1, c = R.camera.position;
-  const pos = new Float32Array(N * N * 3), uv = new Float32Array(N * N * 2), idx = [];
+  const pos = new Float32Array(N * N * 3), uv = new Float32Array(N * N * 2), idx = [], falta = new Uint8Array(N * N);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const e = -A + i * paso, n = A - j * paso, k = j * N + i, [lon, lat] = aLL(e, n);
-    pos[k * 3] = e; pos[k * 3 + 1] = hLocal(e, n); pos[k * 3 + 2] = -n;
+    pos[k * 3] = e; falta[k] = Number.isNaN(hReal(e, n)) ? 1 : 0; pos[k * 3 + 1] = hLocal(e, n); pos[k * 3 + 2] = -n;
     uv[k * 2] = (lon2tx(lon, nv.z) - M.x0) / M.nx; uv[k * 2 + 1] = 1 - (lat2ty(lat, nv.z) - M.y0) / M.ny;
   }
   for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) {
@@ -422,7 +436,7 @@ function geometriaSat(nv, M) {
     if (Math.abs(e) < hueco && Math.abs(n) < hueco) continue;
     // con cámara, nada bajo los pies: una faceta del DEM taparía la pantalla entera
     if (!R.sinCamara && Math.hypot(e - c.x, n + c.z) < 90) continue;
-    const a = j * N + i; idx.push(a, a + N, a + 1, a + 1, a + N, a + N + 1);
+    const a = j * N + i; if (falta[a] || falta[a + 1] || falta[a + N] || falta[a + N + 1]) continue; idx.push(a, a + N, a + 1, a + 1, a + N, a + N + 1);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -504,38 +518,69 @@ function dialSatelite() {
 }
 
 // ------------------------------------------------------------------ rayo desde la pantalla hacia el terreno
-function rayoTerreno(x, y) {
-  const w = R.ov.clientWidth, hh = R.ov.clientHeight, c = R.camera.position;
-  R.camera.updateMatrixWorld();   // unproject usa matrixWorld: sin esto vale la del último cuadro dibujado
-  const dir = new THREE.Vector3(x / w * 2 - 1, 1 - y / hh * 2, 0.5).unproject(R.camera).sub(c).normalize();
+// golpe: primer punto del relieve sobre la visual. null = cielo; 'hueco' = pasa por donde falta relieve.
+function golpe(c, dir) {
   // Los primeros 150 m solo cuentan mirando claramente hacia abajo: el DEM de 30 m bajo los pies
   // (laderas, errores de metros) tapa la visual y todo toque caería a unos metros de uno.
-  const cercaVale = dir.y < -0.12;
-  let d = 20, prev = 0, hit = null, enterrado = false;
+  const cercaVale = dir.y < -0.12, p = new THREE.Vector3();
+  let d = 20, prev = 0, enterrado = false;
   while (d < LEJOS) {
-    const p = c.clone().addScaledVector(dir, d);
-    if (Math.abs(p.x) > LEJOS || Math.abs(p.z) > LEJOS) break;
-    const bajo = hLocal(p.x, -p.z) > p.y;
+    p.copy(c).addScaledVector(dir, d);
+    if (Math.abs(p.x) > LEJOS || Math.abs(p.z) > LEJOS || p.y > 7000) return null;   // sobre 7000 m no hay cerros
+    const hh = hReal(p.x, -p.z);
+    if (Number.isNaN(hh)) return 'hueco';
+    const bajo = hh > p.y;
     if (bajo && d < 150 && !cercaVale) { enterrado = true; prev = d; d += 10; continue; }
-    if (bajo && enterrado) { hit = p; break; }   // a 150 m sigue bajo el terreno: es un cerro de verdad, justo enfrente
+    if (bajo && enterrado) return p; // a 150 m sigue bajo el terreno: es un cerro de verdad, justo enfrente
     enterrado = false;
     if (bajo) {
       let a = prev, b = d;
-      for (let k = 0; k < 14; k++) { const m = (a + b) / 2, q = c.clone().addScaledVector(dir, m); if (hLocal(q.x, -q.z) > q.y) b = m; else a = m; }
-      hit = c.clone().addScaledVector(dir, b); break;
+      for (let k = 0; k < 14; k++) { const m = (a + b) / 2; p.copy(c).addScaledVector(dir, m); if (hLocal(p.x, -p.z) > p.y) b = m; else a = m; }
+      return p.copy(c).addScaledVector(dir, b);
     }
-    prev = d; d += 8 + d * 0.008;
+    prev = d; d += Math.min(60, 8 + d * 0.003);   // paso corto: con uno largo la visual saltaba cordones angostos
   }
-  if (!hit) return null;
+  return null;
+}
+// Error estimado del vértice, en metros: cuánto se corre si el calce o el dedo fallan DESCALCE grados (se
+// mide lanzando la visual un poco más arriba y más abajo), más el error del GPS y el del relieve (~15 m).
+// `borde`: la visual pasa rozando una cresta; con ese mismo descalce saltaría al cerro de atrás o al cielo.
+const DESCALCE = 0.5, ERR_DEM = 15, ERR_BUENO = 50, ERR_MEDIO = 200;
+function errorVisual(c, dir, hit, dist, gps) {
+  const eje = new THREE.Vector3().crossVectors(dir, yAx).normalize(), corre = [];
+  for (const g of [-DESCALCE, DESCALCE]) {
+    const q = golpe(c, dir.clone().applyAxisAngle(eje, g * D2R));
+    corre.push(q && q !== 'hueco' ? Math.hypot(q.x - hit.x, q.z - hit.z) : Infinity);
+  }
+  const lado = dist * Math.tan(DESCALCE * D2R), min = Math.min(...corre), max = Math.max(...corre);
+  const borde = max === Infinity || max > 5 * Math.max(min, lado, ERR_DEM);
+  const err = Math.hypot(Math.max(lado, borde ? (min === Infinity ? lado : min) : max), gps || 0, ERR_DEM);
+  return { err: Math.round(err), borde, calidad: err > ERR_MEDIO ? 'malo' : err > ERR_BUENO || borde ? 'medio' : 'bueno' };
+}
+// cam: la cámara con que se mira; por omisión la de ahora, o la guardada con un vértice (ver tomarVista)
+function rayoTerreno(x, y, cam = R.camera, gps = R.gpsAcc) {
+  const { w, h: hh } = cam.userData, c = cam.position;
+  cam.updateMatrixWorld();   // unproject usa matrixWorld: sin esto vale la del último cuadro dibujado
+  const dir = new THREE.Vector3(x / w * 2 - 1, 1 - y / hh * 2, 0.5).unproject(cam).sub(c).normalize();
+  const hit = golpe(c, dir);
+  R.hueco = hit === 'hueco';
+  if (!hit || R.hueco) return null;
   const e = hit.x, n = -hit.z, [lon, lat] = aLL(e, n);
-  // ángulo entre la visual y la ladera: una visual rasante (pocos grados) mueve el punto cientos de
-  // metros con un error mínimo de orientación
+  // ángulo entre la visual y la ladera
   const s = 20, gx = (hLocal(e + s, n) - hLocal(e - s, n)) / (2 * s), gy = (hLocal(e, n + s) - hLocal(e, n - s)) / (2 * s);
   const nor = new THREE.Vector3(-gx, 1, gy).normalize();
   const rasante = Math.asin(Math.min(1, Math.abs(dir.dot(nor)))) * R2D;
   const dist = Math.hypot(e - c.x, n + c.z);
-  const calidad = dist > 5000 || rasante < 6 ? 'malo' : dist > 2500 || rasante < 15 ? 'medio' : 'bueno';
-  return { lat, lon, z: cota(lon, lat), dist: Math.round(dist), rasante: Math.round(rasante), calidad };
+  return { lat, lon, z: cota(lon, lat), dist: Math.round(dist), rasante: Math.round(rasante), ...errorVisual(c, dir, hit, dist, gps) };
+}
+// La vista con que se tocó un vértice: desde dónde, hacia dónde y con qué ajuste. Se guarda con él porque
+// después se puede caminar, girar o realinear, y el trazo de ese tramo es el que se vio entonces.
+function tomarVista() {
+  const c = R.camera, u = R.vistaUlt;
+  if (u && u.cam.position.equals(c.position) && u.cam.quaternion.equals(c.quaternion) && u.cam.fov === c.fov && u.cam.userData.w === c.userData.w) return u;
+  const [lon, lat] = aLL(c.position.x, -c.position.z);
+  return R.vistaUlt = { cam: c.clone(), lat, lon, gps: R.gpsAcc ?? null,
+    ajuste: { yaw: +R.ajuste.yaw.toFixed(2), pitch: +R.ajuste.pitch.toFixed(2), fov: +R.fovLargo.toFixed(2), brujula: R.S.absoluto } };
 }
 
 // ------------------------------------------------------------------ sensores (copiado de GeoLente)
@@ -551,6 +596,7 @@ function rumboDe(q) { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(q); 
 // con la imagen fija.
 function onOrientacion(ev, absoluto) {
   const S = R?.S; if (!S || ev.alpha == null) return;
+  if (R.fija && !S.tiene) return;   // la brújula llegó tarde: no se mueve una imagen ya fija
   if (!absoluto && S.absoluto && ev.webkitCompassHeading == null) return;
   const angReal = screen.orientation?.angle ?? window.orientation ?? 0;
   quatDispositivo(ev.alpha * D2R, ev.beta * D2R, ev.gamma * D2R, angReal * D2R, _qa);
@@ -563,13 +609,37 @@ function onOrientacion(ev, absoluto) {
       const k = S.iosOff == null ? 1 : S.iosN < 40 ? 0.25 : acc > 25 ? 0.015 : 0.05;
       S.iosOff = S.iosOff == null ? off : S.iosOff + envolver(off - S.iosOff) * k;
     }
-    extra = S.iosOff ?? 0; S.precision = acc; S.absoluto = true;
+    extra = S.iosOff ?? 0; S.precision = acc; S.ios = true; if (S.iosOff != null) S.absoluto = true;   // acostado o sin calibrar todavía no hay norte
   } else if (absoluto) S.absoluto = true;
   _qy.setFromAxisAngle(yAx, -(extra + S.decl) * D2R);
   S.qObj.copy(_qy).multiply(_qa);
   if (!S.tiene) S.qDisp.copy(S.qObj);
   S.tiene = true;
+  ponerCorreccion(); avisarCorreccion();
 }
+
+// La corrección guardada solo tiene sentido sobre una brújula con norte: sin ella, `ajuste` es hacia dónde
+// se mira (o un cero arbitrario) y guardarlo torcía la sesión siguiente. Claves nuevas (corr-*): las
+// antiguas (yaw, pitch) pueden traer ese error y no se leen.
+function guardarAjuste() {
+  if (!R.S.corrPuesta) return;
+  guardar('corr-yaw', envolver(R.ajuste.yaw).toFixed(2)); guardar('corr-pitch', R.ajuste.pitch.toFixed(2));
+}
+function ponerCorreccion() {
+  const S = R.S; if (!S.absoluto || S.corrPuesta || R.fija) return;
+  S.corrPuesta = true;
+  R.ajuste.yaw = +(leer('corr-yaw') || 0); R.ajuste.pitch = +(leer('corr-pitch') || 0);
+  S.corrAviso = Math.hypot(R.ajuste.yaw, R.ajuste.pitch) >= 0.5;
+  if (R.avisaNorte) pintarPie();   // llegó el norte: se quita el aviso
+}
+function avisarCorreccion() {
+  if (!R.listo || !R.S.corrAviso) return;
+  R.S.corrAviso = false;
+  R.ctx.toast('Se usa tu ajuste anterior (' + Math.round(R.ajuste.yaw) + '° de rumbo). ↺ lo deja en cero');
+}
+
+// ¿se está mostrando un rumbo que nadie midió? (sin brújula, o una que no sabe dónde está el norte)
+const sinNorte = () => !!R.avisaNorte && !R.S.absoluto;
 
 // ------------------------------------------------------------------ bucle
 const _qu = new THREE.Quaternion();
@@ -592,14 +662,15 @@ function bucle(t) {
   if (R.satScene && R.satOp > 0) { R.renderer.render(R.satScene, R.camera); R.renderer.clearDepth(); }
   R.renderer.render(R.scene, R.camera);
   posicionarMarcas();
-  if (t - (R.tHud || 0) > 200) { R.tHud = t; const r = (rumboDe(R.camera.quaternion) + 360) % 360; R.chipRumbo.textContent = '🧭 ' + Math.round(r) + '° ' + ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(r / 45) % 8]; }
+  if (R.lupaPos) pintarLupa();   // en el mismo cuadro: después el lienzo 3D ya no se puede leer
+  if (t - (R.tHud || 0) > 200) { R.tHud = t; const r = (rumboDe(R.camera.quaternion) + 360) % 360; R.chipRumbo.classList.toggle('aviso', sinNorte()); R.chipRumbo.textContent = sinNorte() ? '🧭 sin norte' : '🧭 ' + Math.round(r) + '° ' + ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(r / 45) % 8]; }
 }
 const _v = new THREE.Vector3();
-function proyectar(p) {
-  R.camera.updateMatrixWorld();
-  _v.copy(p).project(R.camera);
+function proyectar(p, cam = R.camera) {
+  cam.updateMatrixWorld();
+  _v.copy(p).project(cam);
   if (_v.z > 1 || _v.z < -1) return null;
-  return [(_v.x + 1) / 2 * R.ov.clientWidth, (1 - _v.y) / 2 * R.ov.clientHeight];
+  return [(_v.x + 1) / 2 * cam.userData.w, (1 - _v.y) / 2 * cam.userData.h];
 }
 function posicionarMarcas() {
   if (R.cumOn && R.cumbres) {
@@ -631,6 +702,7 @@ const CSS = `
 .ra-capa{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .ra-pt{position:absolute;left:0;top:0;will-change:transform}
 .ra-pt i{position:absolute;left:-8px;top:-8px;width:16px;height:16px;border-radius:50%;background:#16a34a;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.6)}
+.ra-pt.oculto{opacity:.45}.ra-pt.oculto i{background:none;border-style:dashed}
 .ra-pt span{position:absolute;left:12px;top:-9px;white-space:nowrap;font-size:12px;font-weight:600;text-shadow:0 1px 3px #000,0 0 2px #000}
 .ra-cum{position:absolute;left:0;top:0;will-change:transform;white-space:nowrap;text-align:center}
 .ra-cum span{position:absolute;left:0;bottom:4px;transform:translateX(-50%);font-size:12px;font-weight:700;line-height:1.15;color:#ffe9a8;text-shadow:0 1px 3px #000,0 0 2px #000,0 0 4px #000}
@@ -647,7 +719,7 @@ const CSS = `
 .ra-v.medio{background:#f59e0b}.ra-v.malo{background:#ef4444}
 .ra-v.pt{left:-8px;top:-8px;width:16px;height:16px;background:#16a34a;border-color:#fff}
 .ra-ov.ra-sincam{background:linear-gradient(#5d7da0,#b9c9d6 55%,#b9c9d6)}
-.ra-top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 14px;background:linear-gradient(rgba(0,0,0,.6),transparent)}
+.ra-top{z-index:4;position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 14px;background:linear-gradient(rgba(0,0,0,.6),transparent)}
 .ra-top b{font-size:15px;margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ra-chip{background:rgba(16,21,26,.78);border:1px solid #33404c;border-radius:99px;padding:5px 10px;font-size:12px;white-space:nowrap}
 .ra-chip.aviso{border-color:#e8a33d;color:#ffd58a}
@@ -668,6 +740,7 @@ const CSS = `
 .ra-fila .crece{flex:1 1 auto}
 .ra-tam{display:flex;align-items:center;gap:4px;background:#0f151b;border-radius:10px;padding:2px}
 .ra-tam span{min-width:64px;text-align:center;font-size:12px;color:#cfd8df}
+.ra-lupa{position:absolute;left:0;top:0;width:130px;height:130px;border-radius:50%;border:2px solid #fff;box-shadow:0 4px 16px rgba(0,0,0,.6);pointer-events:none;z-index:2}
 .ra-carga{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(11,16,22,.9);text-align:center;padding:24px;font-size:14px;line-height:1.5}
 @media(max-width:480px){.ra-pie .ra-fila .ra-btn{flex:1 1 auto;padding:6px 8px}.ra-largo{display:none}}
 `;
@@ -685,12 +758,13 @@ function construirUI() {
   R.chipRumbo = h('span', { class: 'ra-chip' }, '🧭 …');
   R.avisoFija = h('div', { class: 'ra-fija' }, '📌 Imagen fija'); R.avisoFija.style.display = 'none';
   R.pie = h('div', { class: 'ra-pie' });
+  R.lupa = h('canvas', { class: 'ra-lupa', width: 260, height: 260 }); R.lupa.style.display = 'none';
   R.carga = h('div', { class: 'ra-carga' }, h('div', {}, 'Abriendo la cámara…'));
   R.ov = h('div', { class: 'ra-ov', role: 'dialog', 'aria-label': 'Mapeo con realidad aumentada' },
     R.video, R.foto, R.canvas, R.capaC, R.capaP, R.capaV,
     h('div', { class: 'ra-top' }, h('b', {}, '📷 Mapeo RA'), R.chipCum, R.chipGps, R.chipRumbo,
       h('button', { class: 'ra-btn sec', 'aria-label': 'Cerrar', onclick: () => cerrar() }, '✕')),
-    R.avisoFija, R.pie, R.carga);
+    R.avisoFija, R.pie, R.lupa, R.carga);
   document.body.append(R.ov);
   instalarGestos();
 }
@@ -703,6 +777,10 @@ function pintarPie() {
     h('button', { class: R.modo === 'alinear' ? 'on' : '', role: 'tab', onclick: () => fijarModo('alinear') }, '1 · Alinear'),
     h('button', { class: R.modo === 'dibujar' ? 'on' : '', role: 'tab', onclick: () => fijarModo('dibujar') }, '2 · Dibujar'));
   p.append(seg, dialSatelite());
+  if (R.faltan) p.append(h('div', { class: 'ra-txt', style: 'color:#ffd58a' }, '⚠️ Relieve incompleto (teselas faltantes: ' + R.faltan + '): en esas zonas no se puede dibujar. Reabre la RA con señal.'));
+  if (sinNorte()) p.append(h('div', { class: 'ra-txt', style: 'color:#ffd58a' }, R.S.ios
+    ? '⚠️ La brújula aún no da el norte: sostén el teléfono vertical y muévelo en forma de 8.'
+    : '⚠️ Este teléfono no indica el norte: gira el relieve con el dedo hasta que calce con los cerros.'));
   if (R.modo === 'alinear') {
     const x = Math.tan(FOV_DEF * D2R / 2) / Math.tan(R.fovLargo * D2R / 2);
     p.append(h('div', { class: 'ra-txt' }, 'Arrastra hasta que la ', h('b', {}, 'línea blanca'), ' calce con las crestas; − + ajusta la altura.'));
@@ -721,10 +799,11 @@ function pintarPie() {
     const dudosos = R.verts.filter(v => !v.pt && v.calidad !== 'bueno').length;
     p.append(h('div', { class: 'ra-txt' }, n
       ? [h('b', {}, n + ' vértice' + (n > 1 ? 's' : '')), n > 1 ? ' · ' + fmtDist(largo) + ' en planta' : '',
-         ult && !ult.pt ? ' · último a ' + fmtDist(ult.dist) : ult?.pt ? ' · en ' + ult.nombre : '',
+         ult && !ult.pt ? ' · último a ' + fmtDist(ult.dist) + ', error ±' + fmtDist(ult.err) : ult?.pt ? ' · en ' + ult.nombre : '',
          dudosos ? ' · ' + dudosos + ' poco confiable' + (dudosos > 1 ? 's' : '') : '',
-         R.trazo ? ' · trazo de ' + R.trazo.length + ' puntos' : '']
-      : 'Toca el cerro donde va cada vértice. Toca un punto verde para pasar exactamente por él.'));
+         R.trazo ? ' · trazo de ' + R.trazo.length + ' puntos' + (R.rectos ? ' (' + R.rectos + ' tramo' + (R.rectos > 1 ? 's rectos' : ' recto') + ': sus extremos no se ven juntos)' : '') : '',
+         n < 3 ? '. Arrastra un vértice para moverlo.' : '']
+      : 'Toca el cerro donde va cada vértice; si mantienes el dedo aparece una lupa. Toca un punto verde lleno para pasar exactamente por él.'));
     const bt = (m, t, ti) => h('button', { class: R.trazoModo === m ? 'on' : '', title: ti, onclick: () => fijarTrazo(m) }, t);
     p.append(h('div', { class: 'ra-seg ra-seg-trazo', role: 'group', 'aria-label': 'Forma de la línea' },
       bt('puntos', '· Puntos', 'Solo los vértices tocados (recta en planta entre ellos)'),
@@ -750,7 +829,7 @@ function escalar(f) {
 }
 function restablecer() {
   R.fovLargo = FOV_DEF; R.ajuste.yaw = R.S.tiene ? 0 : R.ajuste.yaw; R.ajuste.pitch = 0;
-  guardar('fov', FOV_DEF); guardar('yaw', 0); guardar('pitch', 0);
+  guardar('fov', FOV_DEF); guardarAjuste();
   ajustarTamano(); pintarPie();
 }
 // La imagen fija se copia a un canvas: video.pause() deja negro en algunos teléfonos
@@ -763,77 +842,129 @@ function fijar() {
     const esc = Math.max(c.width / v.videoWidth, c.height / v.videoHeight), dw = v.videoWidth * esc, dh = v.videoHeight * esc;
     c.getContext('2d').drawImage(v, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
     c.style.display = ''; v.pause();
+    R.fotoTam = { w, h: hh, vw: v.videoWidth, vh: v.videoHeight };
   }
   R.fija = true; R.avisoFija.style.display = '';
   pintarPie();
 }
 function soltar() {
   if (!R.fija) return;
-  R.fija = false; R.foto.style.display = 'none'; R.avisoFija.style.display = 'none';
+  R.fija = false; R.fotoTam = null; ajustarTamano(); R.foto.style.display = 'none'; R.avisoFija.style.display = 'none';
   if (R.video.srcObject) R.video.play().catch(() => { });
   R.S.qDisp.copy(R.S.qObj);
   if (R.modo === 'dibujar' && !R.verts.length) R.modo = 'alinear';
   pintarPie();
 }
 
-function agregarVertice(x, y) {
+function crearVertice(x, y) {
   // ¿tocó un punto de control? (28 px de tolerancia, el dedo no es un puntero)
-  let mejor = null, md = 28;
-  for (const p of R.puntos) if (p.scr) { const d = Math.hypot(p.scr[0] - x, p.scr[1] - y); if (d < md) { md = d; mejor = p; } }
-  let v;
-  if (mejor) {
-    if (R.verts.length && R.verts[R.verts.length - 1].pt === mejor.id) return;
-    const c = R.camera.position, [e, n] = aEN(mejor.lon, mejor.lat);
-    v = { lat: mejor.lat, lon: mejor.lon, z: mejor.cota ?? cota(mejor.lon, mejor.lat), pt: mejor.id, nombre: mejor.nombre, dist: Math.round(Math.hypot(e - c.x, n + c.z)), rasante: null, calidad: 'bueno' };
-  } else {
-    v = rayoTerreno(x, y);
-    if (!v) { R.ctx.toast('Ahí no hay terreno: toca sobre un cerro'); return; }
+  // Uno tapado por un cerro no se engancha: el vértice va al terreno que se ve.
+  let mejor = null, md = 28, tapado = null;
+  for (const p of R.puntos) if (p.scr) {
+    const d = Math.hypot(p.scr[0] - x, p.scr[1] - y);
+    if (d < 28 && p.oculto) tapado = p; else if (d < md) { md = d; mejor = p; }
   }
-  R.verts.push(v);
-  if (v.calidad === 'malo') R.ctx.toast('Visual rasante o lejana: ese vértice es poco confiable');
-  pintarDibujo();
+  const vista = tomarVista();
+  if (mejor) {
+    const c = R.camera.position, [e, n] = aEN(mejor.lon, mejor.lat);
+    return { lat: mejor.lat, lon: mejor.lon, z: mejor.cota ?? cota(mejor.lon, mejor.lat), pt: mejor.id, nombre: mejor.nombre, dist: Math.round(Math.hypot(e - c.x, n + c.z)), rasante: null, err: null, borde: false, calidad: 'bueno', vista };
+  }
+  const v = rayoTerreno(x, y);
+  if (!v) { R.ctx.toast(R.hueco ? 'Falta relieve en esa dirección: no se puede ubicar el vértice' : 'Ahí no hay terreno: toca sobre un cerro'); return null; }
+  if (tapado) R.ctx.toast('El punto ' + (tapado.nombre || '') + ' está detrás de un cerro: el vértice quedó en el terreno que se ve');
+  else if (v.calidad === 'malo') R.ctx.toast('Vértice poco confiable: error estimado ±' + fmtDist(v.err));
+  else if (v.borde) R.ctx.toast('Justo en el borde de un cerro: revisa que el relieve esté bien calzado');
+  return { ...v, vista };
+}
+function agregarVertice(x, y) {
+  const v = crearVertice(x, y), ult = R.verts[R.verts.length - 1];
+  if (!v || (v.pt && ult?.pt === v.pt)) return;
+  R.verts.push(v); pintarDibujo();
+}
+function moverVertice(i, x, y) { const v = crearVertice(x, y); if (v && R.verts[i]) { R.verts[i] = v; pintarDibujo(); } }
+
+// Lupa: el dedo tapa lo que se quiere tocar, y en un teléfono 10 px son cerca de 1°. Al mantener el dedo
+// se ve ampliado el lugar exacto; el vértice queda donde se suelta.
+const LUPA = 130, AUM = 3;
+function mostrarLupa(x, y) {
+  R.lupaPos = [x, y]; R.lupa.style.display = '';
+  const w = R.ov.clientWidth, arriba = y - LUPA - 45;
+  R.lupa.style.transform = `translate(${Math.max(4, Math.min(w - LUPA - 4, x - LUPA / 2))}px,${arriba > 60 ? arriba : y + 60}px)`;
+}
+function quitarLupa() { R.lupaPos = null; R.lupa.style.display = 'none'; }
+function pintarLupa() {
+  const [x, y] = R.lupaPos, g = R.lupa.getContext('2d'), w = R.ov.clientWidth, hh = R.ov.clientHeight, k = R.lupa.width / LUPA;
+  g.setTransform(k, 0, 0, k, 0, 0); g.fillStyle = '#8aa0b4'; g.fillRect(0, 0, LUPA, LUPA);
+  g.translate(LUPA / 2 - x * AUM, LUPA / 2 - y * AUM); g.scale(AUM, AUM);
+  const f = R.fija ? R.foto : R.video, fw = R.fija ? (R.fotoTam ? f.width : 0) : f.videoWidth, fh = R.fija ? f.height : f.videoHeight;
+  if (fw) { const e = Math.max(w / fw, hh / fh); g.drawImage(f, (w - fw * e) / 2, (hh - fh * e) / 2, fw * e, fh * e); }
+  g.drawImage(R.canvas, 0, 0, w, hh);
+  g.setTransform(k, 0, 0, k, 0, 0);
+  for (const [c, a] of [['#0b1018', 3], ['#facc15', 1.2]]) {
+    g.strokeStyle = c; g.lineWidth = a; g.beginPath();
+    const m = LUPA / 2; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(m + dx * 5, m + dy * 5); g.lineTo(m + dx * 24, m + dy * 24); }
+    g.stroke();
+  }
 }
 function deshacer() { R.verts.pop(); pintarDibujo(); }
 function descartar() { if (R.verts.length > 1 && !confirm('¿Descartar la línea que estás dibujando?')) return; R.verts = []; pintarDibujo(); }
 async function terminar() {
   if (R.verts.length < 2) return;
-  const c = R.camera.position, [lon, lat] = aLL(c.x, -c.z);
+  const vs = R.trazo || R.verts, vistas = [...new Set(vs.map(v => v.vista))], ult = vistas[vistas.length - 1];
+  const est = u => ({ lat: u.lat, lon: u.lon, gps: u.gps });
   const ok = await R.ctx.terminar({
-    verts: (R.trazo || R.verts).map(v => ({ lat: v.lat, lon: v.lon, z: v.z, pt: v.pt || null, dist: v.dist, rasante: v.rasante, calidad: v.calidad, interp: !!v.interp })),
+    verts: vs.map(v => ({ lat: v.lat, lon: v.lon, z: v.z, pt: v.pt || null, dist: v.dist, rasante: v.rasante, calidad: v.calidad, err: v.err ?? null, borde: !!v.borde, vista: vistas.indexOf(v.vista), interp: !!v.interp })),
+    vistas: vistas.map(u => ({ estacion: est(u), ajuste: u.ajuste })),   // desde dónde se vio cada vértice (verts[i].vista)
     trazo: R.trazo ? R.trazoModo : 'puntos',
-    estacion: { lat, lon, gps: R.gpsAcc ?? null },
-    ajuste: { yaw: +R.ajuste.yaw.toFixed(2), pitch: +R.ajuste.pitch.toFixed(2), fov: +R.fovLargo.toFixed(2), brujula: R.S.tiene },
+    estacion: est(ult), ajuste: ult.ajuste,
   });
   if (!R) return;
   if (ok) { R.verts = []; R.datos = await R.ctx.datos(); prepararPuntos(); pintarLineasProyecto(); pintarDibujo(); }
 }
 
 function instalarGestos() {
-  const ov = R.ov; let arr = null, pinza = null;
+  const ov = R.ov, dedos = new Set(); let arr = null, pinza = null;
+  const soltarDedo = () => { if (arr) clearTimeout(arr.reloj); arr = null; if (R) quitarLupa(); };
+  const local = e => { const r = ov.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const enControl = e => e.target.closest('.ra-top, .ra-pie, .ra-carga');
   ov.addEventListener('pointerdown', e => {
     if (enControl(e) || pinza) return;
-    arr = { x: e.clientX, y: e.clientY, t: performance.now(), yaw: R.ajuste.yaw, pitch: R.ajuste.pitch, mov: false };
+    if (e.isPrimary) dedos.clear();   // gesto nuevo: por si el sistema se tragó algún «soltar»
+    dedos.add(e.pointerId);
+    if (dedos.size > 1) { soltarDedo(); return; }   // con dos dedos no se dibuja
+    arr = { x: e.clientX, y: e.clientY, t: performance.now(), yaw: R.ajuste.yaw, pitch: R.ajuste.pitch, mov: false, corr: R.S.corrPuesta };
     try { ov.setPointerCapture(e.pointerId); } catch { }
+    if (R.modo === 'dibujar' && R.listo) {
+      const [x, y] = local(e); let md = 22;
+      R.verts.forEach((v, i) => { const s = proyectar(v._p), d = s ? Math.hypot(s[0] - x, s[1] - y) : 99; if (d < md) { md = d; arr.v = i; } });
+      arr.pos = [x, y]; const a = arr;
+      arr.reloj = setTimeout(() => { if (arr === a && R) mostrarLupa(...a.pos); }, 180);
+    }
   });
   ov.addEventListener('pointermove', e => {
     if (!arr || pinza) return;
+    if (arr.corr !== R.S.corrPuesta) arr = { ...arr, x: e.clientX, y: e.clientY, yaw: R.ajuste.yaw, pitch: R.ajuste.pitch, corr: R.S.corrPuesta };   // la brújula llegó a mitad del arrastre
     const dx = e.clientX - arr.x, dy = e.clientY - arr.y;
     if (!arr.mov && Math.hypot(dx, dy) < 8) return;
     arr.mov = true;
+    if (R.modo === 'dibujar') { arr.pos = local(e); if (R.lupaPos || arr.v != null) mostrarLupa(...arr.pos); }
     if (R.modo !== 'alinear') return;
     const gpp = R.camera.fov / R.ov.clientHeight; // grados por píxel
-    R.ajuste.yaw = arr.yaw - dx * gpp; R.ajuste.pitch = Math.max(-45, Math.min(45, arr.pitch + (R.S.tiene ? -dy : dy) * gpp));
+    R.ajuste.yaw = arr.yaw - dx * gpp; R.ajuste.pitch = Math.max(-45, Math.min(45, arr.pitch + dy * gpp));   // el relieve sigue al dedo, con o sin brújula
   });
   const fin = e => {
+    dedos.delete(e.pointerId);
     if (!arr) return;
-    const tap = !arr.mov && performance.now() - arr.t < 600;
-    if (R.modo === 'alinear' && arr.mov) { guardar('yaw', R.ajuste.yaw.toFixed(2)); guardar('pitch', R.ajuste.pitch.toFixed(2)); }
-    if (tap && R.modo === 'dibujar' && R.listo) { const r = R.ov.getBoundingClientRect(); agregarVertice(e.clientX - r.left, e.clientY - r.top); }
-    arr = null;
+    const a = arr, lupa = !!R.lupaPos;
+    soltarDedo();
+    if (R.modo === 'alinear' && a.mov) guardarAjuste();
+    if (R.modo !== 'dibujar' || !R.listo || (a.mov && !lupa)) return;   // un roce rápido no dibuja
+    if (a.mov && document.elementFromPoint(e.clientX, e.clientY)?.closest('.ra-pie, .ra-top')) return;   // soltar sobre los botones = arrepentirse
+    const [x, y] = local(e);
+    if (a.mov && a.v != null) moverVertice(a.v, x, y); else agregarVertice(x, y);
   };
   ov.addEventListener('pointerup', fin);
-  ov.addEventListener('pointercancel', () => { arr = null; });
+  ov.addEventListener('pointercancel', e => { dedos.delete(e.pointerId); soltarDedo(); });
   // pellizco = tamaño del relieve (solo alineando)
   ov.addEventListener('touchstart', e => { if (e.touches.length === 2 && R.modo === 'alinear') { arr = null; pinza = { d: Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY), f: R.fovLargo }; } }, { passive: true });
   ov.addEventListener('touchmove', e => {
@@ -922,36 +1053,79 @@ function prepararPuntos() {
   R.puntos = (R.datos.puntos || []).map(p => {
     const [e, n] = aEN(p.lon, p.lat);
     if (Math.hypot(e, n) > ALCANCE) return null;
-    const z = p.cota ?? cota(p.lon, p.lat) ?? 0;
+    const z = p.cota ?? cota(p.lon, p.lat);
+    if (z == null) return null;   // sin cota ni relieve no se sabe a qué altura va
     const pos = new THREE.Vector3(e, z - (1 - REFRACCION) * (e * e + n * n) / (2 * R_TIERRA) + 2, -n);
     const el = h('div', { class: 'ra-pt' }, h('i'), h('span', {}, p.nombre || ''));
     R.capaP.append(el);
     return { ...p, pos, el, scr: null };
   }).filter(Boolean);
+  marcarOcultos();
+}
+// Qué puntos tapa el relieve. Depende solo de dónde está la estación, no de hacia dónde se mira: se
+// recalcula al moverse. Con holgura (10 m, sin los primeros 150 m ni los últimos 100): ante la duda
+// sobre el DEM de 30 m, el punto se considera visible.
+function marcarOcultos() {
+  const c = R.camera.position;
+  for (const p of R.puntos) {
+    const [e, n] = aEN(p.lon, p.lat), y = Math.max(p.pos.y, hLocal(e, n) + 2), dx = p.pos.x - c.x, dy = y - c.y, dz = p.pos.z - c.z, d = Math.hypot(dx, dz);
+    p.oculto = false;
+    for (let t = 150; t < d - 100; t += 25) { const q = t / d; if (hLocal(c.x + dx * q, -(c.z + dz * q)) > c.y + dy * q + 10) { p.oculto = true; break; } }
+    p.el.classList.toggle('oculto', p.oculto);
+  }
 }
 
 // ------------------------------------------------------------------ abrir / cerrar
 function obtenerPosicion(precisa, espera) {
   return new Promise((ok, mal) => {
     if (!navigator.geolocation) return mal(new Error('Sin geolocalización'));
-    navigator.geolocation.getCurrentPosition(p => ok(p.coords), mal, { enableHighAccuracy: precisa, timeout: espera, maximumAge: precisa ? 10000 : 300000 });
+    navigator.geolocation.getCurrentPosition(p => ok(p.coords), mal, { enableHighAccuracy: precisa, timeout: espera, maximumAge: precisa ? 10000 : 60000 });
   });
 }
+function anotarPrecision(a) { R.gpsAcc = a; R.chipGps.textContent = '📡 ±' + Math.round(a) + ' m'; R.chipGps.classList.toggle('aviso', a > 30); }
 async function iniciarCamara() {
+  const r0 = R;
   const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+  if (R !== r0) { st.getTracks().forEach(t => t.stop()); return; }   // se cerró mientras se pedía permiso
+  r0.video.srcObject = st;   // enseguida: si se cierra desde aquí, cerrar() la apaga
   const tr = st.getVideoTracks()[0];
   // algunos teléfonos abren con zoom digital: sin zoom el campo visual se parece más al supuesto
   try { const cap = tr.getCapabilities?.(); if (cap?.zoom && cap.zoom.min <= 1 && cap.zoom.max >= 1 && tr.getSettings().zoom !== 1) await tr.applyConstraints({ advanced: [{ zoom: 1 }] }); } catch { }
-  R.video.srcObject = st; await R.video.play();
-  R.video.addEventListener('loadedmetadata', ajustarTamano); R.video.addEventListener('resize', ajustarTamano);
+  if (R !== r0) return;
+  await r0.video.play();
+  r0.video.addEventListener('loadedmetadata', ajustarTamano); r0.video.addEventListener('resize', ajustarTamano);
 }
 
 // ctx: { toast, declinacion(lat,lon), datos() → {puntos:[{id,lat,lon,nombre,cota}], lineas:[{geom,color}]},
 //        terminar(res) → Promise<boolean> (true = guardada), permisoOri: Promise|null, sim: {lat,lon,rumbo}|null, alCerrar() }
+// la pantalla no se apaga mientras se mapea; al volver de otra app se recupera eso y la cámara
+async function despierta() {
+  const r0 = R;
+  try { const l = await navigator.wakeLock?.request('screen'); if (R === r0) r0.vela = l; else l?.release(); } catch { }
+}
+async function alVolver() {
+  if (document.visibilityState !== 'visible' || !R) return;
+  despierta();
+  const st = R.video.srcObject; if (!st) return;
+  try {
+    if (st.getVideoTracks()[0]?.readyState === 'ended') { await iniciarCamara(); if (R?.fija) R.video.pause(); }
+    else if (!R.fija) await R.video.play();
+  } catch (e) { console.warn('RA cámara:', e); R?.ctx.toast('La cámara se detuvo: cierra y vuelve a abrir la RA'); }
+}
+const SIN_AVANCE = 25000;   // ms sin que llegue ninguna tesela de relieve: se deja de esperar la red
 export async function abrir(ctx) {
   if (R) return;
-  R = { ctx, satOp: +(leer('sat') || 0), modo: 'alinear', fija: false, verts: [], puntos: [], listo: false, tokPerfil: 0,
-    fovLargo: +(leer('fov') || FOV_DEF), ajuste: { yaw: +(leer('yaw') || 0), pitch: +(leer('pitch') || 0) },
+  const p = iniciar(ctx), r0 = R;   // iniciar() crea R antes de su primer await
+  try { await p; } catch (e) {
+    console.warn('RA:', e);
+    if (R !== r0) return;           // ya la cerraron (o hay otra abierta)
+    R.verts = []; cerrar();
+    ctx.toast(/antiguo/.test(e?.message) ? 'La RA necesita un navegador más nuevo (en iPhone, iOS 16.4 o posterior)' : /WebGL/i.test(e?.message || '') ? 'La RA necesita gráficos 3D (WebGL) y este navegador no los entrega' : 'No se pudo abrir la RA. Inténtalo de nuevo');
+  }
+}
+async function iniciar(ctx) {
+  const r0 = R = { ctx, corte: new AbortController(), satOp: +(leer('sat') || 0), modo: 'alinear', fija: false, verts: [], puntos: [], listo: false, tokPerfil: 0,
+    fovLargo: +(leer('fov') || FOV_DEF), ajuste: { yaw: 0, pitch: 0 },   // la corrección guardada entra con la brújula (ponerCorreccion)
     S: { qDisp: new THREE.Quaternion(), qObj: new THREE.Quaternion(), tiene: false, absoluto: false, iosOff: null, precision: null, decl: 0 } };
   construirUI();
   pintarPie();
@@ -959,10 +1133,12 @@ export async function abrir(ctx) {
   // 1) sensores: el permiso de iPhone ya se pidió dentro del toque (ctx.permisoOri)
   if (!sim) {
     try { if (ctx.permisoOri) await ctx.permisoOri; } catch { }
+    if (R !== r0) return;
     R.onOriAbs = e => onOrientacion(e, true); R.onOri = e => onOrientacion(e, !!e.absolute);
     if ('ondeviceorientationabsolute' in window) addEventListener('deviceorientationabsolute', R.onOriAbs);
     addEventListener('deviceorientation', R.onOri);
   }
+  if (typeof DecompressionStream === 'undefined') throw new Error('navegador antiguo');   // sin él no se lee el relieve
   // 2) cámara: no es fatal (sin cámara se dibuja sobre fondo oscuro y se apunta con el dedo)
   let sinCamara = !!sim;
   if (!sim) {
@@ -971,31 +1147,34 @@ export async function abrir(ctx) {
       await iniciarCamara();
     } catch (e) { console.warn('RA cámara:', e); sinCamara = true; }
   }
-  if (!R) return;
+  if (R !== r0) return;
   // 3) posición
   let c = null;
   if (sim) c = { latitude: sim.lat, longitude: sim.lon, accuracy: 5 };
   else {
     msgCarga('Buscando tu ubicación…');
     try { c = await obtenerPosicion(true, 15000); }
-    catch { try { msgCarga('El GPS tarda: probando una ubicación aproximada…'); c = await obtenerPosicion(false, 12000); } catch { } }
+    catch { if (R !== r0) return; try { msgCarga('El GPS tarda: probando una ubicación aproximada…'); c = await obtenerPosicion(false, 12000); } catch { } }
   }
-  if (!R) return;
+  if (R !== r0) return;
   if (!c) { ctx.toast('Sin ubicación: la RA necesita el GPS'); cerrar(); return; }
-  R.gpsAcc = c.accuracy;
-  R.chipGps.textContent = '📡 ±' + Math.round(c.accuracy) + ' m';
-  R.chipGps.classList.toggle('aviso', c.accuracy > 30);
+  anotarPrecision(c.accuracy);
   setOrigen(c.latitude, c.longitude);
   try { R.S.decl = ctx.declinacion(c.latitude, c.longitude) || 0; } catch { R.S.decl = 0; }
   // 4) relieve
   const total = contarTeselas(12, ALCANCE * 1.05) + contarTeselas(10, LEJOS * 1.02);
-  let hechas = 0; const avance = () => msgCarga('Cargando el relieve… ' + Math.round(++hechas / total * 100) + ' %');
+  let hechas = 0, plazo = 0;
+  const esperar = () => { clearTimeout(plazo); plazo = setTimeout(() => r0.corte.abort(), SIN_AVANCE); };
+  const avance = () => { if (R !== r0) return; esperar(); msgCarga('Cargando el relieve… ' + Math.round(++hechas / total * 100) + ' %'); };
+  esperar();
   msgCarga('Cargando el relieve…');
   const [cerca, lejos] = await Promise.all([mosaico(12, ALCANCE * 1.05, avance), mosaico(10, LEJOS * 1.02, avance)]);
-  if (!R) return;
+  clearTimeout(plazo);
+  if (R !== r0) return;
   R.DEM = cerca; R.DEM2 = lejos;
   if (cerca.fallidas === cerca.n) { ctx.toast('No se pudo bajar el relieve (¿sin señal?). Ábrelo una vez con conexión en esta zona.'); cerrar(); return; }
-  if (cerca.fallidas + lejos.fallidas) ctx.toast('Faltaron ' + (cerca.fallidas + lejos.fallidas) + ' teselas de relieve: puede haber zonas planas falsas');
+  if (cota(c.longitude, c.latitude) == null) { ctx.toast('No se pudo bajar el relieve de donde estás: inténtalo con mejor señal'); cerrar(); return; }
+  R.faltan = cerca.fallidas + lejos.fallidas;   // queda escrito en el panel mientras dure la RA (pintarPie)
   // 5) escena
   R.sinCamara = sinCamara;
   if (sinCamara) R.ov.classList.add('ra-sincam');
@@ -1008,36 +1187,48 @@ export async function abrir(ctx) {
   ajustarTamano();
   construirProfundidad();
   R.datos = await ctx.datos();
-  if (!R) return;
+  if (R !== r0) return;
   prepararPuntos(); pintarLineasProyecto();
   prepararCumbres();   // sin await: los nombres aparecen cuando carguen, no demoran la RA
-  R.listo = true; msgCarga(null);
+  R.listo = true; msgCarga(null); pintarPie(); avisarCorreccion();
   R.raf = requestAnimationFrame(bucle);
+  despierta(); R.onVis = alVolver; document.addEventListener('visibilitychange', R.onVis);
   calcularPerfil();
   prepararSatelite();
   if (sinCamara && !sim) ctx.toast('Sin cámara: se dibuja sobre fondo oscuro. La cámara necesita https y permiso.');
   // 6) GPS en vivo: la estación sigue al geólogo mientras la imagen no esté fija
   if (!sim && navigator.geolocation) R.gpsWatch = navigator.geolocation.watchPosition(p => {
-    if (!R?.listo) return;
-    R.gpsAcc = p.coords.accuracy;
-    R.chipGps.textContent = '📡 ±' + Math.round(p.coords.accuracy) + ' m'; R.chipGps.classList.toggle('aviso', p.coords.accuracy > 30);
-    if (R.fija) return; // la imagen fija corresponde al lugar donde se tomó
-    const [e, n] = aEN(p.coords.longitude, p.coords.latitude);
-    if (Math.hypot(e, n) > ALCANCE * 0.6) { ctx.toast('Te alejaste del relieve cargado: cierra y vuelve a abrir la RA'); return; }
-    if (Math.hypot(e - R.camera.position.x, n + R.camera.position.z) > 25) {
+    if (R !== r0 || !R.listo || R.fija) return; // la imagen fija corresponde al lugar donde se tomó
+    // La precisión que se muestra y se guarda es la de la posición EN USO, no la de la última lectura.
+    // Se cambia de posición si la lectura es bastante mejor, o si uno caminó más de lo que ella puede errar.
+    const [e, n] = aEN(p.coords.longitude, p.coords.latitude), a = p.coords.accuracy;
+    if (Math.hypot(e, n) > ALCANCE * 0.6 && a < ALCANCE * 0.3) { if (!R.avisoLejos) ctx.toast('Te alejaste del relieve cargado: cierra y vuelve a abrir la RA'); R.avisoLejos = true; return; }
+    const d = Math.hypot(e - R.camera.position.x, n + R.camera.position.z), mejor = a < 0.7 * R.gpsAcc;
+    if (!mejor && !(d > Math.max(25, a))) return;
+    if (d > 3 && Number.isNaN(hReal(e, n))) return;
+    anotarPrecision(a);
+    if (d > 3) {
       R.camera.position.set(e, hLocal(e, n) + OJO, -n);
       if (R.camera.position.distanceTo(R.profPos) > 150) construirProfundidad();
+      marcarOcultos();
       reubicarSatelite();
       calcularPerfil();
     }
   }, () => { }, { enableHighAccuracy: true, maximumAge: 5000 });
-  setTimeout(() => { if (R?.listo && !sim && !R.S.tiene) { ctx.toast('El navegador no entrega la brújula: apunta arrastrando con el dedo'); pintarPie(); } }, 3500);
+  setTimeout(() => {
+    if (R !== r0 || sim) return;
+    R.avisaNorte = true;
+    if (!R.S.absoluto) { pintarPie(); ctx.toast(R.S.tiene ? 'La brújula no indica el norte' : 'El navegador no entrega la brújula: apunta arrastrando con el dedo'); }
+  }, 3500);
 }
 
 export function cerrar() {
   if (!R) return;
   if (R.verts.length > 1 && !confirm('Hay una línea sin terminar. ¿Salir igual?')) return;
   const r = R; R = null;
+  r.corte.abort();
+  if (r.onVis) document.removeEventListener('visibilitychange', r.onVis);
+  r.vela?.release().catch(() => { });
   cancelAnimationFrame(r.raf);
   if (r.gpsWatch != null) navigator.geolocation.clearWatch(r.gpsWatch);
   if (r.onOriAbs) removeEventListener('deviceorientationabsolute', r.onOriAbs);
@@ -1052,5 +1243,6 @@ export function cerrar() {
 }
 export const abierto = () => !!R;
 // solo para pruebas (smoke / consola): estado interno y el rayo, sin tocar la interfaz
-export const _prueba = () => R && { satOp: R.satOp, satMallas: R.satMallas?.length || 0, verts: R.verts, modo: R.modo, fija: R.fija, ajuste: R.ajuste, perfil: R.perfil?.children.length || 0,
+export const _prueba = () => R && { satOp: R.satOp, satMallas: R.satMallas?.length || 0, verts: R.verts, modo: R.modo, fija: R.fija, ajuste: R.ajuste, perfil: R.perfil?.children.length || 0, puntos: R.puntos, listo: R.listo, trazo: R.trazo, rectos: R.rectos, gps: R.gpsAcc, camara: R.camera, sinNorte: sinNorte(), lupa: !!R.lupaPos, foto: R.fotoTam,
+  mirar: p => proyectar(p),
   rayo: (x, y) => rayoTerreno(x, y), tocar: (x, y) => agregarVertice(x, y) };
